@@ -1079,6 +1079,7 @@ const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
 const ttsKey=s=>{const a=AUD();return 't'+hsh(a.voice+'|'+a.tone+'|'+narNorm(s))};
 const ttsOk=s=>!!(s.tts&&s.tts.k===ttsKey(s)&&s.tts.d>0&&String(s.narration||'').trim());
 let actx=null; const AC=()=>actx||(actx=new (window.AudioContext||window.webkitAudioContext)());
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{try{const c=AC();if(c.state!=='running')c.resume()}catch{}},{capture:true}));
 
 /* 목소리 저장소 (IndexedDB, 이 브라우저에만) */
 let idbP=null;
@@ -1241,6 +1242,9 @@ async function bgmBuf(k){if(!BGM_DEF[k])return null;if(BUF['b'+k])return BUF['b'
   const comp=ctx.createDynamicsCompressor();m.connect(comp);comp.connect(ctx.destination);d.fn(ctx,m,b);
   const r=await ctx.startRendering(),n=Math.round(len*SR),out=AC().createBuffer(2,n,SR);
   for(let ch=0;ch<2;ch++){const src=r.getChannelData(ch),dst=out.getChannelData(ch);dst.set(src.subarray(0,n));for(let i=n;i<src.length;i++)dst[i-n]+=src[i]}
+  /* 곡마다 크기를 비슷하게 맞추기 */
+  let ss=0,pk=0;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++){ss+=d[i]*d[i];const v=Math.abs(d[i]);if(v>pk)pk=v}}
+  const g=Math.min(.18/Math.sqrt(ss/(2*n)||1e-6),.95/(pk||1));for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=g}
   return BUF['b'+k]=out}
 async function sfxBuf(k){if(!SFX_DEF[k])return null;if(BUF['s'+k])return BUF['s'+k];const [len,fn]=SFX_DEF[k],ctx=new OfflineAudioContext(1,Math.ceil(len*SR),SR);fn(ctx,ctx.destination);const r=await ctx.startRendering();return BUF['s'+k]=r}
 
@@ -1262,9 +1266,9 @@ function auStart(){
   if(a.bgm==='none'&&PL.bgm){try{PL.bgm.stop()}catch{}PL.bgm=null}
   if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(s),c.currentTime,.15);
 }
-const bgmLevel=s=>{const a=AUD();return a.bgmVol*.5*(ttsOk(s)||String(s.narration||'').trim()?.45:1)};
+const bgmLevel=s=>{const a=AUD();return a.bgmVol*(ttsOk(s)||String(s.narration||'').trim()?.55:1)};
 function auTick(){
-  if(playing){if(!PL.on||PL.sel!==sel||Math.abs(AC().currentTime-PL.t0-t)>.35)auStart()}
+  if(playing){const a=AUD();if(!PL.on||PL.sel!==sel||Math.abs(AC().currentTime-PL.t0-t)>.35||(a.bgm!=='none'&&!PL.bgm&&BUF['b'+a.bgm]))auStart()}
   else if(PL.on)auStop();
 }
 
@@ -1339,7 +1343,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(b.id==='auPv'){if(auBusy)return;b.disabled=true;b.textContent='만드는 중…';
     try{const k='pv|'+a.voice+'|'+a.tone;let r=await idbGet(k);if(!r){r=await ttsFetch('안녕하세요. 오늘은 영상 하나를 처음부터 끝까지 같이 만들어 볼게요.',w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중…`));await idbPut(k,r)}auStop();play1(pcmBuf(r),0,0,1)}
     catch(x){toast(x&&x.message||'미리듣기를 만들지 못했어요')}finally{b.disabled=false;b.textContent='미리듣기'}}
-  else if(b.dataset.bgm!=null&&b.closest('#auBox')){a.bgm=b.dataset.bgm;touch();auRender();auStop();if(a.bgm!=='none'){const bb=await bgmBuf(a.bgm);if(!playing){const s=play1(bb,0,0,a.bgmVol*.5);setTimeout(()=>{try{s.stop()}catch{}},6000)}}}
+  else if(b.dataset.bgm!=null&&b.closest('#auBox')){a.bgm=b.dataset.bgm;touch();auRender();auStop();if(a.bgm!=='none'){const bb=await bgmBuf(a.bgm);if(!playing){const s=play1(bb,0,0,a.bgmVol);setTimeout(()=>{try{s.stop()}catch{}},6000)}}}
   else if(b.id==='sfxPv'){const k=cur().sfx;if(k){const bb=await sfxBuf(k);play1(bb,0,0,a.sfxVol)}}
   else if(b.id==='voice1'){makeAllVoices(sel)}
   else if(b.dataset.au){auExport(b.dataset.au,b)}
