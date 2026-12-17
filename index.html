@@ -1385,11 +1385,11 @@ function renderWiz(){
        <div class="wq">말투</div><div class="chips">${TONES.map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>`)
       +navBar('pick',`<button class="btn pri" data-w="write">대본 만들기 →</button>`);
   }else if(st==='review'){
-    h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'오른쪽에서 장면마다 문장을 읽어 보세요. 고칠 문장은 그 칸에서 바로 고치고, 장면을 합치거나 지울 수도 있어요.','')
+    h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'오른쪽에서 장면마다 문장을 읽어 보세요. 고칠 문장은 그 칸에서 바로 고치고, 장면을 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 목록의 화면 이름이 바뀌어요.</p>':w.designed?'<p class="okline">✓ 장면마다 어울리는 화면을 AI가 맞춰 뒀어요.</p>':'')
       +navBar(w.src==='topic'?'len':w.src==='link'?'script':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
   }else if(st==='design'){
-    h+=scr('장면마다 화면을 채워요','지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 줘요. 문장은 바꾸지 않아요.',
-      `<button class="btn ${w.designed?'':'pri '}wide" data-w="design">${w.designed?'✓ 채웠어요 · 다시 채우기':'AI로 장면 화면 채우기'}</button>`)
+    h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 뒀어요. 오른쪽 목록에서 화면 이름을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 줘요. 문장은 바꾸지 않아요.',
+      `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>`)
       +navBar('review',`<button class="btn ${w.designed?'pri':''}" data-w="go" data-to="finish">${w.designed?'다음 →':'건너뛰기 →'}</button>`);
   }else{
     h+=scr(w.confirmed?'대본을 확정했어요 ✓':'준비가 끝났어요',`장면 ${P.scenes.length}개 · 예상 ${Math.floor(P.scenes.reduce((a,x)=>a+D(x),0)/60)}분 ${Math.round(P.scenes.reduce((a,x)=>a+D(x),0)%60)}초. 다음은 장면마다 화면을 보며 글자·색·움직임을 고르는 단계예요.`,
@@ -1423,7 +1423,9 @@ function splitScript(){
   const old=P.scenes, st={...(P.scenes[0]?.style||DSTYLE)};
   P.scenes=parts.map(n=>({...blankScene('title'),style:{...st},narration:n,f:{kicker:'',headline:n.split(/[.?!,]/)[0].slice(0,18),sub:''}}));
   w.stage='review';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent='';renderWiz();renderList();touch();
-  toast(`${parts.length}개 장면으로 나눴어요. AI로 화면을 채워 보세요`,'되돌리기',()=>{P.scenes=old;renderList();touch()});
+  const g=gGet(),hasKey=g.provider==='claude'?g.ckey:g.key;
+  toast(`${parts.length}개 장면으로 나눴어요${hasKey?'. 장면마다 어울리는 화면을 AI가 맞추는 중이에요':''}`,'되돌리기',()=>{P.scenes=old;renderList();touch()});
+  if(hasKey)setTimeout(()=>{w.designing=1;renderWiz();$('aiDesign').click()},50);
 }
 const aiRule=()=>{const c=catOf(P);return `${c.intro}
 장면마다 표현 방식 media를 정해:
@@ -1462,6 +1464,7 @@ async function runAi(btn,fn){
   if(busy) return; busy=true; const lbl=btn.innerHTML; btn.disabled=true; btn.textContent='AI가 쓰는 중…';
   try{await fn()}catch(e){toast(e&&e.message?e.message:'AI 요청이 실패했어요');$('aiProg').textContent=''}
   busy=false; if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}
+  if(P&&P.wiz&&P.wiz.designing){P.wiz.designing=0;renderWiz()}
 }
 /* Claude로 링크 본문 가져오기: web_fetch 결과 문서를 그대로 받아 와요 */
 async function claudeFetchDoc(url,onTick){
@@ -1541,7 +1544,7 @@ $('aiDesign').onclick=()=>runAi($('aiDesign'),async()=>{
   const o=await ask(prompt,len=>{$('aiProg').textContent=`장면 화면을 고르고 있어요… ${len.toLocaleString()}자`});
   const old=JSON.parse(JSON.stringify(P.scenes));
   (o.scenes||[]).forEach((x,i)=>{if(P.scenes[i])P.scenes[i]=fromAi(x,P.scenes[i])});
-  W().designed=Date.now();$('aiProg').textContent='장면 화면을 채웠어요. 오른쪽 목록에서 화면 이름을 확인하고 「다음」을 누르세요.';renderWiz();renderList();touch();
+  W().designed=Date.now();$('aiProg').textContent='장면마다 어울리는 화면을 맞췄어요.';renderWiz();renderList();touch();
   toast('장면 화면을 채웠어요','되돌리기',()=>{P.scenes=old;renderList();touch()});
 });
 $('ptitle').addEventListener('input',e=>{P.title=e.target.value;touch()});
