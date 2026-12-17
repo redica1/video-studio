@@ -27,3 +27,7 @@
 ## 파일
 
 - `index.html` — 웹앱 전체 (HTML 한 파일)
+
+## 사용한 자료
+
+- 아이콘: [Lucide](https://lucide.dev) (ISC License)
