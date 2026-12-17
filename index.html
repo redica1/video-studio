@@ -134,6 +134,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .tl b.on{background:var(--ac);color:#fff}
 .tl i{position:absolute;top:0;bottom:0;width:2px;background:#dc2626;pointer-events:none}
 .exp{display:grid;gap:8px;margin-top:12px}
+#xov{position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;cursor:none}#xwrap{position:relative;overflow:hidden;background:#000}#xwrap .stage{position:absolute;left:0;top:0}#xmsg{position:fixed;left:0;right:0;bottom:4px;text-align:center;color:#666;font-size:11px;pointer-events:none}
 .aubox{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.aubox input[type=range]{width:100%;accent-color:var(--ac)}
 .exp .btn{text-align:left;display:flex;justify-content:space-between;align-items:center}
 .exp .btn small{color:var(--mute);font-weight:500}
@@ -314,6 +315,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
       <button class="btn" data-au="zip">장면별 내레이션 받기 <small>.zip · 장면마다 WAV</small></button>
       <button class="btn" data-au="bgm">배경음 WAV 받기 <small>말할 때 작아지게 맞춤</small></button>
       <button class="btn" data-au="sfx">효과음 WAV 받기 <small>장면 시작에 맞춤</small></button>
+      <button class="btn pri" id="mkVid">영상 파일 만들기 <small style="color:#fff">화면+목소리+배경음+효과음</small></button>
+      <label class="chk" style="margin:0 0 4px"><input type="checkbox" id="vidSub" checked> 영상에 자막 넣기</label>
       <button class="btn" id="dlSrt">자막 SRT 받기 <small>캡컷 자막 불러오기용</small></button>
       <button class="btn" id="dlTxt">대본 TXT 받기 <small>녹음·TTS용</small></button>
       <button class="btn" id="dlJson">프로젝트 파일 받기 <small>.json 백업</small></button>
@@ -730,7 +733,7 @@ const setE=(el,r,extra='')=>{el.style.opacity=r.o;el.style.transform=(r.tf||'')+
 function anim(stageEl,s,t,showSub){
   const st={...DSTYLE,...s.style}, mo=st.motion, dur=D(s);
   const layer=stageEl.querySelector('.layer'); if(!layer) return;
-  const live=stageEl.id==='stage'&&(playing||window.__capture);
+  const live=(stageEl.id==='stage'&&(playing||window.__capture))||stageEl.id==='xstage';
   const E={high:2.2,mid:1,low:.35}[st.energy]||1;
   /* 배경 움직임 (시간에만 따라 움직여서 미리보기와 내보내기가 같아요) */
   const bg=stageEl.querySelector('.bgfx');
@@ -1079,6 +1082,7 @@ const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
 const ttsKey=s=>{const a=AUD();return 't'+hsh(a.voice+'|'+a.tone+'|'+narNorm(s))};
 const ttsOk=s=>!!(s.tts&&s.tts.k===ttsKey(s)&&s.tts.d>0&&String(s.narration||'').trim());
 let actx=null; const AC=()=>actx||(actx=new (window.AudioContext||window.webkitAudioContext)());
+let outG=null; const OUT=()=>{const c=AC();if(!outG){outG=c.createGain();outG.connect(c.destination)}return outG};
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{try{const c=AC();if(c.state!=='running')c.resume()}catch{}},{capture:true}));
 
 /* 목소리 저장소 (IndexedDB, 이 브라우저에만) */
@@ -1252,7 +1256,7 @@ async function sfxBuf(k){if(!SFX_DEF[k])return null;if(BUF['s'+k])return BUF['s'
 const PL={on:false,sel:-1,t0:0,src:[],bgm:null,bg:null,bk:''};
 function auStopScene(){PL.src.forEach(x=>{try{x.stop()}catch{}});PL.src=[]}
 function auStop(){auStopScene();if(PL.bgm){try{PL.bgm.stop()}catch{}}PL.bgm=null;PL.on=false;PL.sel=-1}
-function play1(buf,when,off,vol){const c=AC(),s=c.createBufferSource(),g=c.createGain();s.buffer=buf;g.gain.value=vol;s.connect(g);g.connect(c.destination);s.start(c.currentTime+Math.max(0,when),Math.max(0,off));PL.src.push(s);return s}
+function play1(buf,when,off,vol){const c=AC(),s=c.createBufferSource(),g=c.createGain();s.buffer=buf;g.gain.value=vol;s.connect(g);g.connect(OUT());s.start(c.currentTime+Math.max(0,when),Math.max(0,off));PL.src.push(s);return s}
 function auStart(){
   const c=AC();if(c.state==='suspended')c.resume();
   auStopScene();PL.on=true;PL.sel=sel;PL.t0=c.currentTime-t;const s=cur(),a=AUD();
@@ -1260,7 +1264,7 @@ function auStart(){
   const sb=s.sfx&&BUF['s'+s.sfx];if(sb&&t<.15)play1(sb,.05-t,0,a.sfxVol);
   else if(s.sfx&&!sb)sfxBuf(s.sfx);
   const bb=a.bgm!=='none'&&BUF['b'+a.bgm];
-  if(bb&&(!PL.bgm||PL.bk!==a.bgm)){if(PL.bgm)try{PL.bgm.stop()}catch{};const src=c.createBufferSource(),g=c.createGain();src.buffer=bb;src.loop=true;g.gain.value=0;src.connect(g);g.connect(c.destination);
+  if(bb&&(!PL.bgm||PL.bk!==a.bgm)){if(PL.bgm)try{PL.bgm.stop()}catch{};const src=c.createBufferSource(),g=c.createGain();src.buffer=bb;src.loop=true;g.gain.value=0;src.connect(g);g.connect(OUT());
     const gt=P.scenes.slice(0,sel).reduce((x,y)=>x+D(y),0)+t;src.start(0,gt%bb.duration);PL.bgm=src;PL.bg=g;PL.bk=a.bgm}
   else if(a.bgm!=='none'&&!bb)bgmBuf(a.bgm);
   if(a.bgm==='none'&&PL.bgm){try{PL.bgm.stop()}catch{}PL.bgm=null}
@@ -1349,6 +1353,66 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(b.dataset.au){auExport(b.dataset.au,b)}
 });
 
+/* ---------- 영상 파일 만들기: 이 탭을 녹화해서 화면 부분만 잘라 MP4(또는 WebM)로 ---------- */
+let vidBusy=false;
+async function exportVideo(){
+  if(vidBusy||auBusy)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||!window.MediaRecorder){toast('이 브라우저에서는 영상 파일을 만들 수 없어요. 크롬에서 열어 주세요');return}
+  const miss=P.scenes.filter(s=>narNorm(s)&&!ttsOk(s)).length;
+  vidBusy=true;const btn=$('mkVid'),lbl=btn.innerHTML;btn.disabled=true;btn.textContent='준비 중…';
+  let stream=null,ov=null,rec=null,srcs=[],dest=null,stopped=false,raf=0;const keep=sel;
+  const cleanup=()=>{cancelAnimationFrame(raf);srcs.forEach(x=>{try{x.stop()}catch{}});try{dest&&OUT().disconnect(dest)}catch{};stream&&stream.getTracks().forEach(t=>t.stop());ov&&ov.remove();document.documentElement.style.overflow='';document.removeEventListener('keydown',onKey,true);sel=keep;mountMain();vidBusy=false;btn.disabled=false;btn.innerHTML=lbl};
+  const onKey=e=>{if(e.key==='Escape'){stopped=true;e.preventDefault()}};
+  try{
+    auStop();await auPreload();const a=AUD(),bb=a.bgm!=='none'?await bgmBuf(a.bgm):null;
+    for(const sc of P.scenes)if(sc.sfx)await sfxBuf(sc.sfx);
+    toast('「이 탭」을 고르고 「공유」를 누르세요. 녹화하는 동안 이 탭에 그대로 있어 주세요');
+    try{stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',frameRate:{ideal:30,max:30},cursor:'never'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'})}
+    catch(e){toast('화면 녹화를 허용해야 영상 파일을 만들 수 있어요');cleanup();return}
+    const vt=stream.getVideoTracks()[0];
+    ov=document.createElement('div');ov.id='xov';
+    const W=innerWidth,H=innerHeight,w=Math.min(W,H*16/9),h=w*9/16;
+    ov.innerHTML=`<div id="xwrap" style="width:${w}px;height:${h}px"><div class="stage" id="xstage"></div></div>`;
+    document.body.appendChild(ov);document.documentElement.style.overflow='hidden';document.addEventListener('keydown',onKey,true);
+    const xs=$('xstage');xs.dataset.base=`transform:scale(${w/1920});`;
+    sel=0;mount(xs,P.scenes[0]);anim(xs,P.scenes[0],0,$('vidSub').checked);
+    if(window.CropTarget&&vt.cropTo){try{await vt.cropTo(await CropTarget.fromElement($('xwrap')))}catch{}}
+    await new Promise(r=>setTimeout(r,700));
+    const c=AC();await c.resume();dest=c.createMediaStreamDestination();OUT().connect(dest);
+    const types=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+    const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+    rec=new MediaRecorder(new MediaStream([vt,...dest.stream.getAudioTracks()]),{mimeType:mime||undefined,videoBitsPerSecond:10000000,audioBitsPerSecond:192000});
+    const parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+    const done=new Promise(r=>rec.onstop=r);
+    /* 소리를 정확한 시각에 미리 걸어 두기 */
+    const t0=c.currentTime+.4,tot=P.scenes.reduce((x,y)=>x+D(y),0);let off=0;
+    const at=(buf,when,vol)=>{const x=c.createBufferSource(),g=c.createGain();x.buffer=buf;g.gain.value=vol;x.connect(g);g.connect(OUT());x.start(when);srcs.push(x)};
+    let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,t0);x.connect(bg);bg.connect(OUT());x.start(t0);srcs.push(x)}
+    for(const sc of P.scenes){
+      const nb=ttsOk(sc)&&MEM[sc.tts.k];if(nb)at(nb,t0+off+NAR_OFF,1);
+      if(sc.sfx&&BUF['s'+sc.sfx])at(BUF['s'+sc.sfx],t0+off+.05,a.sfxVol);
+      if(bg)bg.gain.setTargetAtTime(bgmLevel(sc),t0+off,.2);
+      off+=D(sc);
+    }
+    if(bg)bg.gain.setTargetAtTime(0,t0+Math.max(0,tot-1.5),.4);
+    $('toast').style.display='none';rec.start(1000);
+    await new Promise(res=>{let cur=-1;
+      const loop=()=>{const T=Math.max(0,c.currentTime-t0);
+        let acc=0,i=0;for(;i<P.scenes.length-1;i++){if(T<acc+D(P.scenes[i]))break;acc+=D(P.scenes[i])}
+        if(i!==cur){cur=i;sel=i;mount(xs,P.scenes[i])}
+        anim(xs,P.scenes[i],Math.min(D(P.scenes[i]),T-acc),$('vidSub').checked);
+        btn.textContent=`녹화 중… ${Math.floor(T/60)}:${String(Math.floor(T%60)).padStart(2,'0')} / ${Math.floor(tot/60)}:${String(Math.round(tot%60)).padStart(2,'0')}`;
+        if(stopped||T>=tot+.4||vt.readyState==='ended'){res();return}
+        raf=requestAnimationFrame(loop)};
+      raf=requestAnimationFrame(loop)});
+    rec.stop();await done;
+    if(stopped){toast('녹화를 멈췄어요. 파일은 만들지 않았어요');cleanup();return}
+    const ext=(rec.mimeType||mime).includes('mp4')?'mp4':'webm';
+    dlBlob(new Blob(parts,{type:rec.mimeType||mime||'video/webm'}),`${safeName()}.${ext}`);
+    toast(`영상 파일(${ext.toUpperCase()})을 받았어요${miss?` · 목소리 없는 장면 ${miss}개는 소리 없이 들어갔어요`:''}`);
+  }catch(e){toast(e&&e.message?'영상 만들기 실패: '+e.message:'영상을 만들지 못했어요')}
+  cleanup();
+}
 /* ---------- 내보내기 ---------- */
 const ts=x=>{const ms=Math.round(x*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`};
 function srt(){let off=0,n=0,out=[];for(const s of P.scenes){for(const c of subs(s))out.push(`${++n}\n${ts(off+c.s)} --> ${ts(off+c.e)}\n${c.text}\n`);off+=D(s)}return out.join('\n')}
@@ -1358,6 +1422,7 @@ async function give(filename,data){
   try{const u=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(`${filename} 받았어요`);return}catch(e){}
   try{await navigator.clipboard.writeText(data);toast('파일 저장이 안 되는 화면이라 내용을 복사했어요')}catch{toast('이 화면에서는 저장도 복사도 막혀 있어요')}
 }
+$('mkVid').onclick=exportVideo;
 $('dlSrt').onclick=()=>give(safeName()+'.srt',srt());
 $('dlTxt').onclick=()=>give(safeName()+'_대본.txt',P.scenes.map((s,i)=>`[장면 ${i+1}] ${s.narration}`).join('\n\n'));
 $('dlJson').onclick=()=>give(safeName()+'.json',JSON.stringify(P,null,1));
