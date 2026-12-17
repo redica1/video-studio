@@ -664,7 +664,7 @@ function build(s){
   case 'compare':{const L=lines(f.li).slice(0,5),R=lines(f.ri).slice(0,5);
     return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
   case 'image':{const real=s.media==='real';
-    if(s.img&&s.img.url) return `<div class="imgw${real?' real':''}" data-d="0" data-m="fade"><img src="${esc(s.img.url)}" alt=""></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
+    if(imgSrc(s)) return `<div class="imgw${real?' real':''}" data-d="0" data-m="fade"><img src="${esc(imgSrc(s))}" alt=""></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
     return `<div class="ph0" data-d="0"><b>${real?'실사·캡처':'AI 이미지'} 자리</b><p>${esc(real?'앱·사이트 화면 캡처나 사진을 올려 주세요':(s.imgPrompt||'이미지를 만들어 올려 주세요'))}</p></div>`}
   case 'iconrow':{const it=lines(f.items).slice(0,8).map(icItem),n=it.length,w=Math.min(200,Math.floor((1480-(n-1)*30)/Math.max(1,n))),gap=Math.min(.45,Math.max(.18,(dur*.45)/Math.max(1,n)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="irow" data-d="0.15" data-m="fade">${it.map((x,i)=>`<div class="tile" data-d="${(.35+i*gap).toFixed(2)}" data-m="pop" style="width:${w}px;font-size:${Math.min(38,Math.round(w/4.3))}px"><span data-d="${(.45+i*gap).toFixed(2)}" data-draw data-len=".7">${icSvg(x.ic)}</span><b>${esc(x.lb)}</b></div>`).join('')}</div>`}
@@ -745,7 +745,7 @@ function anim(stageEl,s,t,showSub){
     else if(k==='dots')bg.querySelectorAll('.d').forEach((d,i)=>{const v=.5+.5*Math.sin(t*2.2+i*1.9);d.style.opacity=(.08+.35*v*v).toFixed(3);d.style.transform=`translateY(${Math.sin(t*.8+i)*14}px) scale(${.6+.6*v})`});
   }
   /* 카메라: 천천히 다가가기 · 살짝 숨쉬기 */
-  let cam=st.zoom?`scale(${1+0.035*cl(t/dur)})`:'';
+  let cam=st.zoom||s.tpl==='image'?`scale(${1+(s.tpl==='image'?.06:.035)*cl(t/dur)})`:'';
   if(st.float){
     let last=-9;for(const el of layer.querySelectorAll(':scope > [data-d], .stp > [data-d], .bars > [data-d], .cmp > [data-d], .msgs > [data-d]')){const d=+el.dataset.d;if(d<=t&&d>last)last=d}
     const pu=t>last&&last>-9?.035*E*Math.exp(-(t-last)*7)*Math.sin(Math.min(1,(t-last)*9)*Math.PI/2):0;
@@ -847,6 +847,7 @@ function refreshPlist(){
   sel.innerHTML=arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}</option>`).join('');
 }
 function openProject(p){
+  setTimeout(()=>{try{imgPreload()}catch{}},50);
   if(p&&p.fxv!==2&&p.scenes){p.scenes.forEach(s=>{const y=s.style||{};if(['orbs','shapes'].includes(y.bgfx))delete y.bgfx;if(y.energy==='high')delete y.energy;if(y.trans==='wipe')delete y.trans});p.fxv=2}
   P=p; if(!CATS[P.cat])P.cat='explain'; if(P.rules==null)P.rules=catOf(P).rules.join('\n'); if(!P.wiz)P.wiz={stage:'done'}; if(!P.scenes||!P.scenes.length) P.scenes=[blankScene()];
   P.scenes.forEach(s=>{s.style={...DSTYLE,...s.style};s.f=s.f||{};if(!TPL[s.tpl])s.tpl='title'});
@@ -948,7 +949,7 @@ function renderInsp(){
   ${media==='motion'?`<label class="f">화면 종류</label>
   <div class="tpls">${c.tpls.filter(k=>k!=='image').map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`:`
   <label class="f">이미지</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'이미지 바꾸기':'이미지 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
-  ${media==='ai'?`<label class="f" for="fld-ip">AI 이미지 프롬프트 · 쓰시는 이미지 도구에 붙여넣어 만든 뒤 위에 올려요</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요. 비율이 달라도 잘리지 않게 넣어요.</p>`}`}
+  ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요. 비율이 달라도 잘리지 않게 넣어요.</p>`}`}
   ${T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}
   <label class="f" for="fld-nar">내레이션 · 자막</label><textarea id="fld-nar" rows="3">${esc(s.narration)}</textarea>
   <div class="subpv" id="subPv">${chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('')}</div>
@@ -1014,6 +1015,7 @@ insp.addEventListener('click',e=>{
     else{if(was==='motion'){s._mtpl=s.tpl;s._mf=s.f}s.media=k;s.tpl='image';s.f={caption:s.f&&s.f.caption||''}}
     changed(true);thLabel();t=0;playing=true}
   else if(b.id==='imgDel'){s.img=null;changed(true)}
+  else if(b.id==='ill1'){makeIlls([s],b)}
   else if(b.id==='ipCopy'){navigator.clipboard.writeText(s.imgPrompt||'').then(()=>toast('프롬프트를 복사했어요'),()=>toast('복사가 막혀 있어요. 글자를 직접 선택해 복사해 주세요'))}
   else if(b.id==='preGo'){applyPreset(+$('fld-pre').value);renderThumbs();renderInsp();mountMain();touch();toast('스타일 묶음을 모든 장면에 적용했어요')}
   else if(b.dataset.tpl){if(b.dataset.tpl===s.tpl)return;s.tpl=b.dataset.tpl;s.f={...TPL[s.tpl].d,...(s.f._keep||{})};changed(true);thLabel();t=0;playing=true}
@@ -1067,6 +1069,59 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft'&&step===2){selectScene(sel-1)}
 });
 
+/* ---------- 그림(일러스트): 제미나이 이미지 모델로 장면마다 같은 그림체로 ---------- */
+const ILLS=[['line','선 일러스트','minimalist black ink line-art illustration, clean hand-drawn outlines, plain white background, mostly black and white with a few accents in ACC, friendly people, Korean characters'],
+ ['flat','플랫 일러스트','modern flat vector illustration, soft simple shapes, plain light background, limited palette with ACC as the main accent color, friendly Korean characters'],
+ ['soft3d','귀여운 3D','cute soft 3D clay render illustration, rounded shapes, pastel lighting, plain light background, ACC as the accent color, friendly Korean characters'],
+ ['photo','사진처럼','natural realistic photo, soft daylight, shallow depth of field, Korean people and places, clean composition with space around the subject']];
+const IMGURL={};
+const imgSrc=s=>s&&s.img?(s.img.url||IMGURL[s.img.k]||''):'';
+async function imgPreload(){if(!P)return;let n=0;for(const sc of P.scenes){const k=sc.img&&sc.img.k;if(k&&!IMGURL[k]){const r=await idbGet(k);if(r&&r.blob){IMGURL[k]=URL.createObjectURL(r.blob);n++}}}if(n){mountMain();if(step===2)renderThumbs();if(step===3)renderBoard()}}
+async function illFetch(prompt,onWait){
+  const g=gGet();if(!g.key){openAiDlg();throw {message:'그림은 제미나이로 만들어요. AI 설정에 제미나이 키를 넣어 주세요.'}}
+  const tried=[...new Set([g.imgModel,'gemini-2.5-flash-image',...(g.imgModels||[]),'gemini-3.1-flash-image-preview'].filter(Boolean))];
+  for(const model of tried){
+    for(let att=0;att<3;att++){
+      const ac=new AbortController(),to=setTimeout(()=>ac.abort(),120000);let r;
+      try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:'16:9'}}})})}
+      catch(e){clearTimeout(to);if(e&&e.name==='AbortError')throw {message:'그림 만들기가 2분 넘게 걸려서 멈췄어요. 다시 눌러 주세요.'};throw e}
+      clearTimeout(to);let j={};try{j=await r.json()}catch{}
+      if(r.ok){const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&x.inlineData.data);
+        if(!p){if(att<1)continue;throw {message:'그림이 비어서 왔어요. 그림 설명을 바꿔 다시 눌러 주세요.'}}
+        if(g.imgModel!==model){g.imgModel=model;gSet(g)}
+        const bin=atob(p.inlineData.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+        return new Blob([u8],{type:p.inlineData.mimeType||'image/png'})}
+      const m=j.error?.message||'';
+      if(r.status===404||(r.status===400&&/not (found|supported)|modalit/i.test(m)))break;
+      if(r.status===400&&/API key/i.test(m))throw {message:'제미나이 API 키가 맞지 않아요.'};
+      if(r.status===429&&/limit: ?0|free_tier/i.test(m))throw {message:'제미나이 무료 키로는 그림을 만들 수 없어요. aistudio.google.com/apikey 에서 결제를 켜 주세요.'};
+      if(r.status===429||r.status>=500){if(/per ?day|PerDay/i.test(m))throw {message:'오늘 그림 한도를 다 썼어요. 내일 다시 눌러 주세요.'};
+        const ra=(j.error?.details||[]).map(d=>d.retryDelay).find(Boolean),w=Math.min(65,(parseFloat(ra)||15)+2);if(att<2){onWait&&onWait(w);await sleep(w*1000);continue}throw {message:'제미나이가 붐벼요. 잠시 뒤 다시 눌러 주세요.'}}
+      throw {message:`그림 만들기 오류 (${r.status}) ${m}`.trim()};
+    }
+  }
+  throw {message:'이 키로 쓸 수 있는 그림 모델을 찾지 못했어요. AI 설정에서 「키 확인·모델 불러오기」를 눌러 주세요.'};
+}
+async function shrink(blob){try{const bm=await createImageBitmap(blob),sc=Math.min(1,1600/bm.width),cv=document.createElement('canvas');cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);return await new Promise(r=>cv.toBlob(b=>r(b||blob),'image/jpeg',.88))}catch{return blob}}
+let illBusy=false;
+async function makeIlls(list,btn){
+  if(illBusy)return;list=list.filter(x=>(x.media||'motion')==='ai');if(!list.length){toast('그림이 필요한 장면이 없어요. 장면의 표현 방식을 「AI 이미지」로 바꾸면 그림을 만들 수 있어요');return}
+  illBusy=true;const lbl=btn&&btn.innerHTML;if(btn)btn.disabled=true;let n=0;
+  const st=ILLS.find(x=>x[0]===(P.ill||'line'))||ILLS[0];
+  const say=m=>{if(btn)btn.textContent=m;const e=$('aiProg');if(e&&step===1)e.textContent=m};
+  try{for(const sc of list){
+      say(`그림 만드는 중… ${n+1} / ${list.length}`);
+      const desc=(sc.imgPrompt||'').trim()||sc.narration;
+      const prompt=`Create one 16:9 illustration for a YouTube explainer video scene. Style: ${st[2].replace('ACC',(sc.style&&sc.style.ac)||'#2563eb')}. Keep the same style as the other scenes of this video. Scene: ${desc}. Do not draw any text, letters, numbers, logos or watermarks. Leave calm empty space so captions can sit at the bottom.`;
+      const blob=await shrink(await illFetch(prompt,w=>say(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중… (${n}/${list.length})`)));
+      const k='img:'+uid();await idbPut(k,{blob});const old=sc.img&&sc.img.k;IMGURL[k]=URL.createObjectURL(blob);sc.img={k};
+      n++;touch();if(sc===cur()){mountMain();if(step===2){renderInsp();drawThumb(sel)}}else if(step===2)renderThumbs();
+    }
+    say('');toast(`그림 ${n}장을 만들었어요`);
+  }catch(e){toast((e&&e.message||'그림을 만들지 못했어요')+(n?` (${n}장은 만들었어요)`:''));say('')}
+  finally{illBusy=false;if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}if(step===1)renderWiz();if(step===2)renderInsp();if(step===3)renderBoard()}
+}
 /* ---------- 소리: TTS 목소리 · 배경음 · 효과음 ---------- */
 const NAR_OFF=0.3, NAR_TAIL=0.4, SR=44100;
 const VOICES=[['Kore','코레 · 또렷한 여성'],['Aoede','아오이데 · 산뜻한 여성'],['Leda','레다 · 젊은 여성'],['Sulafat','술라파트 · 따뜻한 여성'],['Charon','카론 · 차분한 남성'],['Orus','오루스 · 단단한 남성'],['Puck','퍽 · 경쾌한 남성'],['Achird','아키르드 · 친근한 남성']];
@@ -1494,7 +1549,11 @@ function renderWiz(){
       +navBar(w.src==='topic'?'len':w.src==='link'?'script':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
   }else if(st==='design'){
     h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 뒀어요. 오른쪽 목록에서 화면 이름을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 줘요. 문장은 바꾸지 않아요.',
-      `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>`)
+      `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>
+       ${(()=>{const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x)).length;return w.designed?`<div class="wq" style="margin-top:22px">그림이 들어갈 장면 ${ai.length}개${ai.length?` · ${left?`${left}장 남음`:'모두 만듦 ✓'}`:''}</div>
+       <p class="hint" style="margin:0 0 8px">사람·상황 장면은 제미나이가 그림을 그려요. 같은 그림체로 그려요.</p>
+       <div class="chips">${ILLS.map(([k,n])=>`<button class="chip" data-w="ill" data-v="${k}" aria-pressed="${(P.ill||'line')===k}">${n}</button>`).join('')}</div>
+       <button class="btn ${w.designed&&left?'pri ':''}wide" style="margin-top:10px" data-w="ills"${!ai.length?' disabled':''}>${left?`그림 ${left}장 만들기`:'그림 모두 다시 만들기'}</button>`:''})()}`)
       +navBar('review',`<button class="btn ${w.designed?'pri':''}" data-w="go" data-to="finish">${w.designed?'다음 →':'건너뛰기 →'}</button>`);
   }else{
     h+=scr(w.confirmed?'대본을 확정했어요 ✓':'준비가 끝났어요',`장면 ${P.scenes.length}개 · 예상 ${Math.floor(P.scenes.reduce((a,x)=>a+D(x),0)/60)}분 ${Math.round(P.scenes.reduce((a,x)=>a+D(x),0)%60)}초. 다음은 장면마다 화면을 보며 글자·색·움직임을 고르는 단계예요.`,
@@ -1513,6 +1572,8 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='go'){w.stage=b.dataset.to;$('aiProg').textContent='';renderWiz();touch();window.scrollTo({top:0})}
   else if(a==='split') splitScript();
   else if(a==='design') $('aiDesign').click();
+  else if(a==='ill'){P.ill=b.dataset.v;renderWiz();touch()}
+  else if(a==='ills'){const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x));makeIlls(left.length?left:ai,b)}
   else if(a==='url') runAi(b,scriptFromUrl);
   else if(a==='dirs') runAi(b,getDirs);
   else if(a==='pick'){w.pick=+b.dataset.i;w.stage='len';renderWiz()}
@@ -1541,7 +1602,7 @@ const aiRule=()=>{const c=catOf(P);return `${c.intro}
 media가 motion이면 아래 템플릿 중 하나를 tpl에 적고 f를 채워. real이나 ai면 tpl은 "image".
 ${c.tpls.map(k=>'- '+TPL[k].ai).join('\n')}
 아이콘 이름은 반드시 이 목록에서만 골라: ${ICON_NAMES.join(', ')}
-화면이 계속 바뀌는 느낌이 나도록 focus, iconrow, flow 같은 아이콘 화면을 전체의 절반 이상 쓰고, title은 연달아 쓰지 마. 앞 장면의 항목을 다음 장면에서 이어 받아 보여주면 좋아(예: iconrow로 펼친 걸 flow로 잇기).
+사람·손님·사장님·상황이 나오는 장면은 media를 "ai"로 하고 imgPrompt에 그 장면을 보여주는 영어 그림 설명(누가, 어디서, 무엇을 하는지, 표정. 글자 없음)을 써. 전체의 20~30%는 이런 그림 장면으로. 화면이 계속 바뀌는 느낌이 나도록 나머지는 focus, iconrow, flow 같은 아이콘 화면을 많이 쓰고, title은 연달아 쓰지 마. 앞 장면의 항목을 다음 장면에서 이어 받아 보여주면 좋아(예: iconrow로 펼친 걸 flow로 잇기).
 반드시 지킬 스타일 규칙:
 ${(P.rules||c.rules.join('\n')).split('\n').filter(Boolean).map(x=>'- '+x).join('\n')}
 장면마다 효과음 sfx도 정해: "whoosh"(큰 화제 전환), "pop"(숫자·항목이 튀어나올 때), "ding"(핵심 포인트·정답), "click"(앱·버튼 조작), "rise"(기대감·반전 직전), "boom"(강한 주장·충격적인 숫자), "tick"(시간·마감 이야기), 없으면 "". 전체 장면의 절반 이하에만 넣고 같은 효과음을 연달아 쓰지 마. 첫 장면은 보통 whoosh나 boom.
@@ -1659,7 +1720,7 @@ $('ptitle').addEventListener('input',e=>{P.title=e.target.value;touch()});
 const sig=()=>{const s=JSON.stringify([P.scenes,P.rules]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return h};
 function checks(s,i,el){
   const out=[], media=s.media||'motion', dur=D(s);
-  if(media!=='motion'&&!s.img) out.push(['이미지를 아직 안 올렸어요','edit']);
+  if(media!=='motion'&&!imgSrc(s)) out.push([media==='ai'?'그림을 아직 안 만들었어요':'이미지를 아직 안 올렸어요','edit']);
   const ds=[...el.querySelectorAll('[data-d]')].filter(x=>!('w' in x.dataset||'mark' in x.dataset||'count' in x.dataset)).map(x=>+x.dataset.d).sort((a,b)=>a-b);
   const pts=[...new Set(ds.map(d=>+d.toFixed(1)))];let gap=0,prev=pts[0]||0;for(const p of [...pts.slice(1),dur]){gap=Math.max(gap,p-prev);prev=p}
   if(media==='motion'&&gap>3) out.push([`약 ${gap.toFixed(0)}초 동안 화면이 그대로예요`,chunks(s.narration).length>1&&/[.?!]\s/.test(s.narration)?'split':'edit']);
@@ -1763,7 +1824,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
   try{const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();
     if(!r.ok)throw new Error(j.error?.message||r.status);
     const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/^models\/gemini-/.test(m.name)&&!/image|tts|audio|live|embedding|vision/i.test(m.name)).map(m=>m.name.slice(7));
-    const g=gGet();g.key=key;g.models=ms;g.ttsModels=(j.models||[]).filter(m=>/tts/i.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.slice(7)).sort((a,b)=>/flash/.test(b)-/flash/.test(a));if(g.ttsModels.length&&!g.ttsModels.includes(g.ttsModel))g.ttsModel=g.ttsModels[0];g.model=$('gModel').value;gSet(g);fillModels(ms,g.model);aiState();
+    const g=gGet();g.key=key;g.models=ms;g.imgModels=(j.models||[]).filter(m=>/image/i.test(m.name)&&/gemini/i.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.slice(7)).sort((a,b)=>/flash/.test(b)-/flash/.test(a));g.ttsModels=(j.models||[]).filter(m=>/tts/i.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.slice(7)).sort((a,b)=>/flash/.test(b)-/flash/.test(a));if(g.ttsModels.length&&!g.ttsModels.includes(g.ttsModel))g.ttsModel=g.ttsModels[0];g.model=$('gModel').value;gSet(g);fillModels(ms,g.model);aiState();
     $('gMsg').textContent=`키가 맞아요. 쓸 수 있는 모델 ${ms.length}개를 불러왔어요. 저장을 눌러 주세요.`}
   catch(e){$('gMsg').textContent='키를 확인하지 못했어요: '+(e.message||e)}};
 
@@ -1773,6 +1834,7 @@ function start(data){
   const h=data&&data.P;
   openProject(h?data.P:sample());
   if(h){sel=Math.min(data.sel||0,P.scenes.length-1);step=data.step||1;setStep(step)}
+  setTimeout(imgPreload,50);
   requestAnimationFrame(frame);
   connect(!!h);
 }
