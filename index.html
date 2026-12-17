@@ -57,6 +57,7 @@ h2{font-size:17px;margin:0 0 4px}
 .wnav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
 .wnav .btn{min-height:44px;padding:0 20px;font-size:15px}
 .btn.wide{width:100%;min-height:52px;font-size:16px}
+.optg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.optg .opt{margin-top:0}@media(max-width:700px){.optg{grid-template-columns:1fr}}
 .opt.big{padding:18px 18px}.opt.big b{font-size:17px}
 .tabs2{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin:12px 0 4px}
 .tabs2 button{flex:1;border:0;background:transparent;border-radius:8px;min-height:38px;font-weight:700;color:var(--mute);cursor:pointer}
@@ -523,23 +524,59 @@ const BASERULES=['화면을 3초 넘게 그대로 두지 않기 (2초 안에 새
 const CATS={
  explain:{n:'설명 영상 · 움직이는 PPT',desc:'흰 배경, 굵은 글씨, 포인트 색 하나로 만드는 얼굴 없는 설명 영상',
   tpls:['title','focus','iconrow','flow','check','strike','search','donut','rank','timeline','quote','steps','count','bars','compare','chat','question','image'],
-  presets:[{n:'깔끔 파랑',style:{bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false}},{n:'차분한 강의',style:{bg:'gray',ac:'#16a34a',font:'Gothic A1',motion:'up',zoom:false}},{n:'강한 헤드라인',style:{bg:'white',ac:'#ef4444',font:'Black Han Sans',motion:'cut',zoom:false}},{n:'다크 테크',style:{bg:'black',ac:'#8b5cf6',font:'Noto Sans KR',motion:'fade',zoom:false}}],
+  presets:[{n:'깔끔 파랑',style:{bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false}},{n:'차분한 강의',style:{bg:'gray',ac:'#16a34a',font:'Gothic A1',motion:'up',zoom:false}},{n:'강한 헤드라인',style:{bg:'white',ac:'#ef4444',font:'Black Han Sans',motion:'cut',zoom:false}},{n:'다크 테크',style:{bg:'black',ac:'#8b5cf6',font:'Noto Sans KR',motion:'fade',zoom:false}},{n:'민트 프레시',style:{bg:'white',ac:'#0d9488',font:'Pretendard',motion:'pop',zoom:false}},{n:'코랄 크림',style:{bg:'cream',ac:'#f0644f',font:'Pretendard',motion:'up',zoom:false}},{n:'보라 크리에이터',style:{bg:'white',ac:'#7c3aed',font:'Pretendard',motion:'mask',zoom:false}},{n:'네이비 골드',style:{bg:'navy',ac:'#fbbf24',font:'Noto Sans KR',motion:'blur',zoom:false}},{n:'오렌지 에너지',style:{bg:'white',ac:'#f97316',font:'Black Han Sans',motion:'zoom',zoom:false}},{n:'모노 블랙',style:{bg:'white',ac:'#111318',font:'Pretendard',motion:'mask',zoom:false}},{n:'숲 라임',style:{bg:'forest',ac:'#a3e635',font:'Pretendard',motion:'up',zoom:false}},{n:'핑크 발랄',style:{bg:'cream',ac:'#ec4899',font:'Jua',motion:'pop',zoom:false}}],
   rules:BASERULES,
   intro:`너는 얼굴 없이 내레이션과 모션그래픽으로 만드는 한국어 유튜브 롱폼 설명 영상의 작가 겸 디자이너야.
 화면은 흰 배경 위 굵은 고딕 글씨와 포인트 색 하나로 만든 '움직이는 PPT' 스타일이야. 아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.`,
   tips:'확실하지 않은 숫자는 지어내지 말고 title이나 question을 써.'},
  news:{n:'뉴스 브리핑',desc:'오늘의 소식을 숫자·비교·자료 화면으로 빠르게 전하는 영상',
   tpls:['title','focus','iconrow','flow','donut','count','bars','rank','timeline','strike','quote','search','check','compare','steps','question','image'],
-  presets:[{n:'다크 브리핑',style:{bg:'black',ac:'#38bdf8',font:'Noto Sans KR',motion:'left',zoom:false}},{n:'신문 지면',style:{bg:'white',ac:'#dc2626',font:'Gothic A1',motion:'up',zoom:false}}],
+  presets:[{n:'다크 브리핑',style:{bg:'black',ac:'#38bdf8',font:'Noto Sans KR',motion:'left',zoom:false}},{n:'신문 지면',style:{bg:'white',ac:'#dc2626',font:'Gothic A1',motion:'up',zoom:false}},{n:'속보 레드',style:{bg:'black',ac:'#ef4444',font:'Black Han Sans',motion:'cut',zoom:false}},{n:'경제 그린',style:{bg:'white',ac:'#16a34a',font:'Noto Sans KR',motion:'left',zoom:false}},{n:'네이비 리포트',style:{bg:'navy',ac:'#38bdf8',font:'Pretendard',motion:'mask',zoom:false}},{n:'모노 뉴스',style:{bg:'gray',ac:'#111318',font:'Gothic A1',motion:'up',zoom:false}},{n:'테크 퍼플',style:{bg:'black',ac:'#a78bfa',font:'Pretendard',motion:'blur',zoom:false}},{n:'오렌지 이슈',style:{bg:'white',ac:'#f97316',font:'Pretendard',motion:'left',zoom:false}},{n:'크림 매거진',style:{bg:'cream',ac:'#b45309',font:'Gothic A1',motion:'fade',zoom:false}},{n:'블루 데이터',style:{bg:'white',ac:'#0284c7',font:'Pretendard',motion:'mask',zoom:false}}],
   rules:[...BASERULES,'첫 장면에서 오늘 다룰 소식 개수를 보여주기','출처가 필요한 대목은 화면 구석에 출처 표기'],
   intro:`너는 얼굴 없이 내레이션, 자료 화면, 숫자 그래픽으로 소식을 전하는 한국어 유튜브 뉴스 브리핑 영상의 작가 겸 디자이너야. 아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.`,
   tips:'확인되지 않은 사실과 숫자는 쓰지 말고, 출처가 필요한 대목은 내레이션에 "~에 따르면"을 넣어.'}
 };
+{const EP=CATS.explain.presets,TAIL='아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.';
+Object.assign(CATS,{
+ howto:{n:'하우투 · 따라하기',desc:'앱·사이트 사용법이나 방법을 단계별로 따라 하게 보여주는 영상',
+  tpls:['flow','steps','check','search','chat','focus','iconrow','title','compare','question','image'],presets:EP,
+  rules:[...BASERULES,'지금 몇 번째 단계인지 화면에 보여주기','버튼·메뉴 조작은 실사·캡처로 보여주기'],
+  intro:`너는 얼굴 없이 내레이션과 화면으로 방법을 알려주는 한국어 유튜브 하우투(따라하기) 영상의 작가 겸 디자이너야. 시청자가 영상을 보며 그대로 따라 할 수 있게 순서대로 써. ${TAIL}`,
+  tips:'단계는 실제 순서대로, 한 장면에 한 동작만 다뤄.'},
+ review:{n:'리뷰 · 비교 추천',desc:'제품·가게·서비스를 비교하고 장단점과 추천을 보여주는 영상',
+  tpls:['rank','compare','check','donut','bars','quote','iconrow','focus','title','count','strike','image'],presets:EP,
+  rules:[...BASERULES,'장점과 단점을 함께 보여주기','추천 이유를 한 줄로 정리해 보여주기'],
+  intro:`너는 얼굴 없이 내레이션과 비교 그래픽으로 만드는 한국어 유튜브 리뷰·비교 추천 영상의 작가 겸 디자이너야. 공정하게 장단점을 함께 말해. ${TAIL}`,
+  tips:'확인되지 않은 가격·성능 숫자는 지어내지 마.'},
+ store:{n:'가게 홍보 · 사장님 소개',desc:'매장·메뉴·서비스를 손님에게 소개하는 영상 (플레이스·인스타·유튜브용)',
+  tpls:['focus','iconrow','quote','title','check','count','search','timeline','question','image'],presets:EP,
+  rules:[...BASERULES,'가게 이름과 대표 메뉴·서비스를 처음 10초 안에 보여주기','마지막 장면에 위치·예약 방법 보여주기'],
+  intro:`너는 동네 가게와 작은 매장을 손님에게 소개하는 한국어 홍보 영상의 작가 겸 디자이너야. 사장님의 정성과 손님이 얻는 좋은 점이 느껴지게, 과장 없이 따뜻하게 써. ${TAIL}`,
+  tips:'후기 인용은 실제로 받은 내용만, 지어내지 마.'},
+ list:{n:'TOP N · 리스트',desc:'「~하는 5가지」처럼 항목을 하나씩 세며 보여주는 영상',
+  tpls:['rank','iconrow','check','focus','title','count','strike','question','image'],presets:EP,
+  rules:[...BASERULES,'항목마다 번호를 크게 보여주기','처음에 모두 몇 가지인지 알려주기'],
+  intro:`너는 항목을 하나씩 세어 가며 보여주는 한국어 유튜브 리스트(TOP N) 영상의 작가 겸 디자이너야. 항목마다 왜 중요한지 한 문장씩 붙여. ${TAIL}`,
+  tips:'항목 수는 처음에 말한 숫자와 꼭 맞춰.'},
+ story:{n:'이야기 · 사례 썰',desc:'실제 사례나 경험을 이야기처럼 풀어 가는 영상',
+  tpls:['question','strike','quote','timeline','title','focus','chat','count','compare','image'],presets:EP,
+  rules:[...BASERULES,'첫 장면은 궁금증을 만드는 질문이나 반전으로 시작','마지막에 교훈을 한 줄로 정리'],
+  intro:`너는 실제 사례를 이야기처럼 들려주는 한국어 유튜브 썰·사례 영상의 작가 겸 디자이너야. 처음-위기-해결 흐름으로 긴장감 있게 써. ${TAIL}`,
+  tips:'실제 사례가 아니면 「예를 들어」라고 분명히 말해.'},
+ lecture:{n:'강의 · 개념 정리',desc:'어려운 개념을 쉬운 비유와 그림으로 풀어 정리하는 교육 영상',
+  tpls:['focus','flow','iconrow','compare','check','title','question','steps','bars','donut','quote'],presets:EP,
+  rules:[...BASERULES,'새 용어가 나오면 한 줄 정의를 화면에 보여주기','끝에 오늘 배운 것을 체크리스트로 정리'],
+  intro:`너는 어려운 개념을 쉬운 말과 비유로 풀어 주는 한국어 유튜브 강의 영상의 작가 겸 디자이너야. 중학생도 이해할 수 있게 써. ${TAIL}`,
+  tips:'정의와 예시를 짝지어 보여줘.'}
+});}
 const catOf=p=>CATS[p&&p.cat]||CATS.explain;
 const BG={
  white:{n:'흰색',bg:'#ffffff',fg:'#111318',mute:'#6b7280',soft:'#eef1f6',gray:'#c5ccd8'},
  gray:{n:'연회색',bg:'#f1f3f6',fg:'#111318',mute:'#6b7280',soft:'#e1e5ec',gray:'#bcc4d0'},
  black:{n:'검정',bg:'#111318',fg:'#ffffff',mute:'#a3a9b4',soft:'#262a31',gray:'#4b5260'},
+ cream:{n:'크림',bg:'#fbf7ef',fg:'#1f1a14',mute:'#7a6f62',soft:'#efe6d6',gray:'#cdbfa8'},
+ navy:{n:'네이비',bg:'#0f1b3d',fg:'#ffffff',mute:'#a9b4d0',soft:'#1d2b55',gray:'#3b4a74'},
+ forest:{n:'짙은 초록',bg:'#0f2a22',fg:'#ffffff',mute:'#a7c4b8',soft:'#1b3d33',gray:'#3d5f54'},
  accent:{n:'포인트색',bg:null,fg:'#ffffff',mute:'rgba(255,255,255,.8)',soft:'rgba(255,255,255,.18)',gray:'rgba(255,255,255,.5)',ac:'#ffe14d'}
 };
 const ACS=[['#2563eb','파랑'],['#ef4444','빨강'],['#16a34a','초록'],['#f97316','주황'],['#7c3aed','보라'],['#111318','검정']];
@@ -1315,7 +1352,7 @@ function renderWiz(){
   let h=wizProg(w);
   if(st==='start'){
     h+=scr('어떤 영상을 만들까요?','영상 종류와 색 조합을 골라요. 나중에 바꿔도 돼요.',
-      `${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}
+      `<div class="optg">${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
       <div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>`)
       +navBar('', `<button class="btn pri" data-w="go" data-to="src">다음 →</button>`);
   }else if(st==='src'){
