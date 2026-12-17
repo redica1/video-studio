@@ -146,7 +146,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .bgfx .sh{position:absolute;left:0;top:0;color:var(--ac);opacity:.22}.bgfx .sh svg{display:block;width:100%;height:100%;overflow:visible}
 .bgfx .d{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ac)}
 .stage .w{display:inline-block;white-space:pre}
-.stage .tr{position:absolute;inset:0;background:var(--acp);transform:scaleX(0);pointer-events:none}
+.stage .xov{position:absolute;inset:0;background:var(--acp);transform:scaleX(0);pointer-events:none}
 .sub{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
 .sub span{display:inline-block;background:rgba(0,0,0,.86);color:#fff;font-size:58px;font-weight:700;padding:10px 30px;border-radius:8px;line-height:1.3}
 .sub span:empty{display:none}
@@ -586,7 +586,7 @@ function kinWords(root){
     walk(el);if(n>1)el.dataset.kin=n});
 }
 function mount(stageEl,s){const st={...DSTYLE,...s.style};stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));
-  stageEl.innerHTML=`<div class="bgfx" data-k="${st.bgfx}">${bgfxHtml(st.bgfx)}</div><div class="layer">${build(s)}</div><div class="tr"></div><div class="sub"><span></span></div>`;
+  stageEl.innerHTML=`<div class="bgfx" data-k="${st.bgfx}">${bgfxHtml(st.bgfx)}</div><div class="layer">${build(s)}</div><div class="xov"></div><div class="sub"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
 function pace(layer,s){const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
@@ -625,7 +625,7 @@ function anim(stageEl,s,t,showSub){
     cam+=` translate(${Math.sin(t*.55)*9*E}px,${Math.sin(t*.9)*6*E}px) rotate(${E>1.5?Math.sin(t*.45)*.55*E:0}deg) scale(${1+.018*E*(1-Math.cos(t*.5))/2+pu})`;
   }
   /* 장면 전환 */
-  const tr=stageEl.querySelector('.tr'),TI=.38,TO=.38;let lo=1,ltx='';
+  const tr=stageEl.querySelector('.xov'),TI=.38,TO=.38;let lo=1,ltx='';
   if(tr){tr.style.transform='scaleX(0)';tr.style.opacity=1;tr.style.background='';}
   if(live&&st.trans!=='cut'){
     const pin=cl(t/TI),pout=cl((dur-t)/TO);
@@ -718,6 +718,7 @@ function refreshPlist(){
   sel.innerHTML=arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}</option>`).join('');
 }
 function openProject(p){
+  if(p&&p.fxv!==2&&p.scenes){p.scenes.forEach(s=>{const y=s.style||{};if(['orbs','shapes'].includes(y.bgfx))delete y.bgfx;if(y.energy==='high')delete y.energy;if(y.trans==='wipe')delete y.trans});p.fxv=2}
   P=p; if(!CATS[P.cat])P.cat='explain'; if(P.rules==null)P.rules=catOf(P).rules.join('\n'); if(!P.wiz)P.wiz={stage:'done'}; if(!P.scenes||!P.scenes.length) P.scenes=[blankScene()];
   P.scenes.forEach(s=>{s.style={...DSTYLE,...s.style};s.f=s.f||{};if(!TPL[s.tpl])s.tpl='title'});
   sel=0;t=D(P.scenes[0]);playing=false;
@@ -1228,7 +1229,7 @@ const LENS=[[3,'약 3분'],[5,'약 5분'],[8,'약 8분'],[10,'약 10분']];
 const TONES=['친근한 존댓말','차분한 강의체','빠르고 경쾌하게','전문가 브리핑'];
 const nScenes=m=>Math.min(120,Math.round(m*60/5));
 const W=()=>(P.wiz=P.wiz||{stage:'start'});
-function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>s.style={...DSTYLE,...pr.style})}
+function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy'])if(x in k)s.style[x]=k[x]})}
 function wizProg(w){
   const path=w.has?['형식','대본','확인·확정']:['형식','주제','방향','길이','확인·확정'];
   const at={start:0,paste:1,topic:1,pick:2,len:3,done:path.length-1}[w.stage]||0;
