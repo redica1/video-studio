@@ -832,9 +832,11 @@ async function ttsFetch(text,onWait,multi){
   for(let mi=0;mi<tried.length;mi++){
     const model=tried[mi];
     for(let att=0;att<4;att++){
-      const r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
-        body:JSON.stringify({contents:[{role:'user',parts:[{text:multi?`${tone}. Pause for a full two seconds of silence between paragraphs:\n${text}`:`${tone}:\n${text}`}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})});
-      let j={};try{j=await r.json()}catch{}
+      const ac=new AbortController(),to=setTimeout(()=>ac.abort(),240000);let r;
+      try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:multi?`${tone}. Pause for a full two seconds of silence between paragraphs:\n${text}`:`${tone}:\n${text}`}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
+      catch(e){clearTimeout(to);if(e&&e.name==='AbortError')throw {message:'제미나이 TTS가 4분 동안 답이 없어서 멈췄어요. 다시 누르면 남은 장면만 만들어요.'};throw e}
+      clearTimeout(to);let j={};try{j=await r.json()}catch{}
       if(r.ok){
         const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&x.inlineData.data);
         if(!p){if(att<1)continue;throw {message:'목소리가 비어서 왔어요. 다시 눌러 주세요.'}}
@@ -906,7 +908,8 @@ async function makeAllVoices(only){
   }catch(e){auMsg((e&&e.message||'목소리를 만들지 못했어요')+(n?` (${n}개는 만들었어요. 다시 누르면 나머지만 만들어요.)`:''));toast(e&&e.message||'목소리를 만들지 못했어요')}
   finally{auBusy=false;if(btn){btn.disabled=false;btn.textContent=lbl}auRender()}
 }
-const auMsg=m=>{const e=$('auMsg');if(e)e.textContent=m};
+let auT0=0,auBase='';setInterval(()=>{if(auBusy&&auBase&&!/기다/.test(auBase)){const e=$('auMsg');if(e)e.textContent=`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초 (8장면 묶음에 보통 1분쯤 걸려요)`}},1000);
+const auMsg=m=>{auBase=m;auT0=Date.now();const e=$('auMsg');if(e)e.textContent=m};
 
 /* 소리 만들기 (오프라인 합성) */
 const mtof=m=>440*2**((m-69)/12);
