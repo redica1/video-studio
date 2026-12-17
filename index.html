@@ -1047,7 +1047,7 @@ const nScenes=m=>Math.min(60,Math.round(m*60/9));
 const W=()=>(P.wiz=P.wiz||{stage:'start'});
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>s.style={...DSTYLE,...pr.style})}
 function wizProg(w){
-  const path=w.has?['형식','대본','확정']:['형식','주제','방향','길이','확정'];
+  const path=w.has?['형식','대본','확인·확정']:['형식','주제','방향','길이','확인·확정'];
   const at={start:0,paste:1,topic:1,pick:2,len:3,done:path.length-1}[w.stage]||0;
   return `<div class="wz-prog">${path.map((n,i)=>`<span class="${i===at?'on':i<at?'ok':''}">${i+1}. ${n}</span>`).join('')}</div>`;
 }
@@ -1080,7 +1080,7 @@ function renderWiz(){
     <p class="hint">장면 하나는 9초 안팎으로 짧게 잡아요. 화면이 오래 멈춰 있지 않게 하려는 규칙이에요.</p>
     <div class="row" style="margin-top:12px">${back('pick')}<button class="btn pri grow" data-w="write">대본 만들기</button></div>`;
   }else{
-    h+=`<div class="wq">대본이 준비됐어요</div><p class="hint" style="margin:0">오른쪽에서 문장을 고친 뒤 확정하세요.${w.opts&&w.pick!=null&&w.opts[w.pick]?` 고른 방향: ${esc(w.opts[w.pick].title)}`:''}</p>
+    h+=`<div class="wq">${w.confirmed?'대본을 확정했어요 ✓':'대본이 준비됐어요 · 아직 확정 전이에요'}</div><p class="hint" style="margin:0">① 오른쪽에서 장면 문장을 확인하고 고쳐요.<br>② 아래 「AI로 장면 화면 자동 채우기」로 장면마다 화면·효과음을 정해요.<br>③ 「대본 확정하고 장면 스타일로」를 누르면 확정되고 2단계로 넘어가요.${w.opts&&w.pick!=null&&w.opts[w.pick]?`<br>고른 방향: ${esc(w.opts[w.pick].title)}`:''}</p>
     <div class="row" style="margin-top:12px"><button class="btn pri grow" data-w="ok">대본 확정하고 장면 스타일로</button></div>
     <div class="row" style="margin-top:8px">${!w.has&&w.opts?`<button class="btn sm grow" data-w="write">같은 방향으로 다시 쓰기</button>`:''}<button class="btn sm grow" data-w="go" data-to="start">처음부터</button></div>`;
   }
