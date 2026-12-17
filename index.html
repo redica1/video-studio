@@ -1478,8 +1478,8 @@ function fromAi(x,s){
   const tpl=media==='motion'?(TPL[x.tpl]&&x.tpl!=='image'?x.tpl:'title'):'image';
   return {...s,media,tpl,f:normF(tpl,x.f),imgPrompt:media==='ai'?String(x.imgPrompt||''):(s.imgPrompt||''),sfx:'sfx' in x?(SFX_DEF[x.sfx]?x.sfx:''):(s.sfx||'')};
 }
-async function ask(prompt,onLen){
-  const r=await gemini(prompt,onLen);
+async function ask(prompt,onLen,opt){
+  const r=await gemini(prompt,onLen,opt||{});
   const m=(r.text||'').match(/\{[\s\S]*\}/); if(!m) throw {message:'AI 답을 읽지 못했어요. 다시 눌러 주세요.'};
   return JSON.parse(m[0]);
 }
@@ -1565,7 +1565,7 @@ $('aiDesign').onclick=()=>runAi($('aiDesign'),async()=>{
   if(!list.some(x=>x.narration.trim())){toast('내레이션을 먼저 써 주세요');return}
   const prompt=`${aiRule()}\n\n아래 장면 목록의 내레이션은 바꾸지 말고, 장면마다 media, tpl, f, imgPrompt만 정해줘. 같은 순서, 같은 개수(${list.length}개)로.\n장면 목록: ${JSON.stringify(list)}\n\n출력 형식: {"scenes":[{"media":"motion","tpl":"title","f":{...},"imgPrompt":"","sfx":"whoosh"}]}`;
   $('aiProg').textContent='장면 화면을 고르고 있어요…';
-  const o=await ask(prompt,len=>{$('aiProg').textContent=`장면 화면을 고르고 있어요… ${len.toLocaleString()}자`});
+  let got=0;const o=await ask(prompt,len=>{got=len;$('aiProg').textContent=`장면 화면을 고르고 있어요… ${len.toLocaleString()}자`},{onTick:sec=>{if(!got)$('aiProg').textContent=`AI가 장면 ${list.length}개를 읽고 있어요… ${sec}초 (장면이 많으면 1~2분 걸려요)`}});
   const old=JSON.parse(JSON.stringify(P.scenes));
   (o.scenes||[]).forEach((x,i)=>{if(P.scenes[i])P.scenes[i]=fromAi(x,P.scenes[i])});
   W().designed=Date.now();$('aiProg').textContent='장면마다 어울리는 화면을 맞췄어요.';renderWiz();renderList();touch();
