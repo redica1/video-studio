@@ -1444,7 +1444,8 @@ function splitScript(){
   let parts=raw.split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
   if(parts.length===1){const ss=parts[0].split(/(?<=[.?!])\s+/);parts=[];for(let i=0;i<ss.length;i+=2)parts.push(ss.slice(i,i+2).join(' '))}
   const old=P.scenes, st={...(P.scenes[0]?.style||DSTYLE)};
-  P.scenes=parts.map(n=>({...blankScene('title'),style:{...st},narration:n,f:{kicker:'',headline:n.split(/[.?!,]/)[0].slice(0,18),sub:''}}));
+  const cut=t=>{t=t.split(/[.?!,]/)[0].trim();if(t.length<=18)return t;const ws=t.split(' ');let o='';for(const w of ws){if((o?o+' '+w:w).length>18)break;o=o?o+' '+w:w}return o||t.slice(0,18)};
+  P.scenes=parts.map(n=>({...blankScene('title'),style:{...st},narration:n,f:{kicker:'',headline:cut(n),sub:''}}));
   w.stage='review';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent='';renderWiz();renderList();touch();
   const g=gGet(),hasKey=g.provider==='claude'?g.ckey:g.key;
   toast(`${parts.length}개 장면으로 나눴어요${hasKey?'. 장면마다 어울리는 화면을 AI가 맞추는 중이에요':''}`,'되돌리기',()=>{P.scenes=old;renderList();touch()});
