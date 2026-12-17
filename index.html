@@ -105,7 +105,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 /* wizard */
 .wz-prog{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
 .wz-prog span{font-size:12px;font-weight:700;color:var(--mute);background:var(--bg);border-radius:999px;padding:3px 10px}
-.wz-prog span.on{background:var(--ac);color:#fff}.wz-prog span.ok{color:var(--ac);background:var(--acs)}
+.wz-prog span.on{background:var(--ac);color:#fff}.wz-prog .ok{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:999px;padding:3px 10px;color:var(--ac);background:var(--acs);cursor:pointer}.wz-prog .ok:hover{text-decoration:underline}
 .wq{font-size:16px;font-weight:800;margin:18px 0 8px}
 .opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 14px;margin-top:8px;cursor:pointer}
 .opt:hover{border-color:var(--mute)}.opt[aria-pressed=true]{border-color:var(--ac);background:var(--acs)}
@@ -1301,7 +1301,8 @@ const WSTEPS=['영상 종류','대본','장면 확인','화면 채우기','완�
 const WAT={start:0,src:1,link:1,paste:1,script:1,topic:1,pick:1,len:1,review:2,design:3,finish:4};
 function wizProg(w){
   const at=WAT[w.stage]??0;
-  return `<div class="wz-prog">${WSTEPS.map((n,i)=>`<span class="${i===at?'on':i<at?'ok':''}">${i<at?'✓ ':`${i+1}. `}${n}</span>`).join('')}</div>`;
+  const go=['start','src','review','design','finish'];
+  return `<div class="wz-prog">${WSTEPS.map((n,i)=>i<at?`<button class="ok" data-w="go" data-to="${go[i]}" title="이 단계로 돌아가기">${i+1}. ${n} ✓</button>`:`<span class="${i===at?'on':''}">${i+1}. ${n}</span>`).join('')}</div>`;
 }
 const navBar=(prev,next)=>`<div class="wnav">${prev?`<button class="btn ghost" data-w="go" data-to="${prev}">← 이전</button>`:'<span></span>'}${next||''}</div>`;
 const scr=(title,desc,body)=>`<div class="wscr"><h3 class="wt">${title}</h3>${desc?`<p class="wd">${desc}</p>`:''}${body}</div>`;
