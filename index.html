@@ -210,6 +210,22 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .stage .nd.on{border-color:var(--ac);background:var(--ac);color:#fff}
 .stage .fc{width:320px;height:320px;border-radius:50%;border:10px solid var(--sfg);display:grid;place-items:center;margin-bottom:60px;color:var(--sfg)}.stage .fc span{width:170px;height:170px;display:block}
 .stage .fhd{font-size:112px}
+.stage .ckl{display:flex;flex-direction:column;gap:34px;align-items:flex-start}
+.stage .ck{display:flex;align-items:center;gap:36px}.stage .ck .bx{width:96px;height:96px;border-radius:24px;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none}.stage .ck .bx span{width:66px;height:66px;display:block}
+.stage .ck p{font-size:66px;font-weight:800;margin:0;text-align:left}
+.stage .srs{font-size:44px;font-weight:800;color:var(--ac);margin-bottom:30px}
+.stage .sbx{display:flex;align-items:center;gap:30px;width:1300px;height:150px;border:7px solid var(--ac);border-radius:80px;padding:0 50px;box-sizing:border-box;background:var(--sbg);box-shadow:0 20px 50px #0001}
+.stage .sbx .si{width:70px;height:70px;color:var(--ac);flex:none}.stage .sq{font-size:66px;font-weight:700;white-space:pre}.stage .caret{width:5px;height:72px;background:var(--sfg)}
+.stage .srl{width:1300px;margin-top:40px;display:flex;flex-direction:column;gap:22px}.stage .sr{display:flex;align-items:center;gap:26px;text-align:left}.stage .sr b{width:22px;height:22px;border-radius:50%;background:var(--ac);flex:none}.stage .sr p{margin:0;font-size:48px;font-weight:700;color:var(--sfg)}
+.stage .dn{position:relative;width:520px;height:520px;margin:26px 0}.stage .dn svg{width:100%;height:100%}.stage .dn circle{fill:none;stroke-width:28}.stage .dn .dt{stroke:var(--ssoft)}.stage .dn .dp{stroke:var(--ac);stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1}
+.stage .dv{position:absolute;inset:0;display:grid;place-content:center;grid-auto-flow:column;align-items:baseline;font-size:170px;font-weight:900;color:var(--ac);font-variant-numeric:tabular-nums}.stage .dv small{font-size:80px}
+.stage .rkl{display:flex;flex-direction:column;gap:30px;width:1200px}.stage .rk{display:flex;align-items:center;gap:40px;padding:26px 44px;border-radius:30px;background:var(--ssoft)}.stage .rk b{font-size:86px;font-weight:900;color:var(--ac);width:110px}.stage .rk p{margin:0;font-size:60px;font-weight:800;text-align:left}
+.stage .rk.top{background:var(--ac)}.stage .rk.top b,.stage .rk.top p{color:#fff}
+.stage .tln{position:relative;width:1500px;height:400px;margin-top:40px}.stage .tlt{position:absolute;left:0;right:0;top:190px;height:12px;border-radius:6px;background:var(--ssoft);overflow:hidden}.stage .tlt i{position:absolute;inset:0 auto 0 0;background:var(--ac);width:0}
+.stage .tp{position:absolute;top:0;width:360px;margin-left:-180px;height:400px}.stage .tp b{position:absolute;bottom:250px;left:0;right:0;font-size:46px;font-weight:900;color:var(--ac)}.stage .tp .tdot{position:absolute;left:50%;top:170px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:var(--sbg);border:12px solid var(--ac);box-sizing:border-box}.stage .tp p{position:absolute;top:250px;left:0;right:0;margin:0;font-size:46px;font-weight:700;word-break:keep-all}
+.stage .stb{position:relative;font-size:84px;font-weight:800;color:var(--smute);margin-bottom:56px}.stage .stb .stl{position:absolute;left:-2%;top:52%;height:12px;border-radius:6px;background:#ef4444;width:0}
+.stage .sta{font-size:118px}
+.stage .qmk{font-size:300px;line-height:.6;font-weight:900;color:var(--ac);height:150px}.stage .qtx{font-size:92px}.stage .qwho{font-size:46px;color:var(--smute);margin-top:44px;font-weight:600}
 .stage .ph0{border:8px dashed var(--sgray);border-radius:40px;padding:80px 100px;max-width:1400px}
 .stage .ph0 b{font-size:80px;font-weight:900;color:var(--ac);display:block}
 .stage .ph0 p{font-size:44px;color:var(--smute);margin:30px 0 0;line-height:1.35;word-break:keep-all}
@@ -467,6 +483,34 @@ const TPL={
   ai:'focus (아이콘 강조, 한 가지 개념·대상을 크게 보여줄 때): f={"icon":"아이콘 이름","headline":"14자 이내, 핵심어는 {중괄호}"}',
   d:{icon:'user',headline:'{초보자}도 스킬'},
   ic:'<circle cx="22" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="21" width="24" height="3" rx="1.5" fill="currentColor"/>'},
+ check:{n:'체크리스트',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['items','항목 · 한 줄에 하나','area']],
+  ai:'check (체크리스트, 해야 할 일·조건·확인할 것): f={"title":"16자 이내, 핵심어 {중괄호}","items":["14자 이내",...] 2~5개}',
+  d:{title:'AI가 좋아하는 {리뷰 조건}',items:'경험이 담겨 있다\n정보가 촘촘하다\n방문 상황이 보인다'},
+  ic:'<rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor"/><rect x="15" y="6" width="25" height="3" rx="1.5" fill="currentColor" opacity=".5"/><rect x="4" y="15" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="17" width="20" height="3" rx="1.5" fill="currentColor" opacity=".5"/>'},
+ search:{n:'검색창',fields:[['site','검색하는 곳','text'],['query','검색어','text'],['items','검색 결과 · 한 줄에 하나 (선택)','area']],
+  ai:'search (검색창, 손님·사람들이 무엇을 검색하는지 보여줄 때): f={"site":"네이버 등","query":"20자 이내 검색어","items":["18자 이내 결과 제목",...] 0~3개}',
+  d:{site:'네이버',query:'강남역 조용한 카페',items:'노트북 하기 좋은 카페 BEST 5\n강남역 카페 솔직 후기'},
+  ic:'<rect x="3" y="5" width="38" height="11" rx="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="16" y="9.5" width="16" height="2" rx="1" fill="currentColor"/><rect x="5" y="20" width="24" height="2" rx="1" fill="currentColor" opacity=".5"/>'},
+ donut:{n:'원형 그래프',fields:[['label','위 설명','text'],['pct','퍼센트 (숫자만)','text'],['caption','아래 설명','text']],
+  ai:'donut (원형 그래프, 비율·퍼센트 하나가 핵심일 때): f={"label":"위 설명","pct":"0~100 숫자만","caption":"아래 설명"}',
+  d:{label:'리뷰를 보고 방문을 정한 손님',pct:'73',caption:'설명 문장'},
+  ic:'<circle cx="22" cy="13" r="9" fill="none" stroke="currentColor" stroke-width="4" opacity=".3"/><path d="M22 4a9 9 0 1 1-8.5 12" fill="none" stroke="currentColor" stroke-width="4"/>'},
+ rank:{n:'순위',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['items','1위부터 한 줄에 하나','area']],
+  ai:'rank (순위, TOP 3·BEST 같은 순서 매기기): f={"title":"16자 이내","items":["1위 14자 이내","2위",...] 2~5개}',
+  d:{title:'손님이 많이 보는 {리뷰 내용}',items:'메뉴 맛과 양\n분위기와 좌석\n주차와 위치'},
+  ic:'<rect x="17" y="6" width="10" height="17" rx="1.5" fill="currentColor"/><rect x="5" y="11" width="10" height="12" rx="1.5" fill="currentColor" opacity=".6"/><rect x="29" y="15" width="10" height="8" rx="1.5" fill="currentColor" opacity=".4"/>'},
+ timeline:{n:'타임라인',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['items','시기 | 내용 (한 줄에 하나)','area']],
+  ai:'timeline (타임라인, 시간 흐름·변화 과정): f={"title":"16자 이내","items":[{"when":"6자 이내 시기","what":"10자 이내 내용"},...] 2~5개}',
+  d:{title:'리뷰는 이렇게 {바뀌었어요}',items:'예전 | 개수가 중요\n지금 | 내용이 중요\n앞으로 | AI가 고른다'},
+  ic:'<path d="M3 13h38" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="13" r="3.5" fill="currentColor"/><circle cx="22" cy="13" r="3.5" fill="currentColor"/><circle cx="35" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>'},
+ strike:{n:'바꿔 말하기',fields:[['before','지울 말','text'],['after','새로 할 말 · 강조는 {중괄호}','text'],['sub','보조 문장 (선택)','text']],
+  ai:'strike (바꿔 말하기, 흔한 생각을 지우고 진짜 답을 보여줄 때): f={"before":"12자 이내 틀린 생각","after":"14자 이내 바른 답, 핵심어 {중괄호}","sub":"20자 이내 또는 빈칸"}',
+  d:{before:'리뷰는 많을수록 좋다',after:'리뷰는 {내용}이 좋아야 한다',sub:''},
+  ic:'<rect x="6" y="5" width="30" height="5" rx="1" fill="currentColor" opacity=".4"/><path d="M4 7.5h34" stroke="currentColor" stroke-width="2"/><rect x="6" y="15" width="32" height="6" rx="1" fill="currentColor"/>'},
+ quote:{n:'인용',fields:[['q','인용할 말','area'],['who','말한 사람·출처','text']],
+  ai:'quote (인용, 손님 후기·전문가 말·공식 안내를 그대로 보여줄 때. 지어낸 말 금지): f={"q":"30자 이내, 줄바꿈 \n","who":"출처"}',
+  d:{q:'사장님 리뷰 답글 보고\n다시 왔어요',who:'실제 손님 리뷰'},
+  ic:'<text x="6" y="22" font-size="26" font-weight="900" fill="currentColor">“</text><rect x="20" y="8" width="20" height="3" rx="1.5" fill="currentColor"/><rect x="20" y="14" width="14" height="3" rx="1.5" fill="currentColor" opacity=".5"/>'},
  image:{n:'이미지·캡처',fields:[['caption','이미지 위 짧은 글 (선택)','text']],d:{caption:''},
   ai:'image (media가 ai나 real일 때만): f={"caption":"12자 이내 또는 빈칸"}',ic:''},
  question:{n:'질문 카드',fields:[['q','질문','area'],['hint','힌트','text']],
@@ -478,14 +522,14 @@ const TPL={
 const BASERULES=['화면을 3초 넘게 그대로 두지 않기 (2초 안에 새 요소가 나오면 가장 좋음)','말하는 대상은 직접 보여주기: 앱·사이트·물건 이야기는 실사·캡처나 이미지로','숫자가 나오면 그래프로: 숫자 카운팅이나 막대 비교','의미 없는 흔들림·확대 쓰지 않기','화면에는 도형·숫자·짧은 키워드만, 긴 문장은 자막이 맡기','효과음은 장면 전환과 강조에만'];
 const CATS={
  explain:{n:'설명 영상 · 움직이는 PPT',desc:'흰 배경, 굵은 글씨, 포인트 색 하나로 만드는 얼굴 없는 설명 영상',
-  tpls:['title','focus','iconrow','flow','steps','count','bars','compare','chat','question','image'],
+  tpls:['title','focus','iconrow','flow','check','strike','search','donut','rank','timeline','quote','steps','count','bars','compare','chat','question','image'],
   presets:[{n:'깔끔 파랑',style:{bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false}},{n:'차분한 강의',style:{bg:'gray',ac:'#16a34a',font:'Gothic A1',motion:'up',zoom:false}},{n:'강한 헤드라인',style:{bg:'white',ac:'#ef4444',font:'Black Han Sans',motion:'cut',zoom:false}},{n:'다크 테크',style:{bg:'black',ac:'#8b5cf6',font:'Noto Sans KR',motion:'fade',zoom:false}}],
   rules:BASERULES,
   intro:`너는 얼굴 없이 내레이션과 모션그래픽으로 만드는 한국어 유튜브 롱폼 설명 영상의 작가 겸 디자이너야.
 화면은 흰 배경 위 굵은 고딕 글씨와 포인트 색 하나로 만든 '움직이는 PPT' 스타일이야. 아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.`,
   tips:'확실하지 않은 숫자는 지어내지 말고 title이나 question을 써.'},
  news:{n:'뉴스 브리핑',desc:'오늘의 소식을 숫자·비교·자료 화면으로 빠르게 전하는 영상',
-  tpls:['title','focus','iconrow','flow','count','bars','compare','steps','question','image'],
+  tpls:['title','focus','iconrow','flow','donut','count','bars','rank','timeline','strike','quote','search','check','compare','steps','question','image'],
   presets:[{n:'다크 브리핑',style:{bg:'black',ac:'#38bdf8',font:'Noto Sans KR',motion:'left',zoom:false}},{n:'신문 지면',style:{bg:'white',ac:'#dc2626',font:'Gothic A1',motion:'up',zoom:false}}],
   rules:[...BASERULES,'첫 장면에서 오늘 다룰 소식 개수를 보여주기','출처가 필요한 대목은 화면 구석에 출처 표기'],
   intro:`너는 얼굴 없이 내레이션, 자료 화면, 숫자 그래픽으로 소식을 전하는 한국어 유튜브 뉴스 브리핑 영상의 작가 겸 디자이너야. 아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.`,
@@ -568,6 +612,18 @@ function build(s){
     const dpath=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ');
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="flw" style="height:${H+150}px" data-d="0.2" data-m="fade" data-flow data-len="${Math.max(1.2,(n-1)*.55).toFixed(2)}"><svg class="fl-l" viewBox="-75 -75 ${W+150} ${H+150}" style="left:-75px;top:-75px;width:${W+150}px;height:${H+150}px"><path d="${dpath}" class="trk"/><path d="${dpath}" class="prg" pathLength="1"/></svg>${it.map((x,i)=>`<div class="nd${Math.floor(i/cols)%2?' lo':''}" data-at="${at[i].toFixed(3)}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">${icSvg(x.ic)}<b>${esc(x.lb)}</b></div>`).join('')}</div>`}
   case 'focus':return `<div class="fc" data-d="0" data-m="pop"><span data-d="0.15" data-draw data-len="1">${icSvg(ICONS[f.icon]?f.icon:'sparkles')}</span></div><div class="hd fhd" data-d="0.6">${hlText(f.headline)}</div>`;
+  case 'check':{const it=lines(f.items).slice(0,5),gap=Math.min(1,Math.max(.4,(dur*.55)/Math.max(1,it.length)));
+    return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="ckl">${it.map((x,i)=>`<div class="ck" data-d="${(.3+i*gap).toFixed(2)}" data-m="left"><span class="bx"><span data-d="${(.55+i*gap).toFixed(2)}" data-draw data-len=".45">${icSvg('check')}</span></span><p>${esc(x)}</p></div>`).join('')}</div>`}
+  case 'search':{const it=lines(f.items).slice(0,3),q=String(f.query||''),tl=Math.max(.8,q.length*.09);
+    return `${f.site?`<div class="srs" data-d="0">${esc(f.site)}</div>`:''}<div class="sbx" data-d="0.1" data-m="pop"><span class="si">${icSvg('search')}</span><span class="sq" data-d="0.45" data-type="${esc(q)}" data-len="${tl.toFixed(2)}">${esc(q)}</span><i class="caret"></i></div><div class="srl">${it.map((x,i)=>`<div class="sr" data-d="${(.7+tl+i*.35).toFixed(2)}" data-m="up"><b></b><p>${esc(x)}</p></div>`).join('')}</div>`}
+  case 'donut':{const n=parseNum(f.pct)||{v:0,dec:0},pc=Math.max(0,Math.min(100,n.v));
+    return `${f.label?`<div class="lb" data-d="0">${esc(f.label)}</div>`:''}<div class="dn" data-d="0.15" data-m="pop"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" class="dt"/><circle cx="100" cy="100" r="80" class="dp" pathLength="1" data-d="0.35" data-ring="${(pc/100).toFixed(4)}" data-len="1.4" transform="rotate(-90 100 100)"/></svg><div class="dv"><span data-d="0.35" data-len="1.4" data-count="${pc}" data-dec="${n.dec}">${fmt(pc,n.dec)}</span><small>%</small></div></div>${f.caption?`<div class="cap" data-d="1.6">${esc(f.caption)}</div>`:''}`}
+  case 'rank':{const it=lines(f.items).slice(0,5),n=it.length,gap=Math.min(1,Math.max(.45,(dur*.55)/Math.max(1,n)));
+    return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="rkl">${it.map((x,i)=>`<div class="rk${i===0?' top':''}" data-d="${(.3+(n-1-i)*gap).toFixed(2)}" data-m="${i===0?'zoom':'left'}"><b>${i+1}</b><p>${esc(x)}</p></div>`).join('')}</div>`}
+  case 'timeline':{const it=lines(f.items).slice(0,5).map(l=>{const k=l.indexOf('|');return k>=0?{a:l.slice(0,k).trim(),b:l.slice(k+1).trim()}:{a:'',b:l}}),n=it.length,gap=Math.min(1.1,Math.max(.45,(dur*.6)/Math.max(1,n)));
+    return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="tln"><div class="tlt"><i data-d="0.25" data-w="100" data-len="${(gap*n).toFixed(2)}"></i></div>${it.map((x,i)=>`<div class="tp" style="left:${n>1?(i/(n-1)*100):50}%"><b data-d="${(.3+i*gap).toFixed(2)}" data-m="up">${esc(x.a)}</b><span class="tdot" data-d="${(.3+i*gap).toFixed(2)}" data-m="pop"></span><p data-d="${(.45+i*gap).toFixed(2)}" data-m="up">${esc(x.b)}</p></div>`).join('')}</div>`}
+  case 'strike':return `<div class="stb" data-d="0" data-m="fade"><span>${esc(f.before)}</span><i class="stl" data-d="0.7" data-w="104" data-len=".45"></i></div><div class="hd sta" data-d="1.3">${hlText(f.after)}</div>${f.sub?`<div class="sb" data-d="1.9">${esc(f.sub)}</div>`:''}`;
+  case 'quote':return `<div class="qmk" data-d="0" data-m="pop">“</div><div class="q qtx" data-d="0.3">${br(f.q)}</div>${f.who?`<div class="qwho" data-d="1.1">— ${esc(f.who)}</div>`:''}`;
   case 'question':return `<div class="qm" data-d="0">?</div><div class="q" data-d="0.3">${br(f.q)}</div>${f.hint?`<div class="qh" data-d="0.9">${esc(f.hint)}</div>`:''}`;
   }
   return '';
@@ -657,6 +713,8 @@ function anim(stageEl,s,t,showSub){
     if('draw' in el.dataset){el.style.opacity=t>=d-.05?1:0;el.querySelectorAll('[pathLength]').forEach(q=>{q.style.strokeDasharray='1 1';q.style.strokeDashoffset=(1-e).toFixed(4)});continue}
     if('flow' in el.dataset){el.style.opacity=1;el.style.transform='';const ln=Math.max(+el.dataset.len,(dur-d)*.6),q=cl((t-d-.3)/ln),pr=el.querySelector('.prg');if(pr)pr.style.strokeDashoffset=(1-eo(q)).toFixed(4);
       el.querySelectorAll('.nd').forEach((nd,i)=>{const pi=cl((t-d-i*.06)/.35);nd.style.opacity=cl(pi*2);const at=+nd.dataset.at,on=eo(q)>=at-.001&&t>d+.3,since=(t-d-.3)-(at*ln);nd.classList.toggle('on',on);const bump=on&&since<.35?Math.sin(cl(since/.35)*Math.PI)*.18:0;nd.style.transform=`scale(${(.5+.5*eb(pi))+bump})`});continue}
+    if('type' in el.dataset){const tx=el.dataset.type,nc=Math.round(tx.length*cl((t-d)/(+el.dataset.len||1)));el.textContent=tx.slice(0,nc);el.style.opacity=1;const cr=el.nextElementSibling;if(cr&&cr.classList.contains('caret'))cr.style.opacity=(t<d||nc<tx.length||Math.floor(t*2.2)%2)?1:0;continue}
+    if('ring' in el.dataset){el.style.strokeDashoffset=(1-(+el.dataset.ring)*e).toFixed(4);continue}
     if('w' in el.dataset){el.style.width=(+el.dataset.w*e)+'%';continue}
     if('mark' in el.dataset){el.style.backgroundSize=(e*100)+'% 30%';continue}
     if('count' in el.dataset){el.textContent=fmt(+el.dataset.count*e,+el.dataset.dec||0);const pk=cl((t-d-(+el.dataset.len||.6))/.35);el.style.display='inline-block';el.style.transform=pk>0&&pk<1?`scale(${1+.12*E*Math.sin(pk*Math.PI)}) rotate(${Math.sin(pk*Math.PI*4)*3*E*(1-pk)}deg)`:'';continue}
@@ -1346,7 +1404,7 @@ JSON 하나만 출력하고 다른 말은 쓰지 마.`};
 function normF(tpl,f){
   const o={...TPL[tpl].d};
   for(const [k,v] of Object.entries(f||{})){
-    if(Array.isArray(v)) o[k]=v.map(x=>typeof x==='string'?x:tpl==='bars'?`${x.name}: ${x.value}`:tpl==='chat'?`${x.who==='me'?'나':'상대'}: ${x.text}`:x.icon!=null?`${x.icon} | ${x.label||''}`:JSON.stringify(x)).join('\n');
+    if(Array.isArray(v)) o[k]=v.map(x=>typeof x==='string'?x:tpl==='bars'?`${x.name}: ${x.value}`:tpl==='chat'?`${x.who==='me'?'나':'상대'}: ${x.text}`:x.when!=null?`${x.when} | ${x.what||''}`:x.icon!=null?`${x.icon} | ${x.label||''}`:JSON.stringify(x)).join('\n');
     else if(v!=null) o[k]=String(v);
   }
   return o;
