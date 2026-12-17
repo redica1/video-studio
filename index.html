@@ -768,7 +768,7 @@ async function auPreload(){for(const s of P.scenes)if(ttsOk(s)&&!MEM[s.tts.k])aw
 /* 제미나이 TTS */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function trimPcm(i16,rate){const th=500,pad=Math.round(rate*.05);let a=0,b=i16.length-1;while(a<b&&Math.abs(i16[a])<th)a++;while(b>a&&Math.abs(i16[b])<th)b--;return i16.slice(Math.max(0,a-pad),Math.min(i16.length,b+pad))}
-async function ttsFetch(text,onWait){
+async function ttsFetch(text,onWait,multi){
   const g=gGet(),a=AUD();
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
   const tried=[...new Set([g.ttsModel,'gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
@@ -777,7 +777,7 @@ async function ttsFetch(text,onWait){
     const model=tried[mi];
     for(let att=0;att<4;att++){
       const r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
-        body:JSON.stringify({contents:[{role:'user',parts:[{text:`${tone}:\n${text}`}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})});
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:multi?`${tone}. Pause for a full two seconds of silence between paragraphs:\n${text}`:`${tone}:\n${text}`}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})});
       let j={};try{j=await r.json()}catch{}
       if(r.ok){
         const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&x.inlineData.data);
@@ -808,6 +808,24 @@ async function makeVoice(s,onWait){
   if(!rec){rec=await ttsFetch(text,onWait);await idbPut(k,rec)}
   const b=pcmBuf(rec);MEM[k]=b;s.tts={k,d:+b.duration.toFixed(3)};return true;
 }
+function splitBatch(rec,texts){
+  const i16=new Int16Array(rec.pcm),r=rec.rate,fr=Math.round(r*.02),nf=Math.floor(i16.length/fr),quiet=[];
+  for(let f=0;f<nf;f++){let ss=0;for(let i=f*fr;i<(f+1)*fr;i++)ss+=i16[i]*i16[i];quiet.push(Math.sqrt(ss/fr)<350)}
+  const runs=[];let st=-1;for(let f=0;f<=nf;f++){if(f<nf&&quiet[f]){if(st<0)st=f}else if(st>=0){if(st>0&&f<nf&&f-st>=20)runs.push([st,f]);st=-1}}
+  const need=texts.length-1;if(runs.length<need)return null;
+  const cuts=runs.slice().sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])).slice(0,need).sort((a,b)=>a[0]-b[0]).map(([a,b])=>Math.round((a+b)/2)*fr);
+  const segs=[];let prev=0;for(const c of [...cuts,i16.length]){segs.push(trimPcm(i16.slice(prev,c),r));prev=c}
+  const tot=texts.reduce((x,t)=>x+t.replace(/\s/g,'').length,0),dur=segs.reduce((x,g)=>x+g.length,0);
+  for(let k=0;k<segs.length;k++){const exp=dur*texts[k].replace(/\s/g,'').length/tot;if(segs[k].length<exp*.4||segs[k].length>exp*2.5)return null}
+  return segs.map(g=>({rate:r,pcm:g.buffer}));
+}
+async function makeBatch(ss,onWait){
+  const texts=ss.map(s=>String(s.narration||'').trim()),keys=ss.map(ttsKey);
+  const rec=await ttsFetch(texts.join('\n\n'),onWait,true),parts=splitBatch(rec,texts);
+  if(!parts) return false;
+  for(let k=0;k<ss.length;k++){await idbPut(keys[k],parts[k]);const b=pcmBuf(parts[k]);MEM[keys[k]]=b;ss[k].tts={k:keys[k],d:+b.duration.toFixed(3)}}
+  return true;
+}
 let auBusy=false;
 async function makeAllVoices(only){
   if(auBusy) return; auBusy=true;
@@ -816,10 +834,16 @@ async function makeAllVoices(only){
   let n=0;
   try{
     if(!list.length){toast('모든 장면 목소리가 이미 만들어져 있어요');return}
-    for(const s of list){
-      auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);
-      await makeVoice(s,w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다렸다가 이어서 만들어요… (${n} / ${list.length} 완료)`));
-      n++;touch();if(step===4){renderStats();drawTL()}if(step===2&&s===cur())renderInsp();
+    const wait=w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다렸다가 이어서 만들어요… (${n} / ${list.length} 완료)`);
+    const after=()=>{touch();if(step===4){renderStats();drawTL()}if(step===2)renderInsp()};
+    let i=0;
+    while(i<list.length){
+      const cached=await idbGet(ttsKey(list[i]));
+      if(cached||list.length-i===1){auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);await makeVoice(list[i],wait);n++;i++;after();continue}
+      const grp=[];let ch=0;while(i+grp.length<list.length&&grp.length<8){const L=String(list[i+grp.length].narration).length;if(grp.length&&ch+L>700)break;grp.push(list[i+grp.length]);ch+=L}
+      auMsg(`목소리 만드는 중… ${n+1}~${n+grp.length} / ${list.length} 장면`);
+      if(grp.length>1&&await makeBatch(grp,wait)){n+=grp.length;i+=grp.length;after();continue}
+      for(const s of grp){auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);await makeVoice(s,wait);n++;i++;after()}
     }
     auMsg(`목소리 ${n}개를 만들었어요. 장면 길이를 목소리에 맞췄어요.`);
     if(step===2){renderThumbs();renderInsp()}mountMain();
@@ -961,7 +985,7 @@ function auRender(){
   box.innerHTML=`<h3 style="margin:0 0 4px">소리</h3>
   <label class="f" for="auVoice">TTS 목소리</label><select id="auVoice">${VOICES.map(([k,n])=>`<option value="${k}"${a.voice===k?' selected':''}>${n}</option>`).join('')}</select><div class="row" style="margin-top:6px"><select id="auTone" class="grow">${VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="auPv">미리듣기</button></div>
   <div class="row" style="margin-top:8px"><button class="btn pri grow" id="auMake">${done&&done===withNar.length?'목소리 모두 만들어짐 ✓':done?`나머지 목소리 만들기 (${done}/${withNar.length})`:'TTS 목소리 만들기'}</button></div>
-  <p class="hint" id="auMsg">${done===withNar.length&&done?'장면 길이와 자막 타이밍이 목소리에 맞춰져 있어요.':'장면마다 제미나이로 목소리를 만들어요. 무료 키는 1분에 몇 번만 돼서 기다렸다가 이어서 만들어요.'}</p>
+  <p class="hint" id="auMsg">${done===withNar.length&&done?'장면 길이와 자막 타이밍이 목소리에 맞춰져 있어요.':'장면마다 제미나이로 목소리를 만들어요. 여러 장면을 묶어서 한 번에 만들어요. 무료 키는 1분·하루 횟수 제한이 있어서, 걸리면 기다렸다가 이어서 만들어요.'}</p>
   <label class="f">배경음</label><div class="chips">${BGMS.map(([k,n])=>`<button class="chip" data-bgm="${k}" aria-pressed="${a.bgm===k}">${n}</button>`).join('')}</div>
   <label class="f" for="auBgmVol">배경음 크기 · 말할 때는 자동으로 작아져요</label><input type="range" id="auBgmVol" min="0" max="1" step="0.05" value="${a.bgmVol}">
   <label class="f" for="auSfxVol">효과음 크기 · 지금 ${nsfx}개 장면에 들어 있어요</label><input type="range" id="auSfxVol" min="0" max="1" step="0.05" value="${a.sfxVol}">
