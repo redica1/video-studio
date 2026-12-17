@@ -593,8 +593,12 @@ const DSTYLE={bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false,
 function chunks(text,max){
   max=max||(typeof P!=='undefined'&&P&&P.subMax)||16;
   const out=[];
+  /* 숫자와 단위(천 개, 3 가지, 두 번…)는 한 덩어리로 묶어서 사이에서 끊기지 않게 */
+  const NUM=/^(?:[\d.,]+|[일이삼사오육칠팔구십백천만억]+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|몇|수십|수백|수천|수만)$/;
+  const UNIT=/^(?:개|명|가지|번|원|시간|분|초|년|개월|달|주|일|배|위|곳|장|권|잔|살|층|평|퍼센트|%|건|회|차|단계|줄|편|마리|대)/;
+  const glue=t=>t.split(' ').reduce((o,w)=>{const pv=o[o.length-1];if(pv&&NUM.test(pv.split('\u00a0').pop())&&UNIT.test(w))o[o.length-1]=pv+'\u00a0'+w;else o.push(w);return o},[]).join(' ');
   const pack=(line)=>{
-    const sents=line.replace(/\s+/g,' ').trim().split(/(?<=[.?!…])\s+/);
+    const sents=glue(line.replace(/\s+/g,' ').trim()).split(/(?<=[.?!…])\s+/);
     for(let s of sents){
       s=s.replace(/[.。]+$/,'').trim(); if(!s) continue;
       if(s.length<=max){out.push(s);continue}
@@ -622,7 +626,7 @@ function chunks(text,max){
     const t=l.replace(/[.。]+$/,'');
     if(t.length<=max+4&&/\n/.test(String(text)))out.push(t); else pack(l);
   }
-  return out;
+  return out.map(x=>x.replace(/\u00a0/g,' '));
 }
 const autoDur=s=>{const n=String(s.narration||'').replace(/\s/g,'').length;return Math.max(3,Math.ceil(n/6*2)/2+0.5)};
 const baseDur=s=>ttsOk(s)?Math.round((s.tts.d+NAR_OFF+NAR_TAIL)*10)/10:autoDur(s);
