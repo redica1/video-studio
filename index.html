@@ -49,7 +49,15 @@ h2{font-size:17px;margin:0 0 4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1}
 /* step 1 */
-#v1{grid-template-columns:minmax(0,380px) minmax(0,1fr)}
+#v1{grid-template-columns:minmax(0,400px) minmax(0,1fr)}
+#v1.solo{grid-template-columns:minmax(0,760px);justify-content:center}#v1.solo>.card:last-child{display:none}
+.wscr{margin-top:14px}.wt{font-size:24px;font-weight:900;margin:8px 0 6px;letter-spacing:-.01em}.wd{color:var(--mute);font-size:14px;margin:0 0 14px;line-height:1.55}
+#v1.solo .wt{font-size:30px}
+.wscr input[type=url]{width:100%;box-sizing:border-box;font-size:17px;padding:12px 14px}
+.wnav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.wnav .btn{min-height:44px;padding:0 20px;font-size:15px}
+.btn.wide{width:100%;min-height:52px;font-size:16px}
+.opt.big{padding:18px 18px}.opt.big b{font-size:17px}
 .tabs2{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin:12px 0 4px}
 .tabs2 button{flex:1;border:0;background:transparent;border-radius:8px;min-height:38px;font-weight:700;color:var(--mute);cursor:pointer}
 .tabs2 button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0002}
@@ -1231,51 +1239,67 @@ const TONES=['친근한 존댓말','차분한 강의체','빠르고 경쾌하게
 const nScenes=m=>Math.min(120,Math.round(m*60/5));
 const W=()=>(P.wiz=P.wiz||{stage:'start'});
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy'])if(x in k)s.style[x]=k[x]})}
+const WSTEPS=['영상 종류','대본','장면 확인','화면 채우기','완료'];
+const WAT={start:0,src:1,link:1,paste:1,script:1,topic:1,pick:1,len:1,review:2,design:3,finish:4};
 function wizProg(w){
-  const path=w.has?['형식','대본','확인·확정']:['형식','주제','방향','길이','확인·확정'];
-  const at={start:0,paste:1,topic:1,pick:2,len:3,done:path.length-1}[w.stage]||0;
-  return `<div class="wz-prog">${path.map((n,i)=>`<span class="${i===at?'on':i<at?'ok':''}">${i+1}. ${n}</span>`).join('')}</div>`;
+  const at=WAT[w.stage]??0;
+  return `<div class="wz-prog">${WSTEPS.map((n,i)=>`<span class="${i===at?'on':i<at?'ok':''}">${i<at?'✓ ':`${i+1}. `}${n}</span>`).join('')}</div>`;
 }
-const back=to=>`<button class="btn sm ghost" data-w="go" data-to="${to}">← 이전</button>`;
+const navBar=(prev,next)=>`<div class="wnav">${prev?`<button class="btn ghost" data-w="go" data-to="${prev}">← 이전</button>`:'<span></span>'}${next||''}</div>`;
+const scr=(title,desc,body)=>`<div class="wscr"><h3 class="wt">${title}</h3>${desc?`<p class="wd">${desc}</p>`:''}${body}</div>`;
 function renderWiz(){
-  const w=W(), c=catOf(P); let h=wizProg(w);
-  if(w.stage==='start'){
-    h+=`<div class="wq">어떤 영상을 만들까요?</div>${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}
-    <div class="wq">스타일 묶음</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>
-    <div class="wq">써둔 대본이 있나요?</div>
-    <button class="opt" data-w="has" data-v="1"><b>네, 대본이나 링크가 있어요</b><small>대본을 붙여넣거나, 블로그·기사·유튜브 링크로 대본을 받아요</small></button>
-    <button class="opt" data-w="has" data-v="0"><b>아니요, 주제만 있어요</b><small>방향 3가지를 받아서 고른 뒤 대본을 써요</small></button>`;
-  }else if(w.stage==='paste'){
-    h+=`<div class="wq"><span class="wn">1</span>링크가 있으면 넣어 주세요</div>
-    <input id="wzUrl" type="url" placeholder="블로그·기사·유튜브 주소 (https://...)" value="${esc(w.url||'')}" style="width:100%;box-sizing:border-box">
-    <div class="chips" style="margin-top:8px">${LENS.map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${(w.mins||5)===m}">${n}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn ${w.paste?'':'pri '}grow" data-w="url">링크로 대본 만들기</button></div>
-    <p class="hint">링크가 없으면 건너뛰고 아래 칸에 대본을 직접 붙여넣으세요. 로그인해야 보이는 글은 못 읽어요.</p>
-    <div class="wq"><span class="wn">2</span>대본을 확인하고 고쳐요</div>
-    <textarea id="wzPaste" rows="12" placeholder="링크로 만든 대본이 여기에 들어와요. 직접 붙여넣어도 돼요.&#10;&#10;장면마다 빈 줄로 띄워 주세요. 빈 줄이 없으면 두 문장씩 한 장면으로 나눠요.">${esc(w.paste||'')}</textarea>
-    <div class="wq"><span class="wn">3</span>장면으로 나눠요</div>
-    <div class="row">${back('start')}<button class="btn ${w.paste?'pri ':''}grow" data-w="split">장면으로 나누기</button></div>`;
-  }else if(w.stage==='topic'){
-    h+=`<div class="wq">무엇에 대한 영상인가요?</div><textarea id="wzTopic" rows="3" placeholder="예: 클로드로 유튜브 영상 편집 자동화하는 법">${esc(w.topic||P.topic||'')}</textarea>
-    <label class="f" for="wzExtra">꼭 넣을 내용 (선택)</label><textarea id="wzExtra" rows="3" placeholder="예: 캡컷으로 마무리하는 과정, 실제 걸린 시간">${esc(w.extra||'')}</textarea>
-    <div class="row" style="margin-top:12px">${back('start')}<button class="btn pri grow" data-w="dirs">대본 방향 3가지 받기</button></div>`;
-  }else if(w.stage==='pick'){
-    h+=`<div class="wq">어떤 방향이 좋을까요?</div>${(w.opts||[]).map((o,i)=>`<button class="opt" data-w="pick" data-i="${i}" aria-pressed="${w.pick===i}"><b>${esc(o.title)}</b><small>${esc(o.angle)}</small><small>첫마디: “${esc(o.hook)}”</small><ul>${(o.outline||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></button>`).join('')}
-    <div class="row" style="margin-top:12px">${back('topic')}<button class="btn grow" data-w="dirs">다른 방향 받기</button></div>`;
-  }else if(w.stage==='len'){
-    h+=`<div class="wq">얼마나 길게 만들까요?</div><div class="chips">${LENS.map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${(w.mins||5)===m}">${n} · ${nScenes(m)}장면</button>`).join('')}</div>
-    <div class="wq">말투는요?</div><div class="chips">${TONES.map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>
-    <p class="hint">장면 하나는 5초 안팎으로 짧게 잡아요. 화면이 오래 멈춰 있지 않게 하려는 규칙이에요.</p>
-    <div class="row" style="margin-top:12px">${back('pick')}<button class="btn pri grow" data-w="write">대본 만들기</button></div>`;
+  const w=W(), c=catOf(P);
+  if(w.stage==='done')w.stage='review';
+  if(!w.src&&w.stage!=='start')w.src=w.has===false?'topic':w.url?'link':'paste';
+  if(!WAT.hasOwnProperty(w.stage))w.stage='start';
+  const st=w.stage; $('v1').classList.toggle('solo',!['review','design','finish'].includes(st));
+  let h=wizProg(w);
+  if(st==='start'){
+    h+=scr('어떤 영상을 만들까요?','영상 종류와 색 조합을 골라요. 나중에 바꿔도 돼요.',
+      `${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}
+      <div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>`)
+      +navBar('', `<button class="btn pri" data-w="go" data-to="src">다음 →</button>`);
+  }else if(st==='src'){
+    h+=scr('대본은 어떻게 준비할까요?','하나를 고르면 다음 화면으로 넘어가요.',
+      `<button class="opt big" data-w="src" data-v="link"><b>🔗 링크로 만들기</b><small>블로그·기사·유튜브 주소를 넣으면 AI가 읽고 대본을 써요</small></button>
+       <button class="opt big" data-w="src" data-v="paste"><b>📝 써둔 대본 붙여넣기</b><small>이미 쓴 대본이 있을 때</small></button>
+       <button class="opt big" data-w="src" data-v="topic"><b>💡 주제만 있어요</b><small>주제를 적으면 AI가 방향 3가지를 주고, 고르면 대본을 써요</small></button>`)
+      +navBar('start','');
+  }else if(st==='link'){
+    h+=scr('링크를 넣어 주세요','AI가 글을 읽고 영상 대본을 새로 써요. 로그인해야 보이는 글은 못 읽어요.',
+      `<input id="wzUrl" type="url" placeholder="https://..." value="${esc(w.url||'')}">
+       <div class="wq">영상 길이</div><div class="chips">${LENS.map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${(w.mins||5)===m}">${n}</button>`).join('')}</div>`)
+      +navBar('src',`<button class="btn pri" data-w="url">링크로 대본 만들기 →</button>`);
+  }else if(st==='paste'||st==='script'){
+    h+=scr(st==='script'?'대본이 나왔어요':'대본을 붙여넣어 주세요',st==='script'?'읽어 보고 고칠 곳은 바로 고쳐요. 빈 줄이 장면을 나누는 자리예요.':'장면마다 빈 줄로 띄워 주세요. 빈 줄이 없으면 두 문장씩 한 장면으로 나눠요.',
+      `<textarea id="wzPaste" rows="16" placeholder="여기에 대본을 붙여넣어요">${esc(w.paste||'')}</textarea>`)
+      +navBar(st==='script'?'link':'src',`<button class="btn pri" data-w="split">장면으로 나누기 →</button>`);
+  }else if(st==='topic'){
+    h+=scr('무엇에 대한 영상인가요?','',
+      `<textarea id="wzTopic" rows="3" placeholder="예: 클로드로 유튜브 영상 편집 자동화하는 법">${esc(w.topic||P.topic||'')}</textarea>
+       <label class="f" for="wzExtra">꼭 넣을 내용 (선택)</label><textarea id="wzExtra" rows="3" placeholder="예: 캡컷으로 마무리하는 과정, 실제 걸린 시간">${esc(w.extra||'')}</textarea>`)
+      +navBar('src',`<button class="btn pri" data-w="dirs">방향 3가지 받기 →</button>`);
+  }else if(st==='pick'){
+    h+=scr('어떤 방향이 좋을까요?','하나를 고르면 다음 화면으로 넘어가요.',
+      `${(w.opts||[]).map((o,i)=>`<button class="opt" data-w="pick" data-i="${i}" aria-pressed="${w.pick===i}"><b>${esc(o.title)}</b><small>${esc(o.angle)}</small><small>첫마디: “${esc(o.hook)}”</small><ul>${(o.outline||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></button>`).join('')}`)
+      +navBar('topic',`<button class="btn" data-w="dirs">다른 방향 받기</button>`);
+  }else if(st==='len'){
+    h+=scr('길이와 말투를 골라요','장면 하나는 5초 안팎으로 짧게 잡아요.',
+      `<div class="wq">영상 길이</div><div class="chips">${LENS.map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${(w.mins||5)===m}">${n} · ${nScenes(m)}장면</button>`).join('')}</div>
+       <div class="wq">말투</div><div class="chips">${TONES.map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>`)
+      +navBar('pick',`<button class="btn pri" data-w="write">대본 만들기 →</button>`);
+  }else if(st==='review'){
+    h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'오른쪽에서 장면마다 문장을 읽어 보세요. 고칠 문장은 그 칸에서 바로 고치고, 장면을 합치거나 지울 수도 있어요.','')
+      +navBar(w.src==='topic'?'len':w.src==='link'?'script':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
+  }else if(st==='design'){
+    h+=scr('장면마다 화면을 채워요','지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 줘요. 문장은 바꾸지 않아요.',
+      `<button class="btn ${w.designed?'':'pri '}wide" data-w="design">${w.designed?'✓ 채웠어요 · 다시 채우기':'AI로 장면 화면 채우기'}</button>`)
+      +navBar('review',`<button class="btn ${w.designed?'pri':''}" data-w="go" data-to="finish">${w.designed?'다음 →':'건너뛰기 →'}</button>`);
   }else{
-    h+=`<div class="wq">${w.confirmed?'대본을 확정했어요 ✓':'대본이 장면으로 나뉘었어요'}</div>${w.opts&&w.pick!=null&&w.opts[w.pick]?`<p class="hint" style="margin:0">고른 방향: ${esc(w.opts[w.pick].title)}</p>`:''}
-    <div class="wq"><span class="wn">1</span>오른쪽에서 장면 문장을 확인해요</div><p class="hint" style="margin:0">고칠 문장은 그 칸에서 바로 고치면 돼요.</p>
-    <div class="wq"><span class="wn">2</span>장면마다 화면을 정해요</div>
-    <div class="row"><button class="btn ${w.designed?'':'pri '}grow" data-w="design">${w.designed?'AI로 화면 다시 채우기 ✓':'AI로 장면 화면 채우기'}</button></div>
-    <p class="hint" style="margin:4px 0 0">문장은 그대로 두고 장면마다 아이콘·그래프 같은 화면과 효과음을 골라요.</p>
-    <div class="wq"><span class="wn">3</span>확정하고 꾸미러 가요</div>
-    <div class="row"><button class="btn ${w.designed?'pri ':''}grow" data-w="ok">대본 확정하고 장면 스타일로 →</button></div>
-    <div class="row" style="margin-top:14px">${!w.has&&w.opts?`<button class="btn sm grow" data-w="write">같은 방향으로 다시 쓰기</button>`:''}<button class="btn sm ghost grow" data-w="go" data-to="start">처음부터</button></div>`;
+    h+=scr(w.confirmed?'대본을 확정했어요 ✓':'준비가 끝났어요',`장면 ${P.scenes.length}개 · 예상 ${Math.floor(P.scenes.reduce((a,x)=>a+D(x),0)/60)}분 ${Math.round(P.scenes.reduce((a,x)=>a+D(x),0)%60)}초. 다음은 장면마다 화면을 보며 글자·색·움직임을 고르는 단계예요.`,
+      `<button class="btn pri wide" data-w="ok">대본 확정하고 장면 꾸미기로 →</button>
+       <div class="row" style="margin-top:12px">${w.src==='topic'&&w.opts?`<button class="btn sm grow" data-w="write">같은 방향으로 다시 쓰기</button>`:''}<button class="btn sm ghost grow" data-w="go" data-to="start">처음부터 다시</button></div>`)
+      +navBar('design','');
   }
   $('wiz').innerHTML=h;
 }
@@ -1284,8 +1308,8 @@ $('wiz').addEventListener('click',e=>{
   const b=e.target.closest('[data-w]'); if(!b) return; const w=W(), a=b.dataset.w;
   if(a==='cat'){P.cat=b.dataset.k;P.rules=catOf(P).rules.join('\n');const ok=catOf(P).tpls;P.scenes.forEach(s=>{if(!ok.includes(s.tpl)){s.tpl=ok[0];s.f={...TPL[s.tpl].d}}});applyPreset(0);renderWiz();renderList();touch()}
   else if(a==='pre'){applyPreset(+b.dataset.i);renderWiz();touch()}
-  else if(a==='has'){w.has=b.dataset.v==='1';w.stage=w.has?'paste':'topic';renderWiz()}
-  else if(a==='go'){w.stage=b.dataset.to;renderWiz()}
+  else if(a==='src'){w.src=b.dataset.v;w.has=w.src!=='topic';w.stage=w.src;renderWiz();touch()}
+  else if(a==='go'){w.stage=b.dataset.to;$('aiProg').textContent='';renderWiz();touch();window.scrollTo({top:0})}
   else if(a==='split') splitScript();
   else if(a==='design') $('aiDesign').click();
   else if(a==='url') runAi(b,scriptFromUrl);
@@ -1302,7 +1326,7 @@ function splitScript(){
   if(parts.length===1){const ss=parts[0].split(/(?<=[.?!])\s+/);parts=[];for(let i=0;i<ss.length;i+=2)parts.push(ss.slice(i,i+2).join(' '))}
   const old=P.scenes, st={...(P.scenes[0]?.style||DSTYLE)};
   P.scenes=parts.map(n=>({...blankScene('title'),style:{...st},narration:n,f:{kicker:'',headline:n.split(/[.?!,]/)[0].slice(0,18),sub:''}}));
-  w.stage='done';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent='';renderWiz();renderList();touch();
+  w.stage='review';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent='';renderWiz();renderList();touch();
   toast(`${parts.length}개 장면으로 나눴어요. AI로 화면을 채워 보세요`,'되돌리기',()=>{P.scenes=old;renderList();touch()});
 }
 const aiRule=()=>{const c=catOf(P);return `${c.intro}
@@ -1388,7 +1412,7 @@ function finishUrlScript(w,url,r){
   if(!t||/^읽을 수 없음/.test(t)) throw {message:'링크 내용을 읽지 못했어요. 공개된 주소인지 확인하거나 글을 복사해 붙여넣어 주세요.'};
   const m=t.match(/^\s*제목\s*[:：]\s*(.+)\n/); if(m){P.title=m[1].trim();$('ptitle').value=P.title;t=t.slice(m[0].length).trim()}
   w.paste=t.replace(/\*\*/g,'').replace(/^\s*(\d+[.)]|[-•])\s+/gm,'');P.topic=P.topic||url;
-  $('aiProg').textContent='대본을 채웠어요. 고친 뒤 「장면으로 나누기」를 누르세요';renderWiz();touch();
+  w.stage='script';$('aiProg').textContent='';renderWiz();touch();
 }
 async function getDirs(){
   const w=W(); w.topic=(w.topic||'').trim(); if(!w.topic){toast('주제를 먼저 적어 주세요');return}
@@ -1410,7 +1434,7 @@ async function writeScript(){
   const old=JSON.parse(JSON.stringify(P)), st={...(P.scenes[0]?.style||DSTYLE)};
   if(r.title){P.title=String(r.title);$('ptitle').value=P.title}
   P.scenes=r.scenes.map(x=>fromAi(x,{id:uid(),narration:String(x.narration||''),dur:null,style:{...st}}));
-  w.stage='done';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent=`장면 ${P.scenes.length}개를 만들었어요`;renderWiz();renderList();touch();
+  w.stage='review';w.confirmed=null;w.designed=Date.now();sel=0;$('aiProg').textContent=`장면 ${P.scenes.length}개를 만들었어요`;renderWiz();renderList();touch();
   toast('새 대본으로 바꿨어요','되돌리기',()=>{openProject(old);touch()});
 }
 $('aiDesign').onclick=()=>runAi($('aiDesign'),async()=>{
@@ -1421,7 +1445,7 @@ $('aiDesign').onclick=()=>runAi($('aiDesign'),async()=>{
   const o=await ask(prompt,len=>{$('aiProg').textContent=`장면 화면을 고르고 있어요… ${len.toLocaleString()}자`});
   const old=JSON.parse(JSON.stringify(P.scenes));
   (o.scenes||[]).forEach((x,i)=>{if(P.scenes[i])P.scenes[i]=fromAi(x,P.scenes[i])});
-  W().designed=Date.now();$('aiProg').textContent='장면 화면을 채웠어요. ③ 확정을 누르고 2단계에서 확인해 보세요.';renderWiz();renderList();touch();
+  W().designed=Date.now();$('aiProg').textContent='장면 화면을 채웠어요. 오른쪽 목록에서 화면 이름을 확인하고 「다음」을 누르세요.';renderWiz();renderList();touch();
   toast('장면 화면을 채웠어요','되돌리기',()=>{P.scenes=old;renderList();touch()});
 });
 $('ptitle').addEventListener('input',e=>{P.title=e.target.value;touch()});
@@ -1559,7 +1583,7 @@ async function connect(restored){
     if(first){projects=projects.filter(x=>x.id!==first.id);openProject(JSON.parse(JSON.stringify(first)))}
   }
   refreshPlist();
-  aiState();if(!gGet().key)$('aiProg').textContent='AI 기능을 쓰려면 오른쪽 위 AI 설정에 API 키를 넣어 주세요. 대본 붙여넣기는 키 없이도 돼요.';
+  aiState();const g0=gGet();if(!(g0.provider==='claude'?g0.ckey:g0.key))$('aiProg').textContent='AI 기능을 쓰려면 오른쪽 위 AI 설정에 API 키를 넣어 주세요. 대본 붙여넣기는 키 없이도 돼요.';
 }
 /* 영상 렌더러 연결용: motion-graphic-video 방식처럼 같은 t면 늘 같은 화면 (전체 영상 기준 초) */
 window.seek=T=>{playing=false;window.__capture=true;let acc=0;for(let i=0;i<P.scenes.length;i++){const d=D(P.scenes[i]);if(T<acc+d||i===P.scenes.length-1){if(sel!==i){sel=i;mount(stage,cur())}t=Math.min(d,Math.max(0,T-acc));anim(stage,cur(),t,showSub);return}acc+=d}};
