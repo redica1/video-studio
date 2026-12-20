@@ -238,7 +238,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .stage .w{display:inline-block;white-space:pre}
 .stage .xov{position:absolute;inset:0;background:var(--acp);transform:scaleX(0);pointer-events:none}
 .sub{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
-.sub span{display:inline-block;background:rgba(0,0,0,.86);color:#fff;font-size:58px;font-weight:700;padding:10px 30px;border-radius:8px;line-height:1.3}
+.sub span{display:inline-block;background:var(--subbg,rgba(0,0,0,.86));color:var(--subfg,#fff);text-shadow:var(--subsh,none);font-size:58px;font-weight:700;padding:10px 30px;border-radius:8px;line-height:1.3}
 .sub span:empty{display:none}
 .stage .kick{font-size:44px;font-weight:700;color:var(--ac);border:4px solid var(--ac);padding:6px 30px;border-radius:999px;margin-bottom:52px}
 .stage .hd{font-size:128px;font-weight:900;line-height:1.16;letter-spacing:-.025em}
@@ -791,13 +791,13 @@ function chunks(text,max){
   }
   return out.map(x=>x.replace(/\u00a0/g,' '));
 }
-const autoDur=s=>{const n=String(s.narration||'').replace(/\s/g,'').length;return Math.max(3,Math.ceil(n/CPS()*2)/2+0.5)};
-const baseDur=s=>Math.max(ttsOk(s)?Math.round((s.tts.d+NAR_OFF+NAR_TAIL)*10)/10:String(s.narration||'').trim()||!hasCuts(s)?autoDur(s):1,cutFixed(s));
+const autoDur=s=>{const n=String(s.narration||'').replace(/\s/g,'').length;return Math.max(3,Math.ceil(n/(CPS()*nRate())*2)/2+0.5)};
+const baseDur=s=>Math.max(ttsOk(s)?Math.round((ttsD(s)+NAR_OFF+NAR_TAIL)*10)/10:String(s.narration||'').trim()||!hasCuts(s)?autoDur(s):1,cutFixed(s));
 const D=s=>+s.dur>0?+s.dur:baseDur(s);
 function subs(s){
   const ch=chunks(s.narration), dur=D(s);
   const w=ch.map(c=>c.replace(/\s/g,'').length+2), tot=w.reduce((a,b)=>a+b,0)||1;
-  const v=ttsOk(s)&&!(+s.dur>0); let t=v?NAR_OFF:0.15; const span=v?s.tts.d:dur-0.35;
+  const v=ttsOk(s)&&!(+s.dur>0); let t=v?NAR_OFF:0.15; const span=v?ttsD(s):dur-0.35;
   return ch.map((c,i)=>{const len=span*w[i]/tot,o={text:c,s:t,e:t+len};t+=len;return o});
 }
 
@@ -851,7 +851,15 @@ function build(s){
   }
   return '';
 }
-function vars(s){
+/* 자막 모양 (모든 장면 공통) */
+const SUB_BG=[['#000000','검정'],['#ffffff','흰색'],['#facc15','노랑'],['acc','포인트 색'],['none','없음 (그림자)']];
+const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['acc','포인트 색']];
+const subSt=()=>({bg:'#000000',op:.86,fg:'#ffffff',...(P&&P.subSt||{})});
+const hexA=(h,a)=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+function subVars(s){const q=subSt(),ac=((s&&s.style&&s.style.ac)||DSTYLE.ac);const bg=q.bg==='acc'?ac:q.bg,fg=q.fg==='acc'?ac:q.fg;
+  return q.bg==='none'?`;--subbg:transparent;--subfg:${fg};--subsh:0 3px 12px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)`:`;--subbg:${hexA(bg,q.op)};--subfg:${fg};--subsh:none`}
+function vars(s){return vars0(s)+subVars(s)}
+function vars0(s){
   const st={...DSTYLE,...s.style}, b=BG[st.bg]||BG.white;
   if(hasCuts(s))return `--sbg:#111;--sfg:#fff;--smute:rgba(255,255,255,.88);--ssoft:rgba(255,255,255,.25);--sgray:rgba(255,255,255,.55);--ac:${st.ac==='#111318'?'#facc15':st.ac};--acp:${st.ac};--sf:'${st.font}'`;
   return `--sbg:${b.bg||st.ac};--sfg:${b.fg};--smute:${b.mute};--ssoft:${b.soft};--sgray:${b.gray};--ac:${b.ac||st.ac};--acp:${st.ac};--sf:'${st.font}'`;
@@ -1157,6 +1165,7 @@ function renderInsp(){
   ${tplPick(s,c)}`:`
   <label class="f">사진 넣는 법</label><div class="chips"><button class="chip" data-media="real" aria-pressed="${media==='real'}">직접 올리기</button><button class="chip" data-media="ai" aria-pressed="${media==='ai'}">AI로 그리기</button></div>
   <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
+  ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${s.imgFit!=='card'}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button></div>
   <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}`:''}`}
@@ -1165,9 +1174,12 @@ function renderInsp(){
   <label class="f" for="fld-nar">내레이션 · 자막</label><textarea id="fld-nar" rows="3">${esc(s.narration)}</textarea>
   <div class="subpv" id="subPv">${chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('')}</div>
   <p class="hint" style="margin:4px 0 0">자막이 위처럼 끊겨요. 원하는 곳에서 <b>Enter</b>를 누르면 거기서 끊겨요.</p>
+  ${(()=>{const q=subSt();return `<label class="f">자막 배경 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips">${SUB_BG.map(([k,n])=>`<button class="chip" data-subbg="${k}" aria-pressed="${q.bg===k}">${n}</button>`).join('')}<input type="color" id="subBgC" value="${/^#/.test(q.bg)?q.bg:'#000000'}" aria-label="자막 배경 색 직접 고르기"></div>
+  ${q.bg==='none'?'':`<label class="f" for="subOp">자막 배경 진하기 ${Math.round(q.op*100)}%</label><input type="range" id="subOp" min="0.2" max="1" step="0.05" value="${q.op}">`}
+  <label class="f">자막 글자 색</label><div class="chips">${SUB_FG.map(([k,n])=>`<button class="chip" data-subfg="${k}" aria-pressed="${q.fg===k}">${n}</button>`).join('')}<input type="color" id="subFgC" value="${/^#/.test(q.fg)?q.fg:'#ffffff'}" aria-label="자막 글자 색 직접 고르기"></div>`})()}
   <div class="row" style="margin-top:6px"><label class="hint" for="fld-submax" style="margin:0">자막 한 줄 최대</label><select id="fld-submax" style="width:auto">${[12,14,16,18,20,24].map(n=>`<option value="${n}"${(P.subMax||16)===n?' selected':''}>${n}자</option>`).join('')}</select><span class="hint" style="margin:0">모든 장면</span></div>
   <label class="f" for="fld-dur">장면 길이 (초) · 비우면 자동 ${baseDur(s).toFixed(1)}초${ttsOk(s)?' (목소리 길이)':''}</label><input type="number" id="fld-dur" min="1" max="120" step="0.5" value="${s.dur??''}" placeholder="자동">
-  <label class="f">TTS 목소리</label><div class="row"><span class="hint grow" style="margin:0">${ttsOk(s)?`만들어짐 · ${s.tts.d.toFixed(1)}초`:String(s.narration||'').trim()?'아직 안 만들었어요':'내레이션이 없어요'}</span>${!ttsOk(s)&&String(s.narration||'').trim()?'<button class="btn sm" id="voice1">이 장면 목소리 만들기</button>':''}</div>
+  <label class="f">TTS 목소리</label><div class="row"><span class="hint grow" style="margin:0">${ttsOk(s)?`만들어짐 · ${ttsD(s).toFixed(1)}초`:String(s.narration||'').trim()?'아직 안 만들었어요':'내레이션이 없어요'}</span>${!ttsOk(s)&&String(s.narration||'').trim()?'<button class="btn sm" id="voice1">이 장면 목소리 만들기</button>':''}</div>
   <label class="f" for="fld-sfx">효과음 · 장면 시작에 나와요</label><div class="row"><select id="fld-sfx" class="grow">${SFXS.map(([k,n])=>`<option value="${k}"${(s.sfx||'')===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="sfxPv">듣기</button></div>
   <hr>
   <label class="f" for="fld-pre">스타일 묶음 · 모든 장면에 적용</label><div class="row"><select id="fld-pre" class="grow">${c.presets.map((p,i)=>`<option value="${i}"${(P.preset|0)===i?' selected':''}>${esc(p.n)}</option>`).join('')}</select><button class="btn sm" id="preGo">적용</button></div>
@@ -1206,11 +1218,13 @@ insp.addEventListener('input',e=>{
   else if(el.id==='fld-nar'){s.narration=el.value;const pv=$('subPv');if(pv)pv.innerHTML=chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('');changed()}
   else if(el.id==='fld-dur'){const v=parseFloat(el.value);s.dur=v>0?v:null;changed()}
   else if(el.id==='fld-ip'){s.imgPrompt=el.value;touch()}
+  else if(el.id==='subOp'||el.id==='subBgC'||el.id==='subFgC'){const q=subSt();if(el.id==='subOp')q.op=+el.value;else if(el.id==='subBgC')q.bg=el.value;else q.fg=el.value;P.subSt=q;const lb=el.id==='subOp'&&el.previousElementSibling;if(lb)lb.textContent=`자막 배경 진하기 ${Math.round(q.op*100)}%`;mountMain();drawThumb(sel);touch()}
   else if(el.id==='fld-ac'){s.style.ac=el.value;insp.querySelectorAll('[data-ac]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ac===el.value));changed()}
 });
 insp.addEventListener('change',e=>{
   const s=cur(), el=e.target;
   if(el.id==='fld-img'){putImage(el.files[0]);el.value=''}
+  else if(el.id==='imgFrom'&&el.value!==''){const src=P.scenes[+el.value];if(src&&src.img){s.img=JSON.parse(JSON.stringify(src.img));if(s.imgFit==null&&src.imgFit)s.imgFit=src.imgFit;changed(true);thLabel();t=0;playing=true;toast(`${+el.value+1}번 장면 사진을 가져왔어요. 움직임은 이 장면에서 따로 정해요`)}}
   else if(el.id==='fld-font'){s.style.font=el.value;changed()}
   else if(el.id==='fld-mo'){s.style.motion=el.value;t=0;playing=true;mountMain();touch()}
   else if(el.id==='fld-zoom'){s.style.zoom=el.checked;changed()}
@@ -1223,6 +1237,7 @@ insp.addEventListener('change',e=>{
 });
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
+  if(b.dataset.subbg||b.dataset.subfg){P.subSt={...subSt(),...(b.dataset.subbg?{bg:b.dataset.subbg}:{fg:b.dataset.subfg})};changed(true);renderThumbs();return}
   if(b.id==='catGo'){catMake(b,'');return}
   if(b.id==='catRe'){const v=($('catFix')||{}).value||'';if(!v.trim()){toast('고칠 점을 적어 주세요');return}catMake(b,v.trim());return}
   if(b.id==='catUndo'){const c=s.cat;if(c&&c.prev){s.cat={...c,code:c.prev,prev:c.code};changed(true);t=0;playing=true;toast('이전 버전으로 바꿨어요')}return}
@@ -1766,7 +1781,7 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
   ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
 const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스']];
 const SFXS=[['','없음'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
-const AUD=()=>{P.audio=P.audio||{};const a=P.audio;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'calm';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
+const AUD=()=>{P.audio=P.audio||{};const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'calm';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
 const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
 const ttsKey=s=>{const a=AUD();return 't'+hsh(a.voice+'|'+a.tone+'|'+narNorm(s))};
@@ -1781,8 +1796,24 @@ const idb=()=>idbP||(idbP=new Promise((ok,no)=>{const r=indexedDB.open('longform
 async function idbGet(k){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('tts').objectStore('tts').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch{return null}}
 async function idbPut(k,v){try{const db=await idb();await new Promise(ok=>{const tx=db.transaction('tts','readwrite');tx.objectStore('tts').put(v,k);tx.oncomplete=ok;tx.onerror=ok})}catch{}}
 const MEM={};
+/* 목소리 빠르기·크기: 만든 목소리를 다시 만들지 않고 음 높이는 그대로 두고 늘이거나 줄여요 (WSOLA) */
+const nRate=()=>{const r=P&&P.audio&&+P.audio.rate;return r>=.7&&r<=1.5?r:1};
+const nVol=()=>{const v=P&&P.audio&&P.audio.narVol;return v==null?1:Math.max(0,Math.min(2,+v))};
+const ttsD=s=>s.tts.d/nRate();
+function wsola(x,sr,rate){
+  if(Math.abs(rate-1)<.005)return x;
+  const N=Math.round(sr*.03),Hs=Math.round(N/2),Ha=Hs*rate,tol=Math.round(sr*.012),L=Math.round(x.length/rate);
+  const y=new Float32Array(L+N),w=new Float32Array(L+N),win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
+  let prev=0;for(let k=0,o=0;;k++,o+=Hs){const nom=Math.round(k*Ha);if(nom+N+tol>=x.length||o+N>y.length)break;let best=nom;
+    if(k>0){const ref=prev+Hs;if(ref+N<x.length){let bc=-Infinity;for(let d=-tol;d<=tol;d+=2){const c0=nom+d;if(c0<0||c0+N>=x.length)continue;let c=0;for(let i=0;i<N;i+=4)c+=x[c0+i]*x[ref+i];if(c>bc){bc=c;best=c0}}}}
+    for(let i=0;i<N;i++){y[o+i]+=x[best+i]*win[i];w[o+i]+=win[i]}prev=best}
+  for(let i=0;i<y.length;i++)if(w[i]>1e-3)y[i]/=w[i];return y.subarray(0,L)}
+const NB={};
+function nbuf(s){if(!ttsOk(s))return null;const raw=MEM[s.tts.k];if(!raw)return null;const r=nRate(),v=nVol();if(r===1&&v===1)return raw;
+  const key=s.tts.k+'@'+r+'@'+v;if(NB[key])return NB[key];const st=wsola(raw.getChannelData(0),raw.sampleRate,r),b=AC().createBuffer(1,Math.max(1,st.length),raw.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<st.length;i++)d[i]=Math.max(-1,Math.min(1,st[i]*v));return NB[key]=b}
 function pcmBuf(rec){const i16=new Int16Array(rec.pcm),b=AC().createBuffer(1,Math.max(1,i16.length),rec.rate),d=b.getChannelData(0);for(let i=0;i<i16.length;i++)d[i]=i16[i]/32768;return b}
-async function narBuf(s){if(!ttsOk(s))return null;const k=s.tts.k;if(MEM[k])return MEM[k];const r=await idbGet(k);if(!r)return null;return MEM[k]=pcmBuf(r)}
+async function narBuf(s){if(!ttsOk(s))return null;const k=s.tts.k;if(!MEM[k]){const r=await idbGet(k);if(!r)return null;MEM[k]=pcmBuf(r)}return nbuf(s)}
 async function auPreload(){for(const s of P.scenes)if(ttsOk(s)&&!MEM[s.tts.k])await narBuf(s)}
 
 /* 제미나이 TTS */
@@ -1950,7 +1981,7 @@ function play1(buf,when,off,vol){const c=AC(),s=c.createBufferSource(),g=c.creat
 function auStart(){
   const c=AC();if(c.state==='suspended')c.resume();
   auStopScene();PL.on=true;PL.sel=sel;PL.t0=c.currentTime-t;const s=cur(),a=AUD();
-  const nb=ttsOk(s)&&MEM[s.tts.k];if(nb&&t<NAR_OFF+nb.duration)play1(nb,NAR_OFF-t,t-NAR_OFF,1);
+  const nb=nbuf(s);if(nb&&t<NAR_OFF+nb.duration)play1(nb,NAR_OFF-t,t-NAR_OFF,1);
   const sb=s.sfx&&BUF['s'+s.sfx];if(sb&&t<.15)play1(sb,.05-t,0,a.sfxVol);
   else if(s.sfx&&!sb)sfxBuf(s.sfx);
   const bb=a.bgm!=='none'&&BUF['b'+a.bgm];
@@ -2019,6 +2050,9 @@ function auRender(){
   const withNar=P.scenes.filter(s=>String(s.narration||'').trim()),done=withNar.filter(ttsOk).length,nsfx=P.scenes.filter(s=>s.sfx).length;
   box.innerHTML=`<h3 style="margin:0 0 4px">소리</h3>
   <label class="f" for="auVoice">TTS 목소리 <button class="btn sm ghost" id="vOpen2" style="margin-left:6px">30개 듣고 고르기</button></label><select id="auVoice">${vOpts(a.voice)}</select>${a.cps?`<p class="hint" style="margin:4px 0 0">장면 길이를 이 목소리 빠르기(초당 ${a.cps}자)로 계산해요.</p>`:''}<div class="row" style="margin-top:6px"><select id="auTone" class="grow">${VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="auPv">미리듣기</button></div>
+  <label class="f" for="auRate">말 빠르기 · <b id="auRateV">${a.rate.toFixed(2)}배</b> <span class="hint" style="margin:0">만든 목소리를 다시 만들지 않고 바꿔요 · 장면 길이가 따라 바뀌어요</span></label>
+  <div class="mvz"><span>느리게</span><input type="range" id="auRate" min="0.8" max="1.3" step="0.05" value="${a.rate}"><span>빠르게</span></div>
+  <label class="f" for="auNarVol">목소리 크기 · <b id="auNarVolV">${Math.round(a.narVol*100)}%</b></label><input type="range" id="auNarVol" min="0" max="1.5" step="0.05" value="${a.narVol}">
   <div class="row" style="margin-top:8px"><button class="btn pri grow" id="auMake">${done&&done===withNar.length?'목소리 모두 만들어짐 ✓':done?`나머지 목소리 만들기 (${done}/${withNar.length})`:'TTS 목소리 만들기'}</button></div>
   <p class="hint" id="auMsg">${done===withNar.length&&done?'장면 길이와 자막 타이밍이 목소리에 맞춰져 있어요.':'장면마다 제미나이로 목소리를 만들어요. 여러 장면을 묶어서 한 번에 만들어요. 무료 키는 1분·하루 횟수 제한이 있어서, 걸리면 기다렸다가 이어서 만들어요.'}</p>
   <label class="f">배경음</label><div class="chips">${BGMS.map(([k,n])=>`<button class="chip" data-bgm="${k}" aria-pressed="${a.bgm===k}">${n}</button>`).join('')}</div>
@@ -2030,7 +2064,9 @@ document.addEventListener('change',e=>{const el=e.target,a=P&&AUD();if(!a)return
   if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;syncCps(a);touch();renderStats();drawTL();auRender();mountMain()}
   else if(el.id==='fld-sfx'){cur().sfx=el.value;touch();drawThumb&&drawThumb(sel);if(el.value)sfxBuf(el.value).then(b=>{auStopScene();play1(b,0,0,a.sfxVol)})}});
 document.addEventListener('input',e=>{const el=e.target;if(!P)return;const a=AUD();
-  if(el.id==='auBgmVol'){a.bgmVol=+el.value;if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(cur()),AC().currentTime,.1);touch()}
+  if(el.id==='auRate'){a.rate=Math.round(+el.value*100)/100;const v=$('auRateV');if(v)v.textContent=a.rate.toFixed(2)+'배';clearTimeout(window._rateT);window._rateT=setTimeout(()=>{touch();renderStats();drawTL();mountMain();auStop&&auStop()},250)}
+  else if(el.id==='auNarVol'){a.narVol=+el.value;const v=$('auNarVolV');if(v)v.textContent=Math.round(a.narVol*100)+'%';touch()}
+  else if(el.id==='auBgmVol'){a.bgmVol=+el.value;if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(cur()),AC().currentTime,.1);touch()}
   else if(el.id==='auSfxVol'){a.sfxVol=+el.value;touch()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!P)return;const a=AUD();
   if(b.id==='auMake')makeAllVoices();
@@ -2080,7 +2116,7 @@ async function exportVideo(){
     const at=(buf,when,vol)=>{const x=c.createBufferSource(),g=c.createGain();x.buffer=buf;g.gain.value=vol;x.connect(g);g.connect(OUT());x.start(when);srcs.push(x)};
     let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,t0);x.connect(bg);bg.connect(OUT());x.start(t0);srcs.push(x)}
     for(const sc of P.scenes){
-      const nb=ttsOk(sc)&&MEM[sc.tts.k];if(nb)at(nb,t0+off+NAR_OFF,1);
+      const nb=nbuf(sc);if(nb)at(nb,t0+off+NAR_OFF,1);
       if(sc.sfx&&BUF['s'+sc.sfx])at(BUF['s'+sc.sfx],t0+off+.05,a.sfxVol);
       if(bg)bg.gain.setTargetAtTime(bgmLevel(sc),t0+off,.2);
       off+=D(sc);
