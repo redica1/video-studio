@@ -218,7 +218,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pvgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;align-items:start}@media(max-width:700px){.pvgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pvc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);text-align:left;display:flex;flex-direction:column}.pvc:focus-within{border-color:var(--ac)}
 .pvc .box{cursor:pointer}.pvc .box:hover::after{content:'눌러서 꾸미기';position:absolute;right:6px;bottom:6px;background:#000b;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}
-.pvc textarea{border:0;border-top:1px solid var(--line);border-radius:0;resize:none;font-size:13px;line-height:1.5;padding:8px 10px;min-height:52px;flex:1;background:transparent;width:100%;box-sizing:border-box;overflow:hidden;field-sizing:content}
+.pvc textarea{border:0;border-bottom:1px solid var(--line);font-weight:600;color:var(--fg,inherit);border-radius:0;resize:none;font-size:13px;line-height:1.5;padding:8px 10px;min-height:44px;background:transparent;width:100%;box-sizing:border-box;overflow:hidden;field-sizing:content}
 .pvc .pvb{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 4px;padding:4px 4px 4px 8px;font-size:12px;color:var(--mute);font-weight:700}.pvc .pvb i{font-style:normal}
 .pvc .pvb button{border:0;background:none;color:var(--ac);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px;white-space:nowrap}.pvc .pvb button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
 .pvadd{border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:120px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
@@ -1194,7 +1194,7 @@ const LONG=15;
 /* 1단계 오른쪽: 만들어진 장면을 작은 화면으로 보여 줘요 (누르면 그 장면 꾸미기) */
 let pvT=0;
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="box" title="눌러서 장면 ${i+1} 꾸미기"><div class="stage"></div></div><div class="pvb"><span>${i+1} · ${esc(label(s))} · <i>${D(s).toFixed(0)}</i>초</span><button data-pv="add" title="이 장면 바로 뒤에 새 장면 넣기">+ 뒤에 추가</button></div><textarea rows="3" placeholder="장면 문장을 적어 주세요">${esc(s.narration||'')}</textarea></div>`).join('')+`<button class="pvadd" data-pv="end">+ 장면 추가</button>`;
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvb"><span>${i+1} · <i>${D(s).toFixed(0)}</i>초</span><button data-pv="add" title="이 장면 바로 뒤에 새 장면 넣기">+ 뒤에 추가</button></div><textarea rows="2" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea><div class="box" title="눌러서 장면 ${i+1} 꾸미기"><div class="stage"></div></div></div>`).join('')+`<button class="pvadd" data-pv="end">+ 장면 추가</button>`;
   pvT=setTimeout(()=>{g.querySelectorAll('.pvc').forEach(pvPaint);g.querySelectorAll('textarea').forEach(pvFit)},30)}
 function pvFit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'}
 function pvPaint(c){const s=P.scenes[+c.dataset.i];if(!s)return;const el=c.querySelector('.stage'),w=c.querySelector('.box').clientWidth;el.dataset.base=`transform:scale(${w/SW()});`;mount(el,s);anim(el,s,D(s),false)}
@@ -2446,7 +2446,7 @@ const nScenes=m=>Math.min(120,Math.max(3,Math.round(m*60/(VERT()?4:5))));
 const W=()=>(P.wiz=P.wiz||{stage:'chan'});
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy'])if(x in k)s.style[x]=k[x]})}
 const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기'];
-const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,review:3,design:4,finish:4};
+const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,review:3,design:4,finish:4,remake:2};
 function wizProg(w){
   const at=WAT[w.stage]??0;
   const go=['chan','start','src','review','design'];
@@ -2514,7 +2514,15 @@ function renderWiz(){
   }else if(st==='paste'||st==='script'){
     h+=scr(st==='script'?'대본이 나왔어요':'대본을 붙여넣어 주세요',st==='script'?'읽어 보고 고칠 곳은 바로 고쳐요. 빈 줄이 장면을 나누는 자리예요.':'장면마다 빈 줄로 띄워 주세요. 빈 줄이 없으면 두 문장씩 한 장면으로 나눠요.',
       `<textarea id="wzPaste" rows="16" placeholder="여기에 대본을 붙여넣어요">${esc(w.paste||'')}</textarea>`)
-      +navBar(st==='script'?'link':'src',`<button class="btn pri" data-w="split">장면으로 나누기 →</button>`);
+      +(st==='paste'?`<div class="wnav" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn pri wide" data-w="go" data-to="remake">AI가 장면마다 새 대본으로 쓰기 →</button><button class="btn wide" data-w="split">글 그대로 장면으로 나누기</button></div>`+navBar('src',''):navBar('link',`<button class="btn pri" data-w="split">장면으로 나누기 →</button>`));
+  }else if(st==='remake'){
+    const sm=srcMins(w);
+    h+=scr('새 대본으로 써요','',
+      `<div class="wq">영상 길이</div><div class="chips">${lens().map(([m,n])=>`<button class="chip" data-w="rmm" data-v="${m}" aria-pressed="${w.rmMins===m}">${n}</button>`).join('')}<button class="chip" data-w="rmm" data-v="src" aria-pressed="${!w.rmMins||w.rmMins==='src'}">원문 길이대로 · ${lenTxt(sm)}</button></div>
+       <div class="wq">장면 하나 길이</div><div class="chips">${[3,4,5].map(x=>`<button class="chip" data-w="rmsec" data-v="${x}" aria-pressed="${(w.rmSec||4)===x}">${x}초</button>`).join('')}</div>
+       <div class="wq">말투</div><div class="chips">${TONES.map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>
+       <p class="okline" style="margin-top:10px">장면 ${rmN(w)}개 · 장면마다 공백 빼고 약 ${Math.round((w.rmSec||4)*CPS())}자</p>`)
+      +navBar('paste',`<button class="btn pri" data-w="remake">대본 만들기 →</button>`);
   }else if(st==='topic'){
     h+=scr('무엇에 대한 영상인가요?','',
       `<textarea id="wzTopic" rows="3" placeholder="예: 클로드로 유튜브 영상 편집 자동화하는 법">${esc(w.topic||P.topic||'')}</textarea>
@@ -2531,7 +2539,7 @@ function renderWiz(){
       +navBar('pick',`<button class="btn pri" data-w="write">대본 만들기 →</button>`);
   }else if(st==='review'){
     h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'장면 문장은 스토리보드에서 그림과 같이 보며 고쳐요. 긴 장면은 거기서 나누고, 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 스토리보드의 화면이 바뀌어요.</p>':w.designed?'<p class="okline">✓ 장면마다 어울리는 화면을 AI가 맞춰 뒀어요.</p>':'')
-      +navBar(w.src==='topic'?'len':w.src==='link'?'script':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
+      +navBar(w.src==='topic'?'len':w.src==='link'?'script':w.remade?'remake':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
   }else if(st==='design'){
     h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면을 골라 줘요. 효과음은 넣지 않아요. 문장은 바꾸지 않아요.',
       `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>
@@ -2570,6 +2578,9 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='mins'){w.mins=+b.dataset.v;renderWiz()}
   else if(a==='ar'){P.ar=b.dataset.v==='9:16'?'9:16':'16:9';applyAr();touch();renderWiz();mountMain&&mountMain()}
   else if(a==='tone'){w.tone=b.dataset.v;renderWiz()}
+  else if(a==='rmm'){w.rmMins=b.dataset.v==='src'?'src':+b.dataset.v;renderWiz()}
+  else if(a==='rmsec'){w.rmSec=+b.dataset.v;renderWiz()}
+  else if(a==='remake') runAi(b,remakeScript);
   else if(a==='write') runAi(b,writeScript);
   else if(a==='ok'){w.confirmed=Date.now();touch();setStep(2)}
 });
@@ -2580,7 +2591,7 @@ function splitScript(){
   const old=P.scenes, st={...(P.scenes[0]?.style||DSTYLE)};
   const cut=t=>{t=t.split(/[.?!,]/)[0].trim();if(t.length<=18)return t;const ws=t.split(' ');let o='';for(const w of ws){if((o?o+' '+w:w).length>18)break;o=o?o+' '+w:w}return o||t.slice(0,18)};
   P.scenes=parts.map(n=>({...blankScene('title'),style:{...st},narration:n,f:{kicker:'',headline:cut(n),sub:''}}));
-  w.stage='review';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent='';renderWiz();renderList();touch();
+  w.remade=0;w.stage='review';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent='';renderWiz();renderList();touch();
   const g=gGet(),hasKey=g.provider==='claude'?g.ckey:g.key;
   toast(`${parts.length}개 장면으로 나눴어요${hasKey?'. 장면마다 어울리는 화면을 AI가 맞추는 중이에요':''}`,'되돌리기',()=>{P.scenes=old;renderList();touch()});
   if(hasKey)setTimeout(()=>{w.designing=1;renderWiz();$('aiDesign').click()},50);
@@ -2682,6 +2693,23 @@ async function getDirs(){
   if(!Array.isArray(o.options)||!o.options.length) throw {message:'방향을 받지 못했어요. 다시 눌러 주세요.'};
   w.opts=o.options.slice(0,3).map(x=>({title:String(x.title||''),angle:String(x.angle||''),hook:String(x.hook||''),outline:(Array.isArray(x.outline)?x.outline:[]).map(String)}));
   w.pick=null;w.stage='pick';$('aiProg').textContent='';renderWiz();touch();
+}
+/* 써둔 글을 장면마다 새 대본으로: 길이·장면 하나 길이(3~5초)에 맞춰 AI가 다시 써요 */
+const srcMins=w=>Math.max(.25,Math.round(String(w.paste||'').replace(/\s/g,'').length/CPS()/60*4)/4);
+const rmM=w=>w.rmMins&&w.rmMins!=='src'?+w.rmMins:srcMins(w);
+const rmN=w=>Math.max(3,Math.min(150,Math.round(rmM(w)*60/(w.rmSec||4))));
+async function remakeScript(){
+  const w=W(),src=String(w.paste||'').trim();if(!src){w.stage='paste';renderWiz();toast('글을 먼저 붙여넣어 주세요');return}
+  const mins=rmM(w),n=rmN(w),per=Math.round((w.rmSec||4)*CPS()),full=w.rmMins==='src'||!w.rmMins;
+  const prompt=`${aiRule()}\n\n아래 원문을 영상 대본으로 새로 써줘.\n[원문 시작]\n${src.slice(0,30000)}\n[원문 끝]\n\n${full?'원문 내용을 빠짐없이 살려서 순서대로':'원문의 핵심만 골라 길이에 맞게 줄여서'} 써. 원문에 없는 사실은 지어내지 마.\n영상 길이: ${lenTxt(mins)}${SHORT_RULE()}\n말투: ${w.tone||TONES[0]} (글말 '~이다/~했다'가 아니라 소리 내어 읽기 좋은 말투)\n장면 수: 정확히 ${n}개\n장면 하나: 약 ${w.rmSec||4}초, 내레이션 공백 빼고 ${per}자 안팎, 짧은 한 문장 또는 한 구절. 한 장면에 긴 문장을 몰아넣지 말고 잘게 나눠.\n첫 장면은 궁금하게 만드는 훅, 마지막 장면은 짧은 정리.\n\n출력 형식: {"title":"영상 제목","scenes":[{"narration":"...","media":"motion","tpl":"title","f":{...},"imgPrompt":"","sfx":""}]}`;
+  $('aiProg').textContent=`장면 ${n}개 대본을 쓰고 있어요…`;
+  const r=await ask(prompt,len=>{$('aiProg').textContent=`장면 ${n}개 대본을 쓰고 있어요… ${len.toLocaleString()}자`});
+  if(!Array.isArray(r.scenes)||!r.scenes.length) throw {message:'장면이 비어 있어요. 다시 눌러 주세요.'};
+  const old=JSON.parse(JSON.stringify(P)), st={...(P.scenes[0]?.style||DSTYLE)};
+  if(r.title&&(!P.title||P.title==='새 영상')){P.title=String(r.title);$('ptitle').value=P.title}
+  P.scenes=r.scenes.map(x=>fromAi(x,{id:uid(),narration:String(x.narration||''),dur:null,style:{...st}}));
+  w.remade=1;w.stage='review';w.confirmed=null;w.designed=Date.now();sel=0;$('aiProg').textContent=`장면 ${P.scenes.length}개를 만들었어요`;renderWiz();renderList();touch();
+  toast('새 대본으로 바꿨어요','되돌리기',()=>{openProject(old);touch()});
 }
 async function writeScript(){
   const w=W(), o=w.opts&&w.opts[w.pick]; if(!o){w.stage='pick';renderWiz();return}
