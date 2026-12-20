@@ -524,7 +524,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 <div id="stageBox" class="stagecol">
   <div class="stagewrap" id="sw"><div class="stage" id="stage"></div><div class="ytov" id="ytov" hidden aria-hidden="true"></div></div>
   <div class="ctrl">
-    <button class="btn sm" id="playBtn" aria-label="재생">▶ 재생</button>
+    <button class="btn sm" id="playBtn" aria-label="재생">▶ 재생</button><button class="btn sm" id="playUpTo" hidden>▶ 1~1 이어 보기</button>
     <input type="range" id="scrub" min="0" max="5" step="0.01" value="0" aria-label="장면 안 위치">
     <span class="time" id="tm">0.0 / 0.0초</span>
     <button class="btn sm ghost" id="subBtn" aria-pressed="true">자막 켬</button>
@@ -1171,6 +1171,7 @@ const sample=()=>({cat:'explain',preset:0,rules:BASERULES.join('\n'),wiz:{stage:
 ].map(x=>({id:uid(),dur:null,style:{...DSTYLE},...x}))});
 const blankScene=(tpl='title')=>({id:uid(),tpl,narration:'',f:{...TPL[tpl].d},dur:null,style:{...DSTYLE,...catOf(P).style,...(P&&P.scenes&&P.scenes[0]?P.scenes[0].style:{})}});
 
+let playTo=null;
 let P, sel=0, step=1, t=0, playing=false, playAll=false, showSub=true, last=0, dirty=false;
 let projects=[]; // {id,title,updatedAt}
 
@@ -1251,7 +1252,7 @@ addEventListener('popstate',goRoute);
 function setStep(n){
   step=n; playing=false;setTimeout(pushRoute,0);
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===n));
-  ['v1','v2','v3','v4'].forEach((v,i)=>$(v).classList.toggle('on',i+1===n));
+  ['v1','v2','v3','v4'].forEach((v,i)=>$(v).classList.toggle('on',i+1===n));playTo=null;setTimeout(upToLbl,0);
   const box=$('stageBox');
   if(n===2) $('slot2').appendChild(box); else if(n===4) $('slot3').appendChild(box);
   box.style.display=n===1||n===3?'none':'';
@@ -1374,7 +1375,7 @@ function drawThumb(i){
 $('thumbs').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;selectScene(+b.dataset.i)});
 function selectScene(i){
   if(Math.max(0,Math.min(P.scenes.length-1,i))!==sel)cutSel=0;sel=Math.max(0,Math.min(P.scenes.length-1,i));t=D(cur());playing=false;
-  document.querySelectorAll('#thumbs .th').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===sel));
+  document.querySelectorAll('#thumbs .th').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===sel));if(playTo==null)setTimeout(upToLbl,0);
   document.querySelector(`#thumbs .th[data-i="${sel}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
   if(step===2){renderInsp();pushRoute(true)}
   mountMain();renderNarr();
@@ -1671,15 +1672,18 @@ function frame(ts){
   if(playing){
     t+=dt; const dur=D(cur());
     if(t>=dur){
-      if(playAll&&sel<P.scenes.length-1){sel++;t=0;mountMain();renderNarr();if(step===2)selectScene(sel)}
-      else{t=dur;playing=false;playAll=false}
+      if(playAll&&sel<(playTo??P.scenes.length-1)){sel++;t=0;if(step===2){selectScene(sel);t=0;playing=true}mountMain();renderNarr()}
+      else{t=dur;playing=false;playAll=false;playTo=null;upToLbl()}
     }
     drawMain();
   }
   auTick();
   requestAnimationFrame(frame);
 }
-$('playBtn').onclick=()=>{if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4}drawMain()};
+/* 장면 스타일: 1번부터 지금 장면까지 이어 보기 */
+function upToLbl(){const b=$('playUpTo');if(!b)return;b.hidden=step!==2||sel<1;b.textContent=playTo!=null&&playing?'■ 멈추기':`▶ 1~${sel+1} 이어 보기`}
+$('playUpTo').onclick=()=>{if(playTo!=null&&playing){playing=false;playAll=false;playTo=null;upToLbl();return}const to=sel;playTo=to;playAll=true;selectScene(0);t=0;playing=true;mountMain();renderNarr();upToLbl()};
+$('playBtn').onclick=()=>{playTo=null;if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4}drawMain()};
 $('scrub').addEventListener('input',e=>{t=+e.target.value;playing=false;drawMain()});
 $('subBtn').onclick=e=>{showSub=!showSub;e.currentTarget.setAttribute('aria-pressed',showSub);e.currentTarget.textContent=showSub?'자막 켬':'자막 끔';drawMain()};
 $('fsBtn').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():sw.requestFullscreen())?.catch?.(()=>toast('이 화면에서는 전체화면을 쓸 수 없어요'))}catch{toast('이 화면에서는 전체화면을 쓸 수 없어요')}};
