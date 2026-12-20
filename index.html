@@ -1126,7 +1126,7 @@ function anim(stageEl,s,t,showSub){
   }
   layer.style.transform=(cam+ltx).trim();layer.style.opacity=lo;
   if(bg)bg.style.transform=ltx;const fo=stageEl.querySelector('.foot');if(fo)fo.style.transform=ltx;
-  let k=0;const xo=live&&st.energy!=='low'&&sel<P.scenes.length-1?cl(1-(dur-t)/.32):0;
+  let k=0;const xo=live&&st.trans&&st.trans!=='cut'&&st.energy!=='low'&&sel<P.scenes.length-1?cl(1-(dur-t)/.32):0; /* 전환 없음이면 장면 끝에 사라지는 효과도 없음 */
   for(const el of layer.querySelectorAll('[data-d]')){
     const d=+el.dataset.d, p=cl((t-d)/(+el.dataset.len||.6)), e=eo(p);
     if('draw' in el.dataset){el.style.opacity=t>=d-.05?1:0;el.querySelectorAll('[pathLength]').forEach(q=>{q.style.strokeDasharray='1 1';q.style.strokeDashoffset=(1-e).toFixed(4)});continue}
