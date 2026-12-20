@@ -1227,7 +1227,7 @@ const LONG=15;
 /* 1단계 오른쪽: 만들어진 장면을 작은 화면으로 보여 줘요 (누르면 그 장면 꾸미기) */
 let pvT=0;
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><textarea rows="1" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt"><button data-pv="say" title="${ttsOk(s)?'목소리 듣기':'이 장면 목소리 만들고 듣기'}">${ttsOk(s)?'▶ 듣기':'🔊 목소리'}</button><button data-pv="add" title="이 장면 바로 뒤에 새 문단 넣기">+ 추가</button><button data-pv="del" class="pvdel" title="이 문단 지우기">✕ 삭제</button></div></div>`).join('')+`<button class="pvadd" data-pv="end">+ 문단 추가</button>`;
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><textarea rows="1" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt"><button data-pv="say" title="${ttsOk(s)?'만든 목소리 듣기':'저장하지 않고 미리 들어 봐요'}">${ttsOk(s)?'▶ 듣기':'▷ 미리 듣기'}</button><button data-pv="add" title="이 장면 바로 뒤에 새 문단 넣기">+ 추가</button><button data-pv="del" class="pvdel" title="이 문단 지우기">✕ 삭제</button></div></div>`).join('')+`<button class="pvadd" data-pv="end">+ 문단 추가</button>`;
   pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30);pvTimes();{const a=AUD(),pv=$('pvVSel'),pt=$('pvTone');if(pv&&document.activeElement!==pv)pv.innerHTML=vOpts(a.voice);if(pt&&document.activeElement!==pt)pt.innerHTML=VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')};const r=$('pvRate');if(r&&document.activeElement!==r){r.value=AUD().rate;$('pvRateV').textContent=AUD().rate.toFixed(2)+'배'}}
 ['pvVSel','pvTone'].forEach(id=>$(id).addEventListener('change',e=>{const a=AUD();a[id==='pvVSel'?'voice':'tone']=e.target.value;syncCps(a);touch();renderList();const n=P.scenes.filter(s=>String(s.narration||'').trim()).length;toast(n?'목소리를 바꿨어요. 「목소리 모두 만들기」를 누르면 새 목소리로 다시 만들어요':'목소리를 바꿨어요')}));
 $('pvVPick').onclick=()=>openVDlg();
@@ -1252,12 +1252,17 @@ function pvShell(s){const v=VERT(),fr=frOn(),f=frSt();
 function pvPaint(c){const s=P.scenes[+c.dataset.i];if(!s)return;const el=c.querySelector('.stage');if(!el)return;const w=c.querySelector('.box').clientWidth;el.dataset.base=`transform:scale(${w/SW()});`;mount(el,s);anim(el,s,D(s),false)}
 function pvAdd(at){const n=blankScene();P.scenes.splice(at,0,n);touch();renderList();setTimeout(()=>{const ta=document.querySelector(`#pvGrid .pvc[data-i="${at}"] textarea`);if(ta){ta.scrollIntoView({block:'center',behavior:'smooth'});ta.focus()}},80)}
 let pvW=0;new ResizeObserver(()=>{const w=$('pvGrid').clientWidth;if(w&&w!==pvW){pvW=w;renderPv()}}).observe($('pvGrid'));
-let pvSrc=null;
+let pvSrc=null;const PVMEM={};
 async function pvSay(i,btn){pvStopAll();const s=P.scenes[i];if(!s||!String(s.narration||'').trim()){toast('나레이션을 먼저 적어 주세요');return}
   try{if(pvSrc){try{pvSrc.stop()}catch{}pvSrc=null}
-    if(!ttsOk(s)){if(auBusy){toast('목소리를 만드는 중이에요. 잠시만요');return}btn.disabled=true;btn.textContent='⏳ 만드는 중';await makeAllVoices(i);renderList();btn=null}
-    const b=await narBuf(s);if(!b)return;const ac=AC();if(ac.state==='suspended')await ac.resume();const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start();pvSrc=src}
-  catch(e){toast(e&&e.message||'목소리를 만들지 못했어요')}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'}}}
+    let b=null;
+    if(ttsOk(s))b=await narBuf(s);
+    else{/* 미리 듣기: 저장하지 않아요 (진짜 목소리는 「목소리 모두 만들기」로 한 번에) */
+      const k='pv'+ttsKey(s);
+      if(!PVMEM[k]){if(auBusy){toast('목소리를 만드는 중이에요. 잠시만요');return}btn.disabled=true;btn.textContent='⏳ 미리 듣기';const rec=await ttsFetch(narNorm(s));PVMEM[k]=pcmBuf(rec)}
+      const raw=PVMEM[k],r=nRate();if(r===1)b=raw;else{const st=wsola(raw.getChannelData(0),raw.sampleRate,r);b=AC().createBuffer(1,Math.max(1,st.length),raw.sampleRate);b.getChannelData(0).set(st)}}
+    if(!b)return;const ac=AC();if(ac.state==='suspended')await ac.resume();const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start();pvSrc=src}
+  catch(e){toast(e&&e.message||'목소리를 만들지 못했어요')}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=ttsOk(s)?'▶ 듣기':'▷ 미리 듣기'}}}
 $('pvVoice').onclick=async()=>{const b=$('pvVoice');if(auBusy)return;b.disabled=true;b.textContent='⏳ 목소리 만드는 중…';
   try{await makeAllVoices()}finally{b.disabled=false;b.textContent='목소리 모두 만들기';renderList()}};
 /* 만든 목소리 이어서 듣기: 영상과 같은 간격으로, 듣는 문단을 표시 */
@@ -1278,7 +1283,7 @@ $('pvRemake').onclick=async()=>{if(auBusy)return;const list=P.scenes.filter(s=>S
   pvStopAll();for(const s of list){const k=ttsKey(s);delete MEM[k];await idbDel(k);if(s.tts&&s.tts.k!==k){delete MEM[s.tts.k];await idbDel(s.tts.k)}s.tts=null}
   touch();renderList();$('pvVoice').click()};
 /* 만드는 동안 문단 버튼도 바로바로 바뀌게 */
-function pvSayLabels(){document.querySelectorAll('#pvGrid .pvc').forEach(c=>{const s=P.scenes[+c.dataset.i],b=c.querySelector('[data-pv=say]');if(s&&b&&!b.disabled)b.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'})}
+function pvSayLabels(){document.querySelectorAll('#pvGrid .pvc').forEach(c=>{const s=P.scenes[+c.dataset.i],b=c.querySelector('[data-pv=say]');if(s&&b&&!b.disabled)b.textContent=ttsOk(s)?'▶ 듣기':'▷ 미리 듣기'})}
 $('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){if(b.dataset.pv==='say'){pvSay(+b.closest('.pvc').dataset.i,b);return}
   if(b.dataset.pv==='del'){const i=+b.closest('.pvc').dataset.i;if(P.scenes.length<=1){toast('장면이 하나뿐이라 지울 수 없어요');return}const gone=P.scenes.splice(i,1)[0];if(sel>=P.scenes.length)sel=P.scenes.length-1;touch();renderList();toast(`${i+1}번 장면을 지웠어요`,'되돌리기',()=>{P.scenes.splice(i,0,gone);touch();renderList()});return}if(b.dataset.pv==='end')pvAdd(P.scenes.length);else pvAdd(+b.closest('.pvc').dataset.i+1);return}
   const bx=e.target.closest('.pvc .box');if(!bx)return;sel=+bx.closest('.pvc').dataset.i;cutSel=0;t=D(cur());setStep(2)});
@@ -1298,7 +1303,7 @@ $('pvSplit').onclick=()=>{const w=W(),N=P.scenes.length,src=((w.paste||'').trim(
   const parts=splitInto(src,N),old=P.scenes.map(x=>x.narration);
   P.scenes.forEach((x,k)=>{x.narration=parts[k]||'';x.dur=null});touch();renderList();
   toast(`대본을 장면 ${N}개에 나눠 넣었어요`,'되돌리기',()=>{P.scenes.forEach((x,k)=>{x.narration=old[k];x.dur=null});touch();renderList()})};
-let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();{const vb=c.querySelector('[data-pv=say]');if(vb&&!vb.disabled)vb.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'}clearTimeout(c._t);c._t=setTimeout(()=>{pvPaint(c);pvTimes();const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
+let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();{const vb=c.querySelector('[data-pv=say]');if(vb&&!vb.disabled)vb.textContent=ttsOk(s)?'▶ 듣기':'▷ 미리 듣기'}clearTimeout(c._t);c._t=setTimeout(()=>{pvPaint(c);pvTimes();const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
 function renderList(){
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
