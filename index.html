@@ -237,7 +237,9 @@ body.vert .sbgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),
 body.vert .th .box{width:108px;height:192px}
 body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-left:auto;margin-right:auto}
 .setm{position:relative}.setmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;padding:6px;display:grid;gap:4px;min-width:170px}.setmenu .btn{justify-content:flex-start;text-align:left;border:0;width:100%}.setmenu .btn:hover{background:var(--bg)}
-#setBtn.need{border-color:var(--ac);color:var(--ac)}
+.gear{position:relative;width:38px;height:38px;border:1px solid var(--line);background:var(--panel);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.gear:hover,.gear[aria-expanded=true]{color:var(--ac);border-color:var(--ac)}
+.gear .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ef4444}
+.hdr-r{margin-left:auto}
 .artabs{display:flex;gap:2px;background:var(--bg);border-radius:10px;padding:3px;flex:none}.artabs button{border:0;background:transparent;border-radius:8px;min-height:32px;padding:0 12px;font:inherit;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}.artabs button[aria-selected=true]{background:var(--panel);color:var(--ac);box-shadow:0 1px 2px #0002}
 /* ===== 영상 화면 (1920x1080) ===== */
 .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--sbg);color:var(--sfg);font-family:var(--sf),Pretendard,'Noto Sans KR',sans-serif;--hl:color-mix(in srgb,var(--ac) 24%,transparent)}
@@ -345,6 +347,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   <div class="brand"><i></i>롱폼 영상 스튜디오</div>
   <input id="ptitle" type="text" aria-label="영상 제목" placeholder="영상 제목">
   <div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div>
+  <button class="btn sm" id="newP">+ 새 영상</button>
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
     <button data-step="2"><b>2</b>장면 스타일</button>
@@ -354,10 +357,8 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   <div class="hdr-r">
     <span id="saveState"></span>
     <select id="plist" aria-label="내 프로젝트 목록" title="내 프로젝트 목록"></select>
-    <button class="btn sm" id="newP">+ 새 영상</button>
-    <div class="setm"><button class="btn sm" id="setBtn" aria-haspopup="menu" aria-expanded="false">설정 ▾</button>
-      <div class="setmenu" id="setMenu" role="menu" hidden><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button></div></div>
-    <button class="btn sm ghost" id="shImp" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button>
+    <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
+      <div class="setmenu" id="setMenu" role="menu" hidden><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
   </div>
 </header>
 
@@ -608,7 +609,7 @@ async function gemini1(prompt,onLen,opt,model){
 function fillModels(list,cur){const sel=$('gModel');const all=[...GDEF];for(const m of list||[])if(!all.some(x=>x[0]===m))all.push([m,m]);if(cur&&!all.some(x=>x[0]===cur))all.push([cur,cur]);sel.innerHTML=all.map(([v,n])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(n)}</option>`).join('')}
 function provUi(p){document.querySelectorAll('[data-prov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prov===p));$('cBox').style.opacity=p==='claude'?1:.5}
 function openAiDlg(){const g=gGet();$('gKey').value=g.key||'';$('cKey').value=g.ckey||'';$('cModel').value=g.cmodel||'claude-sonnet-5-5';provUi(g.provider||'gemini');$('cMsg').textContent=g.ckey?'Claude 키가 저장되어 있어요.':'';fillModels(g.models,g.model||GDEF[0][0]);$('gMsg').textContent=g.key?'키가 저장되어 있어요.':'키를 넣으면 AI 기능이 켜져요.';$('aiDlg').showModal()}
-function aiState(){const g=gGet(),has=g.provider==='claude'?!!g.ckey:!!g.key;$('aiSet').textContent=has?'AI 설정':'AI 설정 (키 필요)';$('aiSet').classList.toggle('pri',!has);const sb=$('setBtn');if(sb){sb.textContent=has?'설정 ▾':'설정 · 키 필요 ▾';sb.classList.toggle('need',!has)}}
+function aiState(){const g=gGet(),has=g.provider==='claude'?!!g.ckey:!!g.key;$('aiSet').textContent=has?'AI 설정':'AI 설정 (키 필요)';$('aiSet').classList.toggle('pri',!has);const sb=$('setBtn');if(sb){sb.querySelector('.dot').hidden=has;sb.title=has?'설정':'설정 · AI 키를 넣어 주세요'}}
 /* 설정 메뉴: AI 설정 · 목소리 */
 $('setBtn').onclick=e=>{e.stopPropagation();const m=$('setMenu'),o=m.hidden;m.hidden=!o;$('setBtn').setAttribute('aria-expanded',o)};
 document.addEventListener('click',e=>{const m=$('setMenu');if(m&&!m.hidden&&(!e.target.closest('.setm')||e.target.closest('#setMenu .btn'))){m.hidden=true;$('setBtn').setAttribute('aria-expanded','false')}});
