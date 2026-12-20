@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,'No
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px}
-.brand{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand{color:inherit;text-decoration:none;cursor:pointer;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .brand i{width:20px;height:14px;border-radius:3px;background:var(--ac);display:inline-block;position:relative}
 .brand i::after{content:"";position:absolute;left:7px;top:3px;border:4px solid transparent;border-left:6px solid #fff;border-right:0}
 #ptitle{font-weight:700;border:1px solid transparent;background:transparent;padding:6px 8px;border-radius:8px;width:min(220px,100%);font-size:16px}
@@ -344,7 +344,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 </style></head>
 <body>
 <header>
-  <div class="brand"><i></i>롱폼 영상 스튜디오</div>
+  <a class="brand" href="#scenario" id="homeLink" title="처음 화면(시나리오)으로"><i></i>롱폼 영상 스튜디오</a>
   <input id="ptitle" type="text" aria-label="영상 제목" placeholder="영상 제목">
   <div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div>
   <button class="btn sm" id="newP">+ 새 영상</button>
@@ -1103,8 +1103,17 @@ function drawMain(){
   $('playBtn').textContent=playing?'❚❚ 멈춤':'▶ 재생';
   if(step===4) drawTL();
 }
+/* 페이지마다 주소: #scenario · #style/장면번호 · #storyboard · #export — 브라우저 앞으로·뒤로가 돼요 */
+const ROUTES=['scenario','style','storyboard','export'];
+let routeLock=false;
+const routeOf=()=>step===2?`#style/${sel+1}`:'#'+ROUTES[step-1];
+let routeInit=false;
+function pushRoute(replace){if(routeLock||!P)return;const h=routeOf();if(location.hash===h)return;if(replace||!routeInit){history.replaceState({step,sel},'',h);routeInit=true}else history.pushState({step,sel},'',h)}
+function readRoute(){const m=String(location.hash||'').match(/^#(scenario|style|storyboard|export)(?:\/(\d+))?$/);if(!m)return null;return {step:ROUTES.indexOf(m[1])+1,sel:m[2]?+m[2]-1:null}}
+function goRoute(){const r=readRoute();if(!r||!P)return;routeLock=true;try{if(r.sel!=null&&r.sel>=0&&r.sel<P.scenes.length&&r.sel!==sel){sel=r.sel;cutSel=0;t=D(cur())}if(r.step!==step||r.step===2)setStep(r.step)}finally{routeLock=false}}
+addEventListener('popstate',goRoute);
 function setStep(n){
-  step=n; playing=false;
+  step=n; playing=false;setTimeout(pushRoute,0);
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===n));
   ['v1','v2','v3','v4'].forEach((v,i)=>$(v).classList.toggle('on',i+1===n));
   const box=$('stageBox');
@@ -1145,7 +1154,7 @@ function selectScene(i){
   if(Math.max(0,Math.min(P.scenes.length-1,i))!==sel)cutSel=0;sel=Math.max(0,Math.min(P.scenes.length-1,i));t=D(cur());playing=false;
   document.querySelectorAll('#thumbs .th').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===sel));
   document.querySelector(`#thumbs .th[data-i="${sel}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
-  if(step===2) renderInsp();
+  if(step===2){renderInsp();pushRoute(true)}
   mountMain();renderNarr();
 }
 function renderNarr(){const s=cur();$('narrBox').innerHTML=`<span class="hint" style="margin:0">장면 ${sel+1} 내레이션</span><div>${esc(s.narration)||'<span class="hint">내레이션이 비어 있어요</span>'}</div>`}
@@ -2602,6 +2611,7 @@ $('aiDesign').onclick=()=>runAi($('aiDesign'),async()=>{
   toast('장면 화면을 채웠어요','되돌리기',()=>{P.scenes=old;renderList();touch()});
 });
 $('ptitle').addEventListener('input',e=>{P.title=e.target.value;touch()});
+$('homeLink').addEventListener('click',e=>{e.preventDefault();setStep(1);window.scrollTo(0,0)});
 $('arTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b||b.dataset.ar===(VERT()?'9:16':'16:9'))return;P.ar=b.dataset.ar==='9:16'?'9:16':'16:9';applyAr();touch();renderAll();toast(VERT()?'세로 9:16(쇼츠·릴스)으로 바꿨어요. 화면 글자 배치가 세로에 맞게 바뀌어요':'가로 16:9로 바꿨어요')});
 
 /* ---------- 3단계: 스토리보드 확인 ---------- */
@@ -2875,6 +2885,7 @@ function start(data){
   const h=data&&data.P;
   openProject(h?data.P:sample());
   if(h){sel=Math.min(data.sel||0,P.scenes.length-1);step=data.step||1;setStep(step)}
+  {const r=readRoute();if(r){routeLock=true;if(r.sel!=null&&r.sel>=0&&r.sel<P.scenes.length)sel=r.sel;setStep(r.step);routeLock=false}routeInit=false;pushRoute(true)}
   setTimeout(imgPreload,50);
   requestAnimationFrame(frame);
   connect(!!h);
