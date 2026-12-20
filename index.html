@@ -718,8 +718,11 @@ const TPL={
 };
 /* 영상 카테고리: 새 카테고리는 여기에 하나 추가하면 돼요 (쓸 템플릿, 기본 스타일, AI 작가 지침) */
 const BASERULES=['화면을 3초 넘게 그대로 두지 않기 (2초 안에 새 요소가 나오면 가장 좋음)','말하는 대상은 직접 보여주기: 앱·사이트·물건 이야기는 실사·캡처나 이미지로','숫자가 나오면 그래프로: 숫자 카운팅이나 막대 비교','의미 없는 흔들림·확대 쓰지 않기','화면에는 도형·숫자·짧은 키워드만, 긴 문장은 자막이 맡기','효과음은 장면 전환과 강조에만'];
+/* 고르는 영상 종류는 4가지만 보여요. 나머지는 예전 영상이 그대로 열리도록 남겨 둬요 */
+const CAT_SHOW=['explain','article','list','store'];
+const catList=()=>CAT_SHOW.filter(k=>CATS[k]).map(k=>[k,CATS[k]]);
 const CATS={
- explain:{n:'설명 영상 · 움직이는 PPT',desc:'흰 배경, 굵은 글씨, 포인트 색 하나로 만드는 얼굴 없는 설명 영상',
+ explain:{n:'설명 영상',desc:'방법·개념·소식을 글자·아이콘·그래프로 쉽게 풀어 주는 영상',
   tpls:['title','focus','iconrow','flow','check','strike','search','donut','rank','timeline','quote','steps','count','bars','compare','chat','question','image'],
   presets:[{n:'깔끔 파랑',style:{bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false}},{n:'차분한 강의',style:{bg:'gray',ac:'#16a34a',font:'Gothic A1',motion:'up',zoom:false}},{n:'강한 헤드라인',style:{bg:'white',ac:'#ef4444',font:'Black Han Sans',motion:'cut',zoom:false}},{n:'다크 테크',style:{bg:'black',ac:'#8b5cf6',font:'Noto Sans KR',motion:'fade',zoom:false}},{n:'민트 프레시',style:{bg:'white',ac:'#0d9488',font:'Pretendard',motion:'pop',zoom:false}},{n:'코랄 크림',style:{bg:'cream',ac:'#f0644f',font:'Pretendard',motion:'up',zoom:false}},{n:'보라 크리에이터',style:{bg:'white',ac:'#7c3aed',font:'Pretendard',motion:'mask',zoom:false}},{n:'네이비 골드',style:{bg:'navy',ac:'#fbbf24',font:'Noto Sans KR',motion:'blur',zoom:false}},{n:'오렌지 에너지',style:{bg:'white',ac:'#f97316',font:'Black Han Sans',motion:'zoom',zoom:false}},{n:'모노 블랙',style:{bg:'white',ac:'#111318',font:'Pretendard',motion:'mask',zoom:false}},{n:'숲 라임',style:{bg:'forest',ac:'#a3e635',font:'Pretendard',motion:'up',zoom:false}},{n:'핑크 발랄',style:{bg:'cream',ac:'#ec4899',font:'Jua',motion:'pop',zoom:false}}],
   rules:BASERULES,
@@ -745,12 +748,12 @@ Object.assign(CATS,{
   rules:[...BASERULES,'장점과 단점을 함께 보여주기','추천 이유를 한 줄로 정리해 보여주기'],
   intro:`너는 얼굴 없이 내레이션과 비교 그래픽으로 만드는 한국어 유튜브 리뷰·비교 추천 영상의 작가 겸 디자이너야. 공정하게 장단점을 함께 말해. ${TAIL}`,
   tips:'확인되지 않은 가격·성능 숫자는 지어내지 마.'},
- store:{n:'가게 홍보 · 사장님 소개',desc:'매장·메뉴·서비스를 손님에게 소개하는 영상 (플레이스·인스타·유튜브용)',
+ store:{n:'홍보 · 소개',desc:'가게·브랜드·서비스를 손님에게 알리는 영상',
   tpls:['focus','iconrow','quote','title','check','count','search','timeline','question','image'],presets:EP,
   rules:[...BASERULES,'가게 이름과 대표 메뉴·서비스를 처음 10초 안에 보여주기','마지막 장면에 위치·예약 방법 보여주기'],
   intro:`너는 동네 가게와 작은 매장을 손님에게 소개하는 한국어 홍보 영상의 작가 겸 디자이너야. 사장님의 정성과 손님이 얻는 좋은 점이 느껴지게, 과장 없이 따뜻하게 써. ${TAIL}`,
   tips:'후기 인용은 실제로 받은 내용만, 지어내지 마.'},
- list:{n:'TOP N · 리스트',desc:'「~하는 5가지」처럼 항목을 하나씩 세며 보여주는 영상',
+ list:{n:'리스트 · TOP N',desc:'「~하는 5가지」처럼 하나씩 세며 보여 주는 영상',
   tpls:['rank','iconrow','check','focus','title','count','strike','question','image'],presets:EP,
   rules:[...BASERULES,'항목마다 번호를 크게 보여주기','처음에 모두 몇 가지인지 알려주기'],
   intro:`너는 항목을 하나씩 세어 가며 보여주는 한국어 유튜브 리스트(TOP N) 영상의 작가 겸 디자이너야. 항목마다 왜 중요한지 한 문장씩 붙여. ${TAIL}`,
@@ -765,7 +768,7 @@ Object.assign(CATS,{
   rules:[...BASERULES,'새 용어가 나오면 한 줄 정의를 화면에 보여주기','끝에 오늘 배운 것을 체크리스트로 정리'],
   intro:`너는 어려운 개념을 쉬운 말과 비유로 풀어 주는 한국어 유튜브 강의 영상의 작가 겸 디자이너야. 중학생도 이해할 수 있게 써. ${TAIL}`,
   tips:'정의와 예시를 짝지어 보여줘.'},
- article:{n:'아티클 · 깊이 읽기',desc:'한 주제를 기사·칼럼처럼 깊이 풀어 주는 영상 (명화·작가·미술관 해설에 잘 맞아요)',
+ article:{n:'이야기 · 해설',desc:'작품·인물·사례를 이야기처럼 깊이 풀어 주는 영상 (명화 해설·감상에 잘 맞아요)',
   tpls:['title','focus','quote','timeline','compare','question','count','iconrow','flow','strike','check','image'],presets:[...ARTP,...EP.slice(0,4)],
   rules:[...BASERULES,'작품·인물·장소는 실제 사진이나 그림으로 직접 보여주기','작품을 보여줄 땐 작품명·작가·연도를 화면 구석에 적기','확인된 사실과 해석을 나눠서 말하기'],
   intro:`너는 한 주제를 기사·칼럼처럼 깊이 있게 풀어 주는 한국어 유튜브 아티클 영상의 작가 겸 디자이너야. 배경-핵심-의미 순서로, 사실은 정확하게, 해석은 해석이라고 밝히며 써. ${TAIL}`,
@@ -2390,7 +2393,7 @@ function chForm(k,v){
   return `<div class="chform"><div class="wq">${k==='+new'?'새 채널':esc(v.n)+' 설정'}</div>
    <label class="f" for="chN">채널 이름</label><input id="chN" type="text" value="${esc(v.n)}">
    <label class="f" for="chD">어떤 채널인가요? (AI가 대본 쓸 때 참고해요)</label><input id="chD" type="text" placeholder="예: 누구를 위해, 무엇을 다루는 채널인지 한 줄" value="${esc(v.desc)}">
-   <label class="f" for="chC">기본 영상 종류</label>${sel('chC',[['','정하지 않음'],...Object.entries(CATS).map(([x,c])=>[x,c.n])],cat)}
+   <label class="f" for="chC">기본 영상 종류</label>${sel('chC',[['','정하지 않음'],...catList().map(([x,c])=>[x,c.n])],cat)}
    <label class="f" for="chP">기본 색 조합</label>${sel('chP',[['','정하지 않음'],...prs.map((p,i)=>[i,p.n])],v.preset)}
    <label class="f" for="chV">기본 목소리</label>${sel('chV',[['','정하지 않음'],...VOICES],v.voice)}
    <label class="f" for="chVT">목소리 말투 (읽는 느낌)</label>${sel('chVT',[['','정하지 않음'],...VTONES.map(x=>[x[0],x[1]])],v.vtone)}
@@ -2418,7 +2421,7 @@ function renderWiz(){
     const ch=chGet(P.chan);
     h+=scr('어떤 영상을 만들까요?',`${ch?`채널: <b>${esc(ch.n)}</b>`:''}`,
       `<div class="wq" style="margin-top:0">화면</div><div class="chips"><button class="chip" data-w="ar" data-v="16:9" aria-pressed="${!VERT()}">가로 16:9 · 유튜브 롱폼</button><button class="chip" data-w="ar" data-v="9:16" aria-pressed="${VERT()}">세로 9:16 · 쇼츠·릴스</button></div>
-      <div class="wq">영상 종류</div><div class="optg">${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
+      <div class="wq">영상 종류</div><div class="optg">${catList().map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
       <div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>`)
       +navBar('chan', `<button class="btn pri" data-w="go" data-to="src">다음 →</button>`);
   }else if(st==='src'){
