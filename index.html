@@ -236,7 +236,7 @@ body.vert .sbc .box,body.vert .mvpad,body.vert .fpick,body.vert .cutth img,body.
 body.vert .sbgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 body.vert .th .box{width:108px;height:192px}
 body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-left:auto;margin-right:auto}
-.arpick{font-size:13px;padding:4px 6px;border-radius:8px}
+.artabs{display:flex;gap:2px;background:var(--bg);border-radius:10px;padding:3px;flex:none}.artabs button{border:0;background:transparent;border-radius:8px;min-height:32px;padding:0 12px;font:inherit;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}.artabs button[aria-selected=true]{background:var(--panel);color:var(--ac);box-shadow:0 1px 2px #0002}
 /* ===== 영상 화면 (1920x1080) ===== */
 .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--sbg);color:var(--sfg);font-family:var(--sf),Pretendard,'Noto Sans KR',sans-serif;--hl:color-mix(in srgb,var(--ac) 24%,transparent)}
 .layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:110px 150px 210px;text-align:center;transform-origin:50% 45%}
@@ -342,7 +342,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 <header>
   <div class="brand"><i></i>롱폼 영상 스튜디오</div>
   <input id="ptitle" type="text" aria-label="영상 제목" placeholder="영상 제목">
-  <select id="arSel" class="arpick" aria-label="화면 비율"><option value="16:9">가로 16:9 · 유튜브</option><option value="9:16">세로 9:16 · 쇼츠·릴스</option></select>
+  <div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div>
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
     <button data-step="2"><b>2</b>장면 스타일</button>
@@ -1080,7 +1080,7 @@ function openProject(p){
 /* ---------- 화면 그리기 ---------- */
 /* 화면 비율: 가로 16:9 (1920×1080) · 세로 9:16 (1080×1920, 쇼츠·릴스) */
 const VERT=()=>!!(P&&P.ar==='9:16');const SW=()=>VERT()?1080:1920;const SH=()=>VERT()?1920:1080;
-function applyAr(){document.body.classList.toggle('vert',VERT());const e=$('arSel');if(e)e.value=VERT()?'9:16':'16:9'}
+function applyAr(){document.body.classList.toggle('vert',VERT());document.querySelectorAll('#arTabs [data-ar]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ar===(VERT()?'9:16':'16:9')))}
 const stage=$('stage'), sw=$('sw');
 const fitRO=new ResizeObserver(()=>{stage.style.transform=`scale(${sw.clientWidth/SW()})`;stage.dataset.base=`transform:scale(${sw.clientWidth/SW()});`});
 fitRO.observe(sw);
@@ -2593,7 +2593,7 @@ $('aiDesign').onclick=()=>runAi($('aiDesign'),async()=>{
   toast('장면 화면을 채웠어요','되돌리기',()=>{P.scenes=old;renderList();touch()});
 });
 $('ptitle').addEventListener('input',e=>{P.title=e.target.value;touch()});
-$('arSel').addEventListener('change',e=>{P.ar=e.target.value==='9:16'?'9:16':'16:9';applyAr();touch();renderAll();toast(VERT()?'세로 9:16(쇼츠·릴스)으로 바꿨어요. 화면 글자 배치가 세로에 맞게 바뀌어요':'가로 16:9로 바꿨어요')});
+$('arTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b||b.dataset.ar===(VERT()?'9:16':'16:9'))return;P.ar=b.dataset.ar==='9:16'?'9:16':'16:9';applyAr();touch();renderAll();toast(VERT()?'세로 9:16(쇼츠·릴스)으로 바꿨어요. 화면 글자 배치가 세로에 맞게 바뀌어요':'가로 16:9로 바꿨어요')});
 
 /* ---------- 3단계: 스토리보드 확인 ---------- */
 const sig=()=>{const s=JSON.stringify([P.scenes,P.rules]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return h};
