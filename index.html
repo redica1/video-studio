@@ -394,6 +394,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
     <div class="grow" style="min-width:180px"><label class="f" for="vTone" style="margin-top:0">읽는 말투</label><select id="vTone" style="width:100%"></select></div>
   </div>
   <p class="hint" id="vNow" style="margin:8px 0 0"></p>
+  <p class="hint" style="margin:4px 0 0">참고 영상(1분클래식 해설)은 낮은 남성 목소리로, 대화하듯 조곤조곤, 공백 빼고 초당 약 5.4자 빠르기예요. 말투는 「차분·지적 (해설)」을 고르면 가장 비슷해요.</p>
   <label class="row" style="gap:8px;margin-top:8px;font-size:14px;cursor:pointer"><input type="checkbox" id="vSpd"> 장면 길이를 이 목소리 말 빠르기에 맞추기 <small class="hint" style="margin:0">(미리듣기로 잰 빠르기, 안 쟀으면 초당 6자)</small></label>
   <div class="chips" style="margin-top:10px"><button class="chip" data-vg="" aria-pressed="true">전체</button><button class="chip" data-vg="m" aria-pressed="false">남성</button><button class="chip" data-vg="f" aria-pressed="false">여성</button></div>
   <div id="vList"></div>
@@ -1156,14 +1157,14 @@ async function makeIlls(list,btn){
 const NAR_OFF=0.3, NAR_TAIL=0.4, SR=44100;
 /* 제미나이 TTS 목소리 30개 (ai.google.dev/gemini-api/docs/speech-generation). [이름, 한글, 성별, 공식 특징, 설명, 추천] */
 const VOICE_ALL=[
-  ['Charon','카론','m','Informative','설명 영상 내레이터처럼 차분하고 또렷하게 정보를 전해요.',1],
+  ['Charon','카론','m','Informative','차분하고 낮게, 또렷하게 정보를 전해요. 클래식 해설 같은 설명 영상에 가장 무난해요.',1],
   ['Sadaltager','사달타게르','m','Knowledgeable','아는 게 많은 선생님처럼 지적이고 믿음직해요.',1],
   ['Rasalgethi','라살게티','m','Informative','다큐 해설처럼 또박또박, 무게감 있게 전해요.',1],
+  ['Algieba','알기에바','m','Smooth','부드럽고 매끄럽게 흘러가서, 옆에서 조곤조곤 설명해 주는 말투에 잘 맞아요.',1],
   ['Schedar','셰다르','m','Even','높낮이가 고르고 안정적이라 긴 영상도 편하게 들려요.',1],
   ['Iapetus','이아페투스','m','Clear','맑고 깔끔한 남성 목소리예요.'],
   ['Alnilam','알닐람','m','Firm','단단하고 자신감 있는 남성 목소리예요.'],
   ['Orus','오루스','m','Firm','힘 있고 단호한 남성 목소리예요.'],
-  ['Algieba','알기에바','m','Smooth','부드럽고 매끄럽게 흘러가는 남성 목소리예요.'],
   ['Umbriel','움브리엘','m','Easy-going','느긋하고 편안한 남성 목소리예요.'],
   ['Achird','아키르드','m','Friendly','옆에서 말해 주듯 친근한 남성 목소리예요.'],
   ['Zubenelgenubi','주벤엘게누비','m','Casual','수다 떨듯 가벼운 남성 목소리예요.'],
@@ -1195,8 +1196,9 @@ const VSK='longform-studio.vspeed';
 const vSpeeds=()=>{try{return JSON.parse(localStorage.getItem(VSK)||'{}')}catch{return{}}};
 const vSpeed=(v,t)=>vSpeeds()[v+'|'+t]||null;
 const syncCps=a=>{const sp=a.useSpd&&vSpeed(a.voice,a.tone);if(sp)a.cps=sp;else delete a.cps};
+const REF_CPS=5.4; /* 사용자가 고른 참고 영상(1분클래식 해설) 말 빠르기: 공백 빼고 초당 약 5.4자 */
 const CPS=()=>{const c=P&&P.audio&&+P.audio.cps;return c>2&&c<15?c:6};
-const VTONES=[['docu','차분·지적 (다큐)','Read this aloud in Korean in a calm, intelligent and thoughtful voice at an unhurried pace, like a documentary or museum guide narrator. Read only the text after the colon'],
+const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a calm, low, intelligent and conversational voice, like a classical music radio host gently explaining a story to one listener. Unhurried pace with natural short pauses, never dramatic. Read only the text after the colon'],
   ['calm','차분·또렷','Read this aloud in Korean in a calm, clear and friendly voice, like a YouTube explainer narrator. Read only the text after the colon'],
   ['bright','밝고 경쾌','Read this aloud in Korean in an upbeat, lively and energetic voice. Read only the text after the colon'],
   ['news','뉴스 앵커','Read this aloud in Korean in a crisp, confident news-anchor voice. Read only the text after the colon'],
@@ -1859,10 +1861,10 @@ function vRender(){
   const card=v=>{const [k,ko,gd,tr,ds,rec]=v,on=a.voice===k&&a.tone===tn,sp=vSpeed(k,tn);
     return `<div class="vc" aria-current="${a.voice===k}"><div class="vn">${ko}<small>${k}</small>${rec?' <span class="badge">추천</span>':''}</div>
     <div class="vs">${gd==='m'?'남성':'여성'} · ${VTRAIT[tr]||tr} (${tr})</div><div class="vd">${ds}</div>
-    <div class="vs">${sp?`말 빠르기: 초당 ${sp}자 <small>(공백 빼고)</small>`:'말 빠르기: 미리듣기하면 재요'}</div>
+    <div class="vs">${sp?`말 빠르기: 초당 ${sp}자 · ${Math.abs(sp-REF_CPS)<=.5?'참고 영상과 비슷':sp>REF_CPS?'참고 영상보다 빠름':'참고 영상보다 느림'}`:'말 빠르기: 미리듣기하면 재요'}</div>
     <div class="row"><button class="btn sm" data-vpv="${k}">▶ 미리듣기</button><button class="btn sm${on?'':' pri'}" data-vuse="${k}"${on?' disabled':''}>${on?'쓰는 중 ✓':a.voice===k?'이 말투로 쓰기':'이 영상에 쓰기'}</button></div></div>`};
   const sec=(t,arr)=>arr.length?`<h3 class="vsec">${t}</h3><div class="vgrid">${arr.map(card).join('')}</div>`:'';
-  $('vList').innerHTML=(vG!=='f'?sec('추천 · 차분하고 지적인 남성 목소리',VOICE_ALL.filter(v=>v[5])):'')
+  $('vList').innerHTML=(vG!=='f'?sec('추천 · 참고 영상처럼 낮고 차분한 남성 목소리',VOICE_ALL.filter(v=>v[5])):'')
     +(vG!=='f'?sec('남성',VOICE_ALL.filter(v=>!v[5]&&v[2]==='m')):'')+(vG!=='m'?sec('여성',VOICE_ALL.filter(v=>v[2]==='f')):'');
 }
 function openVDlg(){
