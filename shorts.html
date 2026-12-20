@@ -149,6 +149,7 @@ dialog a{color:var(--ac)}
 </header>
 
 <main>
+<div id="moveBan" style="background:light-dark(#eef4ff,#172033);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px"><span><b>이제 쇼츠도 롱폼 스튜디오에서 세로(9:16)로 만들어요.</b> 대본 → 스토리보드 → 장면마다 영상·사진·목소리·음악까지 같은 방식이에요. 이 쇼츠의 클립·그림·목소리를 그대로 옮길 수 있어요.</span><a class="btn sm pri" id="moveGo" href="index.html" style="text-decoration:none">이 쇼츠를 롱폼 스튜디오로 옮기기 →</a></div>
 <!-- 1. 기획 -->
 <section class="view" id="v1">
   <div class="card">
@@ -367,7 +368,7 @@ function touch(){P.updatedAt=Date.now();setSave('저장 중…');clearTimeout(sa
 function saveNow(){const all=allGet();all[P.id]=P;try{localStorage.setItem(LSP,JSON.stringify(all));localStorage.setItem(LSCUR,P.id);setSave('이 브라우저에 저장됨')}catch{setSave('저장 공간이 꽉 찼어요 · 프로젝트 파일로 백업해 주세요')}refreshPlist()}
 function refreshPlist(){const all=Object.values(allGet()).sort((a,b)=>b.updatedAt-a.updatedAt);if(!all.some(x=>x.id===P.id))all.unshift(P);
   $('plist').innerHTML=all.map(x=>`<option value="${x.id}"${x.id===P.id?' selected':''}>${esc(x.title||'제목 없는 쇼츠')}</option>`).join('')+'<option value="__del">이 쇼츠 지우기…</option>'}
-function openP(p){stopPlay();P=p;P.om=P.om||{model:'gemini-omni-1.2-flash',res:'720p'};P.hist=P.hist||[];P.upload=P.upload||{title:'',desc:'',tags:''};$('ptitle').value=P.title||'';setStep(P.scenes.length?(step>1?step:2):1);refreshPlist()}
+function openP(p){setTimeout(()=>{const a=document.getElementById('moveGo');if(a&&P)a.href='index.html?importShorts='+encodeURIComponent(P.id)},0);stopPlay();P=p;P.om=P.om||{model:'gemini-omni-1.2-flash',res:'720p'};P.hist=P.hist||[];P.upload=P.upload||{title:'',desc:'',tags:''};$('ptitle').value=P.title||'';setStep(P.scenes.length?(step>1?step:2):1);refreshPlist()}
 $('plist').onchange=async e=>{const v=e.target.value;if(v==='__del'){e.target.value=P.id;if(!await confirmDlg(`「${P.title||'제목 없는 쇼츠'}」을 지울까요?\n만든 클립도 이 브라우저에서 지워져요.`,'지우기'))return;const all=allGet();for(const s of P.scenes)for(const c of s.clips||[])idbDel(c.k);delete all[P.id];localStorage.setItem(LSP,JSON.stringify(all));const nx=Object.values(all).sort((a,b)=>b.updatedAt-a.updatedAt)[0];openP(nx||blank());if(!nx)saveNow();return}
   const p=allGet()[v];if(p)openP(p)};
 $('newP').onclick=()=>{saveNow();const p=blank();p.ch=P.ch;p.style=P.style;p.styleTx=P.styleTx;p.secs=P.secs;step=1;openP(p);saveNow()};
@@ -1026,6 +1027,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(b.dataset.bgm!=null&&b.closest('#auBox')){a.bgm=b.dataset.bgm;touch();mixCache=null;auRender();if(a.bgm!=='none'&&!pl.on){const bb=await bgmBuf(a.bgm),c=AC(),x=c.createBufferSource(),g=c.createGain();g.gain.value=a.bgmVol;x.buffer=bb;x.connect(g);g.connect(c.destination);x.start();setTimeout(()=>{try{x.stop()}catch{}},5000)}}
   else if(b.dataset.mix){const k=b.dataset.mix,lbl=b.innerHTML;b.disabled=true;b.textContent='만드는 중…';try{const buf=await mixTrack(k);dl(wav(buf),`${fname(P.title)}_${{all:'소리합침',nar:'목소리',bgm:'배경음',sfx:'효과음'}[k]}.wav`)}catch(x){toast('소리 파일을 만들지 못했어요')}b.disabled=false;b.innerHTML=lbl}});
 
+$('moveGo').addEventListener('click',()=>{try{saveNow()}catch{}});
 /* ---------- AI 설정 ---------- */
 let provPick='claude';
 function provUi(){document.querySelectorAll('[data-prov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prov===provPick))}
