@@ -867,7 +867,7 @@ function kinWords(root){
     walk(el);if(n>1)el.dataset.kin=n});
 }
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s);stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
-  stageEl.innerHTML=`${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${ft&&s.footOnly?'':build(s)}</div><div class="xov"></div><div class="sub"><span></span></div>`;
+  stageEl.innerHTML=`${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':build(s)}</div><div class="xov"></div><div class="sub"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
 function pace(layer,s){const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
@@ -1078,19 +1078,21 @@ function renderNarr(){const s=cur();$('narrBox').innerHTML=`<span class="hint" s
 
 /* 2단계 설정 패널 */
 function thLabel(){const e=document.querySelector(`#thumbs .th[data-i="${sel}"] span`);if(e)e.textContent=`${sel+1}. ${label(cur())}`}
+const tplPick=(s,c)=>`<div class="tpls">${c.tpls.filter(k=>k!=='image').map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`;
 function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
-  <label class="f">표현 방식</label><div class="chips">${MEDIA.map(([k,n])=>`<button class="chip" data-media="${k}" aria-pressed="${media===k}">${n}</button>`).join('')}</div>
-  ${media==='motion'?`<label class="f">화면 종류</label>
-  <div class="tpls">${c.tpls.filter(k=>k!=='image').map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`:`
-  <label class="f">이미지</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'이미지 바꾸기':'이미지 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div>
+  ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`<label class="f">화면 종류</label>
+  ${tplPick(s,c)}`:`
+  <label class="f">사진 넣는 법</label><div class="chips"><button class="chip" data-media="real" aria-pressed="${media==='real'}">직접 올리기</button><button class="chip" data-media="ai" aria-pressed="${media==='ai'}">AI로 그리기</button></div>
+  <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${s.imgFit!=='card'}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button></div>
   <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}`:''}`}
-  <hr>${cutsInsp(s)}<hr>
-  ${s.footOnly&&hasCuts(s)?'':T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}
+  <hr>
+  ${s.footOnly&&(hasCuts(s)||modeOf(s)==='video')?'':T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}
   <label class="f" for="fld-nar">내레이션 · 자막</label><textarea id="fld-nar" rows="3">${esc(s.narration)}</textarea>
   <div class="subpv" id="subPv">${chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('')}</div>
   <p class="hint" style="margin:4px 0 0">자막이 위처럼 끊겨요. 원하는 곳에서 <b>Enter</b>를 누르면 거기서 끊겨요.</p>
@@ -1150,6 +1152,7 @@ insp.addEventListener('change',e=>{
 });
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
+  if(b.dataset.mode){if(setMode(s,b.dataset.mode)){changed(true);thLabel();t=0;playing=true}return}
   if(b.dataset.media){const k=b.dataset.media,was=s.media||'motion';if(k===was)return;
     if(k==='motion'){s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
     else{if(was==='motion'){s._mtpl=s.tpl;s._mf=s.f}s.media=k;s.tpl='image';s.f={caption:s.f&&s.f.caption||''}}
@@ -1232,6 +1235,16 @@ const QUOTE_MAX=5;
 const cutLen=(s,i)=>{const r=cutPlan(s)[i];return r?Math.min(D(s),r.t1)-r.t0:0};
 const quoteWarn=(s,i)=>{const c=s.cuts[i];return c&&c.from==='file'&&c.kind==='video'&&c.cap&&cutLen(s,i)>QUOTE_MAX+.05};
 const hasCuts=s=>!!(s&&s.cuts&&s.cuts.length);
+/* 장면 화면: 템플릿 · 사진 · 영상 중 하나 */
+const MODES=[['tpl','템플릿'],['photo','사진'],['video','영상']];
+const modeOf=s=>s.mode||(hasCuts(s)?'video':(s.media||'motion')==='motion'?'tpl':'photo');
+function setMode(s,k){
+  const was=modeOf(s);if(k===was)return false;
+  if(was==='video'){s._cuts=s.cuts||[];s.cuts=[]}
+  if(k==='video'){s.cuts=s._cuts&&s._cuts.length?s._cuts:(s.cuts||[]);delete s._cuts;if(!s.cuts.length)s.footOnly=true}
+  if(k==='photo'){if(s.media==='motion'||!s.media){s._mtpl=s.tpl;s._mf=s.f;s.media=s._pmedia||'real';s.tpl='image';s.f={caption:''}}}
+  else if((s.media||'motion')!=='motion'){s._pmedia=s.media;s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
+  s.mode=k;return true}
 const cutFixed=s=>hasCuts(s)?s.cuts.reduce((a,c)=>a+(+c.len>0?+c.len:0),0):0;
 function cutPlan(s){
   const cs=(s&&s.cuts)||[];if(!cs.length)return [];
@@ -1461,7 +1474,7 @@ function cutsInsp(s){
     ${c.from==='file'||cutCap({...c,capOff:0})?`<label class="chk"><input type="checkbox" id="cut-capon"${c.capOff?'':' checked'}> 화면에 출처 자막 보이기</label>`:''}
     <p class="hint">출처: ${c.link?`<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.credit||'원본')}</a>`:esc(c.credit||'')}${c.from==='wikimedia'?' · 위키미디어는 작품마다 라이선스가 달라요. 링크에서 확인해 주세요':''}</p>
   </div>`:'';
-  return `<label class="f">영상·사진 컷 · 장면 뒤에 깔려요</label>
+  return `<label class="f">영상 · 여러 개 넣으면 장면 안에서 차례로 바뀌어요</label>
   ${cs.length?`<div class="cutstrip">${cs.map((x,i)=>`<button class="cutth" data-ci="${i}" aria-pressed="${i===cutSel}"><img src="${esc(cutThumb(x))}" alt=""><span>${i+1}${x.kind==='video'?' ▶':''} · ${plan[i]?(plan[i].t1-plan[i].t0).toFixed(1):''}초${quoteWarn(s,i)?' ⚠':''}</span></button>`).join('')}</div>`:''}
   <div class="row" style="margin-top:6px"><button class="btn sm pri" id="cutFind">소재 찾기</button><label class="btn sm" for="cut-file" style="cursor:pointer">내 파일 넣기</label><input type="file" id="cut-file" accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp,image/gif" multiple hidden></div>
   ${cs.length?`<label class="f">화면 글자</label><div class="chips"><button class="chip" data-fo="0" aria-pressed="${!s.footOnly}">소재 위에 글자 얹기</button><button class="chip" data-fo="1" aria-pressed="${!!s.footOnly}">소재만 보이기</button></div>
@@ -2288,7 +2301,7 @@ function checks(s,i,el){
   const S=P.scenes; if(i>=2&&media==='motion'&&S[i-1].tpl===s.tpl&&S[i-2].tpl===s.tpl) out.push(['같은 화면 종류가 3번 연속이에요','edit']);
   return out;
 }
-const label=s=>(hasCuts(s)?`컷 ${s.cuts.length}${s.footOnly?'':' + '}`:'')+(hasCuts(s)&&s.footOnly?'':(s.media||'motion')==='motion'?TPL[s.tpl].n:MEDIA.find(m=>m[0]===s.media)[1]);
+const label=s=>{const m=modeOf(s);if(m==='video')return `영상${hasCuts(s)?` ${s.cuts.length}개`:' (비어 있음)'}${!s.footOnly&&(s.media||'motion')==='motion'?' + '+TPL[s.tpl].n:''}`;if(m==='photo')return s.media==='ai'?'AI 그림':'사진';return TPL[s.tpl].n};
 function renderBoard(){
   const ap=P.approved, ok=ap&&ap.sig===sig();
   $('sbState').innerHTML=ok?`<span class="okline">승인됨 · ${new Date(ap.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>`:ap?'<span class="warnt">승인한 뒤에 바뀐 곳이 있어요</span>':'<span class="hint" style="margin:0">아직 승인 전이에요</span>';
