@@ -566,6 +566,8 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     <li><b>API 및 서비스 → OAuth 동의 화면</b>에서 앱을 만들고, <b>테스트 사용자</b>에 내 구글 계정을 넣어요.</li>
     <li><b>사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID</b> → 웹 애플리케이션 → <b>승인된 자바스크립트 원본</b>에 <code>https://redica1.github.io</code>를 넣고 만들어요. 나온 클라이언트 ID를 위에 붙여넣어요.</li>
     <li>API 키는 같은 프로젝트의 키를 쓰면 돼요. Gemini 키가 같은 프로젝트 것이면 비워 둬도 돼요.</li></ol></details>
+  <h3 style="margin:16px 0 0">다른 브라우저로 옮기기</h3>
+  <div class="row" style="margin-top:6px"><button class="btn sm" id="gExport">설정 코드 복사</button><button class="btn sm" id="gImport">설정 코드 붙여넣기</button></div>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn sm ghost" id="gClear">키 지우기</button><button class="btn sm" id="gClose">닫기</button><button class="btn sm pri" id="gSave">저장</button></div>
 </dialog>
 <dialog id="tplDlg" aria-labelledby="tplT">
@@ -698,7 +700,7 @@ async function gemini1(prompt,onLen,opt,model){
 }
 function fillModels(list,cur){const sel=$('gModel');const all=[...GDEF];for(const m of list||[])if(!all.some(x=>x[0]===m))all.push([m,m]);if(cur&&!all.some(x=>x[0]===cur))all.push([cur,cur]);sel.innerHTML=all.map(([v,n])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(n)}</option>`).join('')}
 function provUi(p){document.querySelectorAll('[data-prov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prov===p));$('cBox').style.opacity=p==='claude'?1:.5}
-function openAiDlg(){const g=gGet();$('gKey').value=g.key||'';$('gdCid').value=g.gdCid||'';$('gdKey').value=g.gdKey||'';$('cKey').value=g.ckey||'';$('cModel').value=g.cmodel||'claude-sonnet-5-5';provUi(g.provider||'gemini');$('cMsg').textContent=g.ckey?'Claude 키가 저장되어 있어요.':'';fillModels(g.models,g.model||GDEF[0][0]);$('gMsg').textContent=g.key?'키가 저장되어 있어요.':'키를 넣으면 AI 기능이 켜져요.';$('aiDlg').showModal()}
+function openAiDlg(){const g=gGet();$('gKey').value=g.key||'';$('gdCid').value=g.gdCid||GD_CID_DEF;$('gdKey').value=g.gdKey||'';$('cKey').value=g.ckey||'';$('cModel').value=g.cmodel||'claude-sonnet-5-5';provUi(g.provider||'gemini');$('cMsg').textContent=g.ckey?'Claude 키가 저장되어 있어요.':'';fillModels(g.models,g.model||GDEF[0][0]);$('gMsg').textContent=g.key?'키가 저장되어 있어요.':'키를 넣으면 AI 기능이 켜져요.';$('aiDlg').showModal()}
 function aiState(){const g=gGet(),has=g.provider==='claude'?!!g.ckey:!!g.key;$('aiSet').textContent=has?'AI 설정':'AI 설정 (키 필요)';$('aiSet').classList.toggle('pri',!has);const sb=$('setBtn');if(sb){sb.querySelector('.dot').hidden=has;sb.title=has?'설정':'설정 · AI 키를 넣어 주세요'}}
 /* 설정 메뉴: AI 설정 · 목소리 */
 $('setBtn').onclick=e=>{e.stopPropagation();const m=$('setMenu'),o=m.hidden;m.hidden=!o;$('setBtn').setAttribute('aria-expanded',o)};
@@ -1526,7 +1528,8 @@ const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="$
 let gdTok=null,gdTokAt=0;
 async function driveToken(cid){if(gdTok&&Date.now()-gdTokAt<50*60e3)return gdTok;await loadJs('https://accounts.google.com/gsi/client');
   return new Promise((ok,no)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive.readonly',callback:r=>{if(r.error){no({message:'구글 로그인을 하지 못했어요 ('+r.error+')'});return}gdTok=r.access_token;gdTokAt=Date.now();ok(gdTok)},error_callback:e=>no({message:'구글 로그인 창이 닫혔어요'})});tc.requestAccessToken({prompt:gdTok?'':'consent'})})}
-async function driveOpen(slot='img'){const g=gGet(),cid=g.gdCid,key=g.gdKey||g.key;
+const GD_CID_DEF='603964053161-40bauc23v0dk5q8cbh0fvelrr82rvp05.apps.googleusercontent.com';
+async function driveOpen(slot='img'){const g=gGet(),cid=g.gdCid||GD_CID_DEF,key=g.gdKey||g.key;
   if(!cid){openAiDlg();setTimeout(()=>{const e=$('gdCid');e&&e.scrollIntoView({block:'center'});e&&e.focus()},100);toast('먼저 AI 설정에 구글 드라이브 클라이언트 ID를 넣어 주세요');return}
   if(!key){openAiDlg();toast('API 키가 필요해요');return}
   try{const tok=await driveToken(cid);await loadJs('https://apis.google.com/js/api.js');await new Promise(ok=>gapi.load('picker',ok));
@@ -3221,6 +3224,10 @@ function toast(msg,act,fn){
 /* ---------- AI 설정 창 ---------- */
 $('aiSet').onclick=openAiDlg;
 $('gClose').onclick=()=>$('aiDlg').close();
+$('gExport').onclick=async()=>{const g=gGet(),o={k:g.key||'',m:g.model||'',ck:g.ckey||'',cm:g.cmodel||'',p:g.provider||'',gc:g.gdCid||'',gk:g.gdKey||''};
+  const code='VS1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));try{await navigator.clipboard.writeText(code);toast('설정 코드를 복사했어요. 다른 브라우저의 AI 설정에서 「설정 코드 붙여넣기」를 누르세요')}catch{prompt('아래 코드를 복사하세요',code)}};
+$('gImport').onclick=async()=>{let code='';try{code=await navigator.clipboard.readText()}catch{}if(!/^VS1\./.test(code||''))code=prompt('복사한 설정 코드를 붙여넣으세요')||'';code=code.trim();if(!code)return;
+  try{if(!/^VS1\./.test(code))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(code.slice(4))))),g=gGet();if(o.k)g.key=o.k;if(o.m)g.model=o.m;if(o.ck)g.ckey=o.ck;if(o.cm)g.cmodel=o.cm;if(o.p)g.provider=o.p;if(o.gc)g.gdCid=o.gc;if(o.gk)g.gdKey=o.gk;gSet(g);aiState();openAiDlg();toast('설정을 가져왔어요')}catch{toast('설정 코드가 맞지 않아요')}};
 $('gSave').onclick=()=>{const g=gGet();g.key=$('gKey').value.trim();g.gdCid=$('gdCid').value.trim();g.gdKey=$('gdKey').value.trim();g.model=$('gModel').value;g.ckey=$('cKey').value.trim();g.cmodel=$('cModel').value;g.provider=document.querySelector('[data-prov][aria-pressed=true]')?.dataset.prov||'gemini';gSet(g);aiState();$('aiDlg').close();const ok=g.provider==='claude'?g.ckey:g.key;if(ok)$('aiProg').textContent='';toast(ok?`AI 설정을 저장했어요 · 대본은 ${g.provider==='claude'?'Claude':'제미나이'}로 써요`:'고른 AI의 키가 비어 있어요')};
 document.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>provUi(b.dataset.prov));
 $('cTest').onclick=async()=>{const key=$('cKey').value.trim();if(!key){$('cMsg').textContent='키를 먼저 넣어 주세요.';return}$('cMsg').textContent='확인 중…';
