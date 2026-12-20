@@ -526,7 +526,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 <div id="stageBox" class="stagecol">
   <div class="stagewrap" id="sw"><div class="stage" id="stage"></div><div class="ytov" id="ytov" hidden aria-hidden="true"></div></div>
   <div class="ctrl">
-    <button class="btn sm" id="playBtn" aria-label="재생">▶ 재생</button><button class="btn sm" id="playUpTo" hidden>▶ 1~1 이어 보기</button><label class="playcont" id="playContL"><input type="checkbox" id="playCont"> 뒤 장면과 이어서 보기</label>
+    <button class="btn sm" id="playBtn" aria-label="재생">▶ 재생</button><button class="btn sm pri" id="playUpTo" hidden>▶ 1~1 이어 보기</button>
     <input type="range" id="scrub" min="0" max="5" step="0.01" value="0" aria-label="장면 안 위치">
     <span class="time" id="tm">0.0 / 0.0초</span>
     <button class="btn sm ghost" id="subBtn" aria-pressed="true">자막 켬</button>
@@ -1695,9 +1695,7 @@ function frame(ts){
 /* 장면 스타일: 1번부터 지금 장면까지 이어 보기 */
 function upToLbl(){const b=$('playUpTo');if(!b)return;b.hidden=step!==2||sel<1;b.textContent=playTo!=null&&playing?'■ 멈추기':`▶ 1~${sel+1} 이어 보기`}
 $('playUpTo').onclick=()=>{if(playTo!=null&&playing){playing=false;playAll=false;playTo=null;upToLbl();return}const to=sel;playTo=to;playAll=true;selectScene(0);t=0;playing=true;mountMain();renderNarr();upToLbl()};
-try{$('playCont').checked=localStorage.getItem('vs.playCont')==='1'}catch{}
-$('playCont').addEventListener('change',e=>{try{localStorage.setItem('vs.playCont',e.target.checked?'1':'0')}catch{}});
-$('playBtn').onclick=()=>{playTo=null;if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4||(step===2&&$('playCont').checked)}drawMain()};
+$('playBtn').onclick=()=>{playTo=null;if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4}drawMain()};
 $('scrub').addEventListener('input',e=>{t=+e.target.value;playing=false;drawMain()});
 $('subBtn').onclick=e=>{showSub=!showSub;e.currentTarget.setAttribute('aria-pressed',showSub);e.currentTarget.textContent=showSub?'자막 켬':'자막 끔';drawMain()};
 $('fsBtn').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():sw.requestFullscreen())?.catch?.(()=>toast('이 화면에서는 전체화면을 쓸 수 없어요'))}catch{toast('이 화면에서는 전체화면을 쓸 수 없어요')}};
