@@ -1156,6 +1156,36 @@ ${fix&&prev?`\n[지금 코드]\n${prev}\n\n[고칠 점] ${fix}\n지금 코드를
     changed(true);thLabel();t=0;playing=true;toast(fix?'고쳐서 다시 만들었어요':'카탈로그 스타일로 만들었어요. 마음에 안 들면 「이렇게 고쳐 줘」에 적어 주세요');
   });
 }
+/* ---------- 사진 → 짧은 영상 (Gemini Omni, Interactions API) ---------- */
+const I2V_MODEL='gemini-omni-1.2-flash',I2V_RATE=.07,KRW_RATE=1450;
+const won=usd=>`약 $${usd.toFixed(2)} (${Math.round(usd*KRW_RATE/10)*10}원)`;
+function i2vFind(o,dp=0){if(!o||typeof o!=='object'||dp>8)return null;if(o.type==='video'&&(o.data||o.uri))return o;if(Array.isArray(o)){for(const x of o){const r=i2vFind(x,dp+1);if(r)return r}return null}for(const k in o){const r=i2vFind(o[k],dp+1);if(r)return r}return null}
+function i2vErr(st,m){return st===400&&/API key/i.test(m)?'제미나이 키가 맞지 않아요. AI 설정을 확인해 주세요.':st===403||/billing|paid|free tier|FREE/i.test(m)?'영상 만들기는 결제가 켜진 제미나이 키에서만 돼요. AI Studio에서 결제를 연결해 주세요.':st===404||/not found|not supported/i.test(m)?'이 영상 모델을 쓸 수 없어요. 키의 프로젝트에서 Gemini Omni를 쓸 수 있는지 확인해 주세요.':st===429?'요청이 너무 많아요. 잠시 뒤 다시 눌러 주세요.':'영상을 만들지 못했어요'+(m?': '+String(m).slice(0,120):'')}
+async function i2vImg(s){const u=imgSrc(s);let m=u.match(/^data:(image\/[\w+.-]+);base64,(.*)$/);if(m)return {mime:m[1],data:m[2]};
+  const b=await (await fetch(u)).blob();const d=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});m=String(d).match(/^data:(image\/[\w+.-]+);base64,(.*)$/);if(!m)throw {message:'사진을 읽지 못했어요'};return {mime:m[1],data:m[2]}}
+async function i2vMake(btn){
+  const s=cur(),g=gGet();if(!imgSrc(s)){toast('먼저 사진을 넣어 주세요');return}if(!g.key){openAiDlg();toast('영상은 제미나이 키로 만들어요. AI 설정에 넣어 주세요');return}
+  const tx=($('i2vTx').value||'').trim(),sec=+$('i2vSec').value||4;s.i2v=tx;s.i2vSec=sec;
+  if(!confirm(`이 사진으로 ${sec}초 영상을 만들까요?\n${I2V_MODEL} · 720p · ${won(I2V_RATE*sec)}\n보통 1~3분 걸려요.`))return;
+  const lbl=btn.innerHTML;btn.disabled=true;const t0=Date.now(),tk=setInterval(()=>{if(btn.isConnected)btn.textContent=`만드는 중… ${Math.round((Date.now()-t0)/1000)}초`},1000);
+  try{const im=await i2vImg(s);
+    const prompt=`Animate this exact image into a ${sec}-second 16:9 video. Keep the composition, colors and style of the image. ${tx?'Motion: '+tx:'Subtle natural motion only, gentle slow camera push-in.'} No text, no captions, no subtitles, no logos.`;
+    const body={model:I2V_MODEL,input:[{type:'image',data:im.data,mime_type:im.mime},{type:'text',text:prompt}],response_format:{type:'video',aspect_ratio:'16:9',resolution:'720p'}};
+    let r=await fetch(GAPI+'interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':g.key},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+    if(!r.ok)throw {message:i2vErr(r.status,j.error?.message||'')};
+    for(let k=0;j&&j.id&&!i2vFind(j)&&/progress|pending|running|queued/i.test(j.status||'')&&k<120;k++){await sleep(5000);const q=await fetch(GAPI+'interactions/'+encodeURIComponent(j.id),{headers:{'x-goog-api-key':g.key}});j=await q.json().catch(()=>({}));if(!q.ok)throw {message:i2vErr(q.status,j.error?.message||'')}}
+    if(/fail|error|cancel/i.test(j.status||''))throw {message:i2vErr(0,j.error?.message||j.status)};
+    const v=i2vFind(j);let blob=null;
+    if(v&&v.data){const bin=atob(v.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:v.mime_type||'video/mp4'})}
+    else if(v&&v.uri){const m=String(v.uri).match(/files\/[^/?:]+/);const q=await fetch(m?`${GAPI}${m[0]}:download?alt=media`:v.uri,{headers:{'x-goog-api-key':g.key}}).catch(()=>null);if(q&&q.ok)blob=await q.blob()}
+    if(!blob)throw {message:'영상이 오지 않았어요. 움직임 설명을 조금 바꿔 다시 눌러 주세요.'};
+    const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
+    const th=/^data:image\/(jpeg|png|webp)/.test(imgSrc(s))?imgSrc(s):(m.thumb||'');
+    setMode(s,'video');s.cuts=s.cuts||[];s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:m.vd||sec,start:0,end:null,kb:'none',from:'ai',ext:'mp4',nodl:true,credit:'AI 영상 · '+I2V_MODEL+(tx?' · '+tx.slice(0,40):'')});s.footOnly=true;
+    cutSel=s.cuts.length-1;changed(true);thLabel();t=0;playing=true;toast('사진으로 영상을 만들었어요. 이 장면이 「영상」으로 바뀌었어요 (사진은 「사진」을 누르면 그대로 있어요)');
+  }catch(e){toast(e&&e.message||'영상을 만들지 못했어요')}
+  finally{clearInterval(tk);if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}}
+}
 function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
@@ -1168,7 +1198,11 @@ function renderInsp(){
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${s.imgFit!=='card'}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button></div>
-  <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}`:''}`}
+  <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}
+  <div class="catbox"><label class="f" style="margin-top:8px" for="i2vTx">AI로 사진을 살짝 움직이는 영상 만들기</label>
+  <p class="hint" style="margin:0 0 6px">사진 속 사람·물·구름·나뭇잎 같은 것이 실제로 움직이는 짧은 영상을 제미나이(Gemini Omni)로 만들어요. 결제가 켜진 제미나이 키가 필요해요. 만든 영상은 이 장면의 「영상」으로 들어가요.</p>
+  <textarea id="i2vTx" rows="2" placeholder="예: 그림 속 붓 터치가 살아 있는 듯 천천히 일렁이고, 카메라가 아주 천천히 다가가요">${esc(s.i2v||'')}</textarea>
+  <div class="row" style="margin-top:6px"><select id="i2vSec" style="width:auto">${[4,6,8].map(n=>`<option value="${n}"${(s.i2vSec||4)===n?' selected':''}>${n}초</option>`).join('')}</select><button class="btn sm pri grow" id="i2vGo">영상 만들기 · ${won(I2V_RATE*(s.i2vSec||4))}</button></div></div>`:''}`}
   <hr>
   ${s.footOnly&&(hasCuts(s)||modeOf(s)==='video')?'':T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}
   <label class="f" for="fld-nar">내레이션 · 자막</label><textarea id="fld-nar" rows="3">${esc(s.narration)}</textarea>
@@ -1224,6 +1258,7 @@ insp.addEventListener('input',e=>{
 insp.addEventListener('change',e=>{
   const s=cur(), el=e.target;
   if(el.id==='fld-img'){putImage(el.files[0]);el.value=''}
+  else if(el.id==='i2vSec'){s.i2vSec=+el.value;const b=$('i2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.i2vSec)}`;touch()}
   else if(el.id==='imgFrom'&&el.value!==''){const src=P.scenes[+el.value];if(src&&src.img){s.img=JSON.parse(JSON.stringify(src.img));if(s.imgFit==null&&src.imgFit)s.imgFit=src.imgFit;changed(true);thLabel();t=0;playing=true;toast(`${+el.value+1}번 장면 사진을 가져왔어요. 움직임은 이 장면에서 따로 정해요`)}}
   else if(el.id==='fld-font'){s.style.font=el.value;changed()}
   else if(el.id==='fld-mo'){s.style.motion=el.value;t=0;playing=true;mountMain();touch()}
@@ -1238,6 +1273,7 @@ insp.addEventListener('change',e=>{
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
   if(b.dataset.subbg||b.dataset.subfg){P.subSt={...subSt(),...(b.dataset.subbg?{bg:b.dataset.subbg}:{fg:b.dataset.subfg})};changed(true);renderThumbs();return}
+  if(b.id==='i2vGo'){i2vMake(b);return}
   if(b.id==='catGo'){catMake(b,'');return}
   if(b.id==='catRe'){const v=($('catFix')||{}).value||'';if(!v.trim()){toast('고칠 점을 적어 주세요');return}catMake(b,v.trim());return}
   if(b.id==='catUndo'){const c=s.cat;if(c&&c.prev){s.cat={...c,code:c.prev,prev:c.code};changed(true);t=0;playing=true;toast('이전 버전으로 바꿨어요')}return}
@@ -1415,6 +1451,8 @@ function footAnim(stageEl,s,t){
     if(yw){const c=plan[i].c;
       if(!yw._mk){yw._mk=1;ytApi().then(()=>{if(!yw.isConnected)return;yw._p=new YT.Player(yw.firstElementChild,{videoId:c.yt,playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,start:Math.floor(+c.start||0),...YT_NOCC},events:{onReady:e=>{try{e.target.mute()}catch{}ytNoCC(e.target);yw._ok=1},onStateChange:e=>{if(e.data===1)ytNoCC(e.target)},onApiChange:e=>ytNoCC(e.target)}})}).catch(()=>{})}
       const p=yw._p;if(!yw._ok||!p)return;
+      /* 축소해서 그리면 크롬이 가운데에 이음새 줄을 그려요 → 플레이어를 실제 표시 크기로 만들고 거꾸로 늘려요 */
+      const fr=yw.querySelector('iframe');if(fr){const S=+(stageEl.getBoundingClientRect().width/1920).toFixed(4);if(S>0&&fr._s!==S){fr._s=S;fr.style.width=(1920*S)+'px';fr.style.height=(1080*S)+'px';fr.style.transformOrigin='0 0';fr.style.transform=`scale(${1/S})`}}
       try{if(on){const lt=cutLocal({c,t0:plan[i].t0},t),cur0=p.getCurrentTime(),stt=p.getPlayerState();
         if(running){if(Math.abs(cur0-lt)>.7)p.seekTo(lt,true);if(stt!==1)p.playVideo()}
         else{if(stt===1)p.pauseVideo();if(Math.abs(cur0-lt)>.15)p.seekTo(lt,true)}}
