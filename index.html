@@ -890,7 +890,7 @@ const BG={
 };
 const ACS=[['#2563eb','파랑'],['#ef4444','빨강'],['#16a34a','초록'],['#f97316','주황'],['#7c3aed','보라'],['#111318','검정']];
 const FONTS=[['Pretendard','프리텐다드'],['Noto Sans KR','본고딕'],['Gothic A1','고딕 A1'],['Black Han Sans','검은고딕'],['Do Hyeon','도현'],['Jua','주아'],['Noto Serif KR','본명조 (명조)']];
-const MOTIONS=[['pop','톡 튀어나오기'],['up','아래에서 올라오기'],['mask','선 아래에서 솟아오르기'],['blur','흐림이 걷히며'],['zoom','크게 들어와 착지'],['flip','카드 뒤집기'],['left','옆에서 밀려오기'],['fade','서서히 나타나기'],['cut','바로 나타나기']];
+const MOTIONS=[['cut','없음 (바로 나타나기)'],['pop','톡 튀어나오기'],['up','아래에서 올라오기'],['mask','선 아래에서 솟아오르기'],['blur','흐림이 걷히며'],['zoom','크게 들어와 착지'],['flip','카드 뒤집기'],['left','옆에서 밀려오기'],['fade','서서히 나타나기']];
 const ENERGY=[['high','강하게 · 계속 움직임'],['mid','보통'],['low','차분하게']];
 const BGFX=[['shapes','날아다니는 도형'],['orbs','떠다니는 빛 방울'],['grid','흐르는 격자'],['rays','도는 빛줄기'],['dots','반짝이는 점'],['none','없음']];
 const TRANS=[['wipe','색 막이 쓸고 지나가기'],['slide','옆으로 밀어내기'],['zoom','확대하며 넘어가기'],['fade','어둡게 넘어가기'],['cut','바로 넘어가기']];
@@ -1535,6 +1535,7 @@ function renderInsp(){
   <label class="f">배경</label><div class="chips">${Object.entries(BG).map(([k,v])=>`<button class="chip" data-bg="${k}" aria-pressed="${st.bg===k}">${v.n}</button>`).join('')}</div>
   <label class="f">포인트 색</label><div class="chips">${ACS.map(([c,n])=>`<button class="sw" data-ac="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${st.ac===c}"></button>`).join('')}<input type="color" id="fld-ac" value="${esc(st.ac)}" aria-label="색 직접 고르기"></div>
   <label class="f" for="fld-font">글꼴</label><select id="fld-font">${FONTS.map(([f,n])=>`<option value="${f}"${st.font===f?' selected':''} style="font-family:'${f}'">${n}</option>`).join('')}</select>
+  <div class="row" style="margin-top:4px"><button class="btn sm grow" id="fxOffAll">모든 장면 효과 없애기</button></div>
   <label class="f" for="fld-mo">등장 효과</label><select id="fld-mo">${MOTIONS.map(([m,n])=>`<option value="${m}"${st.motion===m?' selected':''}>${n}</option>`).join('')}</select>
   <label class="f" for="fld-energy">움직임 세기</label><select id="fld-energy">${ENERGY.map(([m,n])=>`<option value="${m}"${st.energy===m?' selected':''}>${n}</option>`).join('')}</select>
   <label class="f" for="fld-bgfx">배경 움직임</label><select id="fld-bgfx">${BGFX.map(([m,n])=>`<option value="${m}"${st.bgfx===m?' selected':''}>${n}</option>`).join('')}</select>
@@ -1644,6 +1645,9 @@ insp.addEventListener('click',e=>{
   else if(b.dataset.tpl){if(b.dataset.tpl===s.tpl)return;s.tpl=b.dataset.tpl;s.f={...TPL[s.tpl].d,...(s.f._keep||{})};changed(true);thLabel();t=0;playing=true}
   else if(b.dataset.bg){s.style.bg=b.dataset.bg;insp.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.dataset.ac){s.style.ac=b.dataset.ac;$('fld-ac').value=b.dataset.ac;insp.querySelectorAll('[data-ac]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
+  else if(b.id==='fxOffAll'){const old=JSON.parse(JSON.stringify(P.scenes.map(x=>({style:x.style,imgMv:x.imgMv,sfx:x.sfx,cuts:(x.cuts||[]).map(c=>c.kb)}))));
+    P.scenes.forEach(x=>{x.style={...x.style,motion:'cut',energy:'low',bgfx:'none',trans:'cut',kin:false,float:false,zoom:false};if(x.imgMv)x.imgMv={z:0,x:0,y:0};(x.cuts||[]).forEach(c=>{c.kb='none'})});
+    changed(true);renderThumbs();toast('모든 장면의 등장·움직임·배경 움직임·전환 효과를 없앴어요','되돌리기',()=>{P.scenes.forEach((x,i)=>{x.style=old[i].style;x.imgMv=old[i].imgMv;(x.cuts||[]).forEach((c,j)=>c.kb=old[i].cuts[j])});changed(true);renderThumbs()});return}
   else if(b.id==='transAll'||b.id==='transOff'){const v=b.id==='transOff'?'cut':(s.style.trans&&s.style.trans!=='cut'?s.style.trans:'slide'),old=P.scenes.map(x=>x.style.trans);P.scenes.forEach(x=>x.style={...x.style,trans:v});if(b.id==='transOff')renderInsp();touch();toast(b.id==='transOff'?'모든 장면 전환을 껐어요 (바로 넘어가기)':`모든 장면 전환을 「${TRANS.find(x=>x[0]===v)[1]}」로 맞췄어요`,'되돌리기',()=>{P.scenes.forEach((x,i)=>x.style={...x.style,trans:old[i]});renderInsp();touch()})}
   else if(b.id==='applyAll'){P.scenes.forEach(x=>x.style={...s.style});renderThumbs();touch();toast(`${P.scenes.length}개 장면에 같은 스타일을 적용했어요`)}
   else if(b.id==='prevS') selectScene(sel-1);
