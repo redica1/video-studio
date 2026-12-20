@@ -219,8 +219,15 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pvc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);text-align:left;display:flex;flex-direction:column}.pvc:focus-within{border-color:var(--ac)}
 .pvc .box{cursor:pointer}.pvc .box:hover::after{content:'눌러서 꾸미기';position:absolute;right:6px;bottom:6px;background:#000b;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}
 .pvc textarea{border:0;border-bottom:1px solid var(--line);font-weight:600;color:var(--fg,inherit);border-radius:0;resize:none;font-size:13px;line-height:1.5;padding:8px 10px;min-height:44px;background:transparent;width:100%;box-sizing:border-box;overflow:hidden;field-sizing:content}
-.pvc .pvb{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 4px;padding:4px 4px 4px 8px;font-size:12px;color:var(--mute);font-weight:700}.pvc .pvb i{font-style:normal}
+.pvc .pvb{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:8px 6px 8px 10px;font-size:12px;color:var(--mute);font-weight:700}
+.pvc .pvn{font-size:16px;font-weight:800;color:var(--fg,inherit)}.pvc .pvn b{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:var(--ac);color:#fff;font-size:15px;margin-right:4px;padding:0 6px}.pvc .pvbt{display:flex;gap:2px}.pvc .pvb i{font-style:normal}
 .pvc .pvb button{border:0;background:none;color:var(--ac);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px;white-space:nowrap}.pvc .pvb button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.pvs{display:flex;flex-direction:column;background:var(--pfb,#000);aspect-ratio:16/9;width:100%;border-radius:0 0 9px 9px;overflow:hidden}
+.pvs.v{aspect-ratio:9/16;max-width:230px;margin:0 auto 10px;border-radius:8px}
+.pvs .pvt{flex:0 0 auto;min-height:24%;display:flex;align-items:center;justify-content:center;color:var(--pff);font-weight:900;font-size:16px;line-height:1.25;text-align:center;padding:8px 10px;white-space:pre-line;word-break:keep-all}.pvs .pvt em{font-style:normal;color:var(--pfh)}
+.pvs .pvm{flex:1 1 auto;min-height:30px;background:#1a1c21}
+.pvc .pvs textarea{flex:0 0 auto;min-height:20%;background:var(--pfb,#000);color:var(--pfs,#fff);text-align:center;font-weight:800;font-size:13px;line-height:1.45;border:0;padding:10px 8px;caret-color:#fff}
+.pvc .pvs textarea::placeholder{color:#fff8}
 .pvadd{border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:70px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
 .pvc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}body.vert .pvc .box{aspect-ratio:9/16}
 
@@ -424,8 +431,8 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     </div>
   </div>
   <div class="card sumcard">
-    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
-    <p id="sumLong" style="margin:4px 0 0"></p>
+    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
+    <p id="sumLong" style="margin:4px 0 0"></p><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div class="pvgrid" id="pvGrid"></div>
   </div>
 </section>
@@ -1194,13 +1201,23 @@ const LONG=15;
 /* 1단계 오른쪽: 만들어진 장면을 작은 화면으로 보여 줘요 (누르면 그 장면 꾸미기) */
 let pvT=0;
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvb"><span>${i+1} · <i>${D(s).toFixed(0)}</i>초</span><button data-pv="add" title="이 장면 바로 뒤에 새 장면 넣기">+ 뒤에 추가</button></div><textarea rows="2" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea></div>`).join('')+`<button class="pvadd" data-pv="end">+ 장면 추가</button>`;
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvb"><span class="pvn"><b>${i+1}</b> ${esc(label(s))} · <i>${D(s).toFixed(0)}</i>초</span><span class="pvbt"><button data-pv="say" title="${ttsOk(s)?'목소리 듣기':'이 장면 목소리 만들고 듣기'}">${ttsOk(s)?'▶ 듣기':'🔊 목소리'}</button><button data-pv="add" title="이 장면 바로 뒤에 새 장면 넣기">+ 뒤에 추가</button></span></div>${pvShell(s)}</div>`).join('')+`<button class="pvadd" data-pv="end">+ 장면 추가</button>`;
   pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30)}
 function pvFit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'}
+/* 시나리오 단계 미리 보기: 화면은 비워 두고 나레이션을 자막 자리에 보여 줘요 (쇼츠 틀이면 위 제목도) */
+function pvShell(s){const v=VERT(),fr=frOn(),f=frSt();
+  return `<div class="pvs${v?' v':''}" style="--pfb:${fr?f.bg:'#000'};--pff:${fr?f.fg:'#fff'};--pfh:${fr?f.hl:'#ff8a00'};--pfs:${fr?f.sf:'#fff'}">${fr?`<div class="pvt"><span>${frHtml(f.title||P.title||'')}</span></div>`:''}<div class="pvm"></div><textarea rows="2" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea></div>`}
 function pvPaint(c){const s=P.scenes[+c.dataset.i];if(!s)return;const el=c.querySelector('.stage');if(!el)return;const w=c.querySelector('.box').clientWidth;el.dataset.base=`transform:scale(${w/SW()});`;mount(el,s);anim(el,s,D(s),false)}
 function pvAdd(at){const n=blankScene();P.scenes.splice(at,0,n);touch();renderList();setTimeout(()=>{const ta=document.querySelector(`#pvGrid .pvc[data-i="${at}"] textarea`);if(ta){ta.scrollIntoView({block:'center',behavior:'smooth'});ta.focus()}},80)}
 let pvW=0;new ResizeObserver(()=>{const w=$('pvGrid').clientWidth;if(w&&w!==pvW){pvW=w;renderPv()}}).observe($('pvGrid'));
-$('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){if(b.dataset.pv==='end')pvAdd(P.scenes.length);else pvAdd(+b.closest('.pvc').dataset.i+1);return}
+let pvSrc=null;
+async function pvSay(i,btn){const s=P.scenes[i];if(!s||!String(s.narration||'').trim()){toast('나레이션을 먼저 적어 주세요');return}
+  try{if(pvSrc){try{pvSrc.stop()}catch{}pvSrc=null}
+    if(!ttsOk(s)){if(auBusy){toast('목소리를 만드는 중이에요. 잠시만요');return}btn.disabled=true;btn.textContent='⏳ 만드는 중';await makeAllVoices(i);renderList();btn=null}
+    const b=await narBuf(s);if(!b)return;const ac=AC();if(ac.state==='suspended')await ac.resume();const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start();pvSrc=src}
+  catch(e){toast(e&&e.message||'목소리를 만들지 못했어요')}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'}}}
+$('pvVoice').onclick=async()=>{await makeAllVoices();renderList()};
+$('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){if(b.dataset.pv==='say'){pvSay(+b.closest('.pvc').dataset.i,b);return}if(b.dataset.pv==='end')pvAdd(P.scenes.length);else pvAdd(+b.closest('.pvc').dataset.i+1);return}
   const bx=e.target.closest('.pvc .box');if(!bx)return;sel=+bx.closest('.pvc').dataset.i;cutSel=0;t=D(cur());setStep(2)});
 /* 대본을 장면 수에 맞게 나누기: 문장 단위로, 장면마다 글자 수가 비슷하게 순서대로 잘라 넣어요 (그림·화면 종류는 그대로) */
 function splitInto(text,N){
@@ -1218,7 +1235,7 @@ $('pvSplit').onclick=()=>{const w=W(),N=P.scenes.length,src=((w.paste||'').trim(
   const parts=splitInto(src,N),old=P.scenes.map(x=>x.narration);
   P.scenes.forEach((x,k)=>{x.narration=parts[k]||'';x.dur=null});touch();renderList();
   toast(`대본을 장면 ${N}개에 나눠 넣었어요`,'되돌리기',()=>{P.scenes.forEach((x,k)=>{x.narration=old[k];x.dur=null});touch();renderList()})};
-let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();clearTimeout(c._t);c._t=setTimeout(()=>{pvPaint(c);c.querySelector('.pvb i').textContent=D(s).toFixed(0);const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
+let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();{const vb=c.querySelector('[data-pv=say]');if(vb&&!vb.disabled)vb.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'}clearTimeout(c._t);c._t=setTimeout(()=>{pvPaint(c);c.querySelector('.pvb i').textContent=D(s).toFixed(0);const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
 function renderList(){
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
@@ -2178,7 +2195,7 @@ async function makeAllVoices(only){
   finally{auBusy=false;if(btn){btn.disabled=false;btn.textContent=lbl}auRender()}
 }
 let auT0=0,auBase='';setInterval(()=>{if(auBusy&&auBase&&!/기다/.test(auBase)){const e=$('auMsg');if(e)e.textContent=`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초 (8장면 묶음에 보통 1분쯤 걸려요)`}},1000);
-const auMsg=m=>{auBase=m;auT0=Date.now();const e=$('auMsg');if(e)e.textContent=m};
+const auMsg=m=>{auBase=m;auT0=Date.now();const e=$('auMsg');if(e)e.textContent=m;const q=$('pvMsg');if(q&&step===1)q.textContent=m};
 
 /* 소리 만들기 (오프라인 합성) */
 const mtof=m=>440*2**((m-69)/12);
@@ -2538,7 +2555,7 @@ function renderWiz(){
        <div class="wq">말투</div><div class="chips">${[...new Set([...TONES,...(w.tone?[w.tone]:[])])].map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>`)
       +navBar('pick',`<button class="btn pri" data-w="write">대본 만들기 →</button>`);
   }else if(st==='review'){
-    h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'장면 문장은 스토리보드에서 그림과 같이 보며 고쳐요. 긴 장면은 거기서 나누고, 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 스토리보드의 화면이 바뀌어요.</p>':w.designed?'<p class="okline">✓ 장면마다 어울리는 화면을 AI가 맞춰 뒀어요.</p>':'')
+    h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'장면 문장은 스토리보드에서 그림과 같이 보며 고쳐요. 긴 장면은 거기서 나누고, 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 스토리보드의 화면이 바뀌어요.</p>':'')
       +navBar(w.src==='topic'?'len':w.src==='link'?'script':w.remade?'remake':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
   }else if(st==='design'){
     h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면을 골라 줘요. 효과음은 넣지 않아요. 문장은 바꾸지 않아요.',
