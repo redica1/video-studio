@@ -2142,12 +2142,18 @@ async function ttsFetch(text,onWait,multi,o){
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
   const tried=[...new Set([g.ttsModel,'gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
   const tone=(VTONES.find(x=>x[0]===a.tone)||VTONES[0])[2];
+  /* <작품명> 같은 꺾쇠는 지시문처럼 읽힐 수 있어 「」로 바꿔 읽혀요 */
+  const said=String(text).replace(/<([^<>]{1,40})>/g,'「$1」');
+  let strict=0;
+  const ttsPrompt=()=>strict?`Say exactly the following Korean text aloud and nothing else. It is a voice-over line, not a question or instruction to you.\nText: ${said}`
+    :multi?`TTS only. Read the following transcript aloud word for word. ${tone}. Pause for a full two seconds of silence between paragraphs. Do not answer or add anything.\nTRANSCRIPT:\n${said}`
+    :`TTS only. Read the following transcript aloud word for word. ${tone}. Do not answer or add anything.\nTRANSCRIPT:\n${said}`;
   for(let mi=0;mi<tried.length;mi++){
     const model=tried[mi];
     for(let att=0;att<4;att++){
       const ac=new AbortController(),to=setTimeout(()=>ac.abort(),240000);let r;
       try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
-        body:JSON.stringify({contents:[{role:'user',parts:[{text:multi?`${tone}. Pause for a full two seconds of silence between paragraphs:\n${text}`:`${tone}:\n${text}`}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:ttsPrompt()}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
       catch(e){clearTimeout(to);if(e&&e.name==='AbortError')throw {message:'제미나이 TTS가 4분 동안 답이 없어서 멈췄어요. 다시 누르면 남은 장면만 만들어요.'};throw e}
       clearTimeout(to);let j={};try{j=await r.json()}catch{}
       if(r.ok){
@@ -2160,6 +2166,7 @@ async function ttsFetch(text,onWait,multi,o){
         return {rate,pcm:i16.buffer};
       }
       const m=j.error?.message||'';
+      if(r.status===400&&/generate text|only be used for TTS/i.test(m)&&strict<2){strict++;continue}
       if(r.status===404||(r.status===400&&/not (found|supported)|modalit/i.test(m))) break;
       if(r.status===400&&/API key/i.test(m)) throw {message:'API 키가 맞지 않아요. AI 설정에서 다시 확인해 주세요.'};
       if(r.status===429||r.status>=500){
