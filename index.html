@@ -1177,7 +1177,8 @@ function renderInsp(){
   <label class="f" for="fld-mo">등장 효과</label><select id="fld-mo">${MOTIONS.map(([m,n])=>`<option value="${m}"${st.motion===m?' selected':''}>${n}</option>`).join('')}</select>
   <label class="f" for="fld-energy">움직임 세기</label><select id="fld-energy">${ENERGY.map(([m,n])=>`<option value="${m}"${st.energy===m?' selected':''}>${n}</option>`).join('')}</select>
   <label class="f" for="fld-bgfx">배경 움직임</label><select id="fld-bgfx">${BGFX.map(([m,n])=>`<option value="${m}"${st.bgfx===m?' selected':''}>${n}</option>`).join('')}</select>
-  <label class="f" for="fld-trans">다음 장면으로 넘어갈 때</label><select id="fld-trans">${TRANS.map(([m,n])=>`<option value="${m}"${st.trans===m?' selected':''}>${n}</option>`).join('')}</select>
+  <label class="f" for="fld-trans">다음 장면으로 넘어갈 때</label><div class="row"><select id="fld-trans" class="grow">${TRANS.map(([m,n])=>`<option value="${m}"${st.trans===m?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="transAll">모든 장면에</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn sm ghost grow" id="transOff">모든 장면 전환 끄기</button></div>
   <label class="chk"><input type="checkbox" id="fld-kin"${st.kin?' checked':''}> 제목 글자를 단어마다 차례로 등장</label>
   <label class="chk"><input type="checkbox" id="fld-float"${st.float?' checked':''}> 멈춰 있을 때도 살짝 움직이기</label>
   <label class="chk"><input type="checkbox" id="fld-zoom"${st.zoom?' checked':''}> 장면 내내 천천히 확대 (이미지 장면에 어울려요)</label>
@@ -1239,6 +1240,7 @@ insp.addEventListener('click',e=>{
   else if(b.dataset.tpl){if(b.dataset.tpl===s.tpl)return;s.tpl=b.dataset.tpl;s.f={...TPL[s.tpl].d,...(s.f._keep||{})};changed(true);thLabel();t=0;playing=true}
   else if(b.dataset.bg){s.style.bg=b.dataset.bg;insp.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.dataset.ac){s.style.ac=b.dataset.ac;$('fld-ac').value=b.dataset.ac;insp.querySelectorAll('[data-ac]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
+  else if(b.id==='transAll'||b.id==='transOff'){const v=b.id==='transOff'?'cut':(s.style.trans||'slide'),old=P.scenes.map(x=>x.style.trans);P.scenes.forEach(x=>x.style={...x.style,trans:v});if(b.id==='transOff')renderInsp();touch();toast(b.id==='transOff'?'모든 장면 전환을 껐어요 (바로 넘어가기)':`모든 장면 전환을 「${TRANS.find(x=>x[0]===v)[1]}」로 맞췄어요`,'되돌리기',()=>{P.scenes.forEach((x,i)=>x.style={...x.style,trans:old[i]});renderInsp();touch()})}
   else if(b.id==='applyAll'){P.scenes.forEach(x=>x.style={...s.style});renderThumbs();touch();toast(`${P.scenes.length}개 장면에 같은 스타일을 적용했어요`)}
   else if(b.id==='prevS') selectScene(sel-1);
   else if(b.id==='nextS') selectScene(sel+1);
