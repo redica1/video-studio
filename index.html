@@ -893,7 +893,7 @@ const MOTIONS=[['pop','톡 튀어나오기'],['up','아래에서 올라오기'],
 const ENERGY=[['high','강하게 · 계속 움직임'],['mid','보통'],['low','차분하게']];
 const BGFX=[['shapes','날아다니는 도형'],['orbs','떠다니는 빛 방울'],['grid','흐르는 격자'],['rays','도는 빛줄기'],['dots','반짝이는 점'],['none','없음']];
 const TRANS=[['wipe','색 막이 쓸고 지나가기'],['slide','옆으로 밀어내기'],['zoom','확대하며 넘어가기'],['fade','어둡게 넘어가기'],['cut','바로 넘어가기']];
-const DSTYLE={bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false,kin:true,bgfx:'none',trans:'cut',float:true,energy:'mid'};
+const DSTYLE={bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false,kin:false,bgfx:'none',trans:'cut',float:false,energy:'mid'};
 
 /* ---------- 자막 ---------- */
 /* 자막 나누기: Enter(줄바꿈)를 넣은 곳은 꼭 거기서 끊고, 나머지는 한 줄 최대 글자 수 안에서 쉼표·띄어쓰기 자리로 끊어요 */
@@ -1290,7 +1290,7 @@ const wonS=usd=>{const w=usd*KRW_RATE;return w<1?`${w.toFixed(1)}원`:`${Math.ro
 function pvHistUI(){const row=$('pvHistRow'),sel=$('pvHist');if(!row)return;const h=(P.voiceHist||[]).slice().reverse();row.hidden=!h.length;if(!h.length||document.activeElement===sel)return;
   const f=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
   sel.innerHTML=h.map((e,i)=>`<option value="${esc(e.id)}"${e.id===P.voiceCur?' selected':''}>${h.length-i}판 · ${f(e.at)} · ${esc(vLabel(e.voice))} · ${esc(toneName(e.tone))} · ${esc(e.mode)} ${Object.keys(e.map).length}개${e.id===P.voiceCur?' (지금)':''}</option>`).join('')}
-function pvCost(){pvHistUI();const el=$('pvCost');if(!el)return;const list=P.scenes.filter(s=>String(s.narration||'').trim()),made=list.filter(ttsOk),all=list.reduce((a,s)=>a+ttsUsd(s),0),done=made.reduce((a,s)=>a+ttsUsd(s),0);
+function pvCost(){pvHistUI();{const a=AUD(),ae=document.activeElement;[['pvBgm',a.bgm],['pvVSel',a.voice],['pvTone',a.tone]].forEach(([id,v])=>{const e=$(id);if(e&&e!==ae&&e.options.length&&e.value!==v)e.value=v});const r=$('pvRate');if(r&&r!==ae&&+r.value!==a.rate){r.value=a.rate;$('pvRateV').textContent=a.rate.toFixed(2)+'배'}}const el=$('pvCost');if(!el)return;const list=P.scenes.filter(s=>String(s.narration||'').trim()),made=list.filter(ttsOk),all=list.reduce((a,s)=>a+ttsUsd(s),0),done=made.reduce((a,s)=>a+ttsUsd(s),0);
   el.innerHTML=`<span>목소리 비용</span><b>전체 약 ${wonS(all)}</b><span class="hint" style="margin:0">($${all.toFixed(3)}) · 만든 ${made.length}/${list.length}개 약 ${wonS(done)} · 남은 것 약 ${wonS(all-done)} · ${esc(String(gGet().ttsModel||'gemini-3.8-flash-tts'))} 기준, 무료 한도 안이면 0원</span>`}
 function pvTimes(){let a=0;document.querySelectorAll('#pvGrid .pvc').forEach(c=>{const s=P.scenes[+c.dataset.i];if(!s)return;const d=D(s),u=c.querySelector('.pvc0'),it=c.querySelector('.pvsec i');if(it)it.textContent=d.toFixed(0);if(u)u.textContent=`${mmss(a)} ~ ${mmss(a+d)}`;const wn=c.querySelector('.pvwon');if(wn)wn.textContent=String(s.narration||'').trim()?`약 ${wonS(ttsUsd(s))}`:'';a+=d});pvCost()}
 function pvFit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'}
@@ -1795,7 +1795,7 @@ const cutAt=(plan,t)=>plan.find(r=>t<r.t1)||plan[plan.length-1];
 /* 영상 컷에서 지금 보여줄 원본 위치 (시작~끝 사이를 반복) */
 function cutLocal(r,t){const c=r.c,a=Math.max(0,+c.start||0),b=+c.end>a?+c.end:(+c.vd>a?+c.vd:0),x=Math.max(0,t-r.t0);return b>a?a+(x%(b-a)):a+x}
 /* 직접 조절 움직임 {z:-1(멀어지기)~1(다가가기), x:-1(왼쪽)~1(오른쪽), y:-1(위)~1(아래)} → 확대 S와 보는 위치 qx,qy(0~1) */
-const MV_DEF={z:.3,x:0,y:0};
+const MV_DEF={z:0,x:0,y:0}; /* 사진 움직임 기본: 그대로 (효과는 직접 고르기) */
 const imgMv=s=>s.imgMv||MV_DEF;
 function mvT(mv,p){
   const z=Math.max(-1,Math.min(1,+mv.z||0)),x=Math.max(-1,Math.min(1,+mv.x||0)),y=Math.max(-1,Math.min(1,+mv.y||0)),e=p*p*(3-2*p);
@@ -1875,7 +1875,7 @@ async function addFiles(files){
   const s=cur();let n=0;s.cuts=s.cuts||[];
   for(const f of files){
     try{
-      if(/^image\/(png|jpeg|webp|gif)$/.test(f.type)){toast(`사진을 넣는 중… ${f.name}`);const {blob,thumb}=await imgBlobs(f),k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);s.cuts.push({id:uid(),kind:'image',k,thumb,kb:'in',from:'file',credit:'내 파일 · '+f.name});n++}
+      if(/^image\/(png|jpeg|webp|gif)$/.test(f.type)){toast(`사진을 넣는 중… ${f.name}`);const {blob,thumb}=await imgBlobs(f),k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);s.cuts.push({id:uid(),kind:'image',k,thumb,kb:'none',from:'file',credit:'내 파일 · '+f.name});n++}
       else if(/^video\//.test(f.type)){if(f.size>800*1024*1024){toast(`${f.name}은 너무 커요 (800MB까지). 필요한 부분만 잘라서 올려 주세요`);continue}
         toast(`영상을 넣는 중… ${f.name}`);const k='c'+uid();await idbPut(k,{blob:f});MURL[k]=URL.createObjectURL(f);const m=await vidThumb(MURL[k])||{};
         s.cuts.push({id:uid(),kind:'video',k,thumb:m.thumb||'',vd:m.vd||0,start:0,end:null,kb:'none',from:'file',ext:(f.name.match(/\.(mp4|webm|mov|m4v|mkv)$/i)||[,'mp4'])[1].toLowerCase(),credit:'내 파일 · '+f.name});n++}
