@@ -251,7 +251,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pvc textarea:hover{border-color:#b9d0ff!important}.pvc textarea:focus{background:#fff!important;border-color:var(--ac)!important}.pvc textarea::placeholder{color:#93b4f5}
 .pvc{align-content:start!important;padding:10px!important;box-shadow:0 1px 3px rgba(15,23,42,.06)}
 @media(max-width:1100px){.pvgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:700px){.pvgrid{grid-template-columns:minmax(0,1fr)!important}}
-.pvrate{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;font-weight:700;flex-wrap:wrap}.pvrate input{width:200px}.pvrate b{min-width:52px;color:var(--ac)}
+.pvc .pvwon{font-style:normal;font-size:12px;color:#059669;font-weight:700}.pvcost b{color:#059669}
+.pvrate select{width:auto;max-width:230px;min-height:34px;padding:4px 8px}.pvrate{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;font-weight:700;flex-wrap:wrap}.pvrate input{width:200px}.pvrate b{min-width:52px;color:var(--ac)}
 .pvadd{width:100%;min-height:120px!important;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:48px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
 .pvc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}body.vert .pvc .box{aspect-ratio:9/16}
 
@@ -456,7 +457,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   </div>
   <div class="card sumcard">
     <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
-    <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b><span class="hint" style="margin:0">목소리를 다시 만들지 않고 바뀌어요</span></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
+    <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b><span class="hint" style="margin:0">목소리를 다시 만들지 않고 바뀌어요</span></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div class="pvgrid" id="pvGrid"></div>
   </div>
 </section>
@@ -1225,12 +1226,24 @@ const LONG=15;
 /* 1단계 오른쪽: 만들어진 장면을 작은 화면으로 보여 줘요 (누르면 그 장면 꾸미기) */
 let pvT=0;
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><textarea rows="1" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u></div><div class="pvbt"><button data-pv="say" title="${ttsOk(s)?'목소리 듣기':'이 장면 목소리 만들고 듣기'}">${ttsOk(s)?'▶ 듣기':'🔊 목소리'}</button><button data-pv="add" title="이 장면 바로 뒤에 새 문단 넣기">+ 추가</button><button data-pv="del" class="pvdel" title="이 문단 지우기">✕ 삭제</button></div></div>`).join('')+`<button class="pvadd" data-pv="end">+ 문단 추가</button>`;
-  pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30);pvTimes();const r=$('pvRate');if(r&&document.activeElement!==r){r.value=AUD().rate;$('pvRateV').textContent=AUD().rate.toFixed(2)+'배'}}
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><textarea rows="1" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt"><button data-pv="say" title="${ttsOk(s)?'목소리 듣기':'이 장면 목소리 만들고 듣기'}">${ttsOk(s)?'▶ 듣기':'🔊 목소리'}</button><button data-pv="add" title="이 장면 바로 뒤에 새 문단 넣기">+ 추가</button><button data-pv="del" class="pvdel" title="이 문단 지우기">✕ 삭제</button></div></div>`).join('')+`<button class="pvadd" data-pv="end">+ 문단 추가</button>`;
+  pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30);pvTimes();{const a=AUD(),pv=$('pvVSel'),pt=$('pvTone');if(pv&&document.activeElement!==pv)pv.innerHTML=vOpts(a.voice);if(pt&&document.activeElement!==pt)pt.innerHTML=VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')};const r=$('pvRate');if(r&&document.activeElement!==r){r.value=AUD().rate;$('pvRateV').textContent=AUD().rate.toFixed(2)+'배'}}
+['pvVSel','pvTone'].forEach(id=>$(id).addEventListener('change',e=>{const a=AUD();a[id==='pvVSel'?'voice':'tone']=e.target.value;syncCps(a);touch();renderList();const n=P.scenes.filter(s=>String(s.narration||'').trim()).length;toast(n?'목소리를 바꿨어요. 「목소리 모두 만들기」를 누르면 새 목소리로 다시 만들어요':'목소리를 바꿨어요')}));
+$('pvVPick').onclick=()=>openVDlg();
 $('pvRate').addEventListener('input',e=>{const a=AUD();a.rate=Math.round(+e.target.value*100)/100;$('pvRateV').textContent=a.rate.toFixed(2)+'배';pvTimes();const tot=P.scenes.reduce((x,s)=>x+D(s),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`;clearTimeout(window._pvRT);window._pvRT=setTimeout(touch,300)});
 const mmss=x=>{x=Math.round(x);return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`};
 /* 장면마다 누적 시간 (시작~끝) */
-function pvTimes(){let a=0;document.querySelectorAll('#pvGrid .pvc').forEach(c=>{const s=P.scenes[+c.dataset.i];if(!s)return;const d=D(s),u=c.querySelector('.pvc0'),it=c.querySelector('.pvsec i');if(it)it.textContent=d.toFixed(0);if(u)u.textContent=`${mmss(a)} ~ ${mmss(a+d)}`;a+=d})}
+/* 제미나이 TTS 값: 오디오 1초 = 토큰 25개 (구글 공개 가격, 1M 토큰당 달러) */
+function ttsPrice(){const m=String(gGet().ttsModel||'gemini-3.8-flash-tts');
+  if(/3\.8-flash-lite/.test(m))return Date.now()<Date.UTC(2027,0,1)?6:12;
+  if(/3\.8-flash/.test(m))return Date.now()<Date.UTC(2027,0,1)?9:18;
+  if(/pro/.test(m))return 20;if(/3\.1-flash/.test(m))return 20;if(/lite/.test(m))return 10;return 10}
+const ttsSec=s=>ttsOk(s)?s.tts.d:String(s.narration||'').replace(/\s/g,'').length/CPS();
+const ttsUsd=s=>String(s.narration||'').trim()?ttsSec(s)*25*ttsPrice()/1e6+String(s.narration).length*.5/1e6:0;
+const wonS=usd=>{const w=usd*KRW_RATE;return w<1?`${w.toFixed(1)}원`:`${Math.round(w)}원`};
+function pvCost(){const el=$('pvCost');if(!el)return;const list=P.scenes.filter(s=>String(s.narration||'').trim()),made=list.filter(ttsOk),all=list.reduce((a,s)=>a+ttsUsd(s),0),done=made.reduce((a,s)=>a+ttsUsd(s),0);
+  el.innerHTML=`<span>목소리 비용</span><b>전체 약 ${wonS(all)}</b><span class="hint" style="margin:0">($${all.toFixed(3)}) · 만든 ${made.length}/${list.length}개 약 ${wonS(done)} · 남은 것 약 ${wonS(all-done)} · ${esc(String(gGet().ttsModel||'gemini-3.8-flash-tts'))} 기준, 무료 한도 안이면 0원</span>`}
+function pvTimes(){let a=0;document.querySelectorAll('#pvGrid .pvc').forEach(c=>{const s=P.scenes[+c.dataset.i];if(!s)return;const d=D(s),u=c.querySelector('.pvc0'),it=c.querySelector('.pvsec i');if(it)it.textContent=d.toFixed(0);if(u)u.textContent=`${mmss(a)} ~ ${mmss(a+d)}`;const wn=c.querySelector('.pvwon');if(wn)wn.textContent=String(s.narration||'').trim()?`약 ${wonS(ttsUsd(s))}`:'';a+=d});pvCost()}
 function pvFit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'}
 /* 시나리오 단계 미리 보기: 화면은 비워 두고 나레이션을 자막 자리에 보여 줘요 (쇼츠 틀이면 위 제목도) */
 function pvShell(s){const v=VERT(),fr=frOn(),f=frSt();
@@ -2372,7 +2385,7 @@ async function auExport(kind,btn){
 }
 
 /* 4단계 소리 패널 */
-function auRender(){
+function auRender(){if(step===1&&$('pvGrid'))setTimeout(renderList,0);
   const a=AUD(),box=$('auBox');if(!box)return;
   const withNar=P.scenes.filter(s=>String(s.narration||'').trim()),done=withNar.filter(ttsOk).length,nsfx=P.scenes.filter(s=>s.sfx).length;
   box.innerHTML=`<h3 style="margin:0 0 4px">소리</h3>
