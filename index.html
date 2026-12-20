@@ -554,6 +554,16 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio 키 페이지</a>에 구글 계정으로 들어가요.</li>
     <li><b>API 키 만들기</b>를 누르고 나온 키를 복사해요.</li>
     <li>위 칸에 붙여넣고 <b>키 확인</b>을 눌러요.</li></ol></details>
+  <h3 style="margin:16px 0 0">구글 드라이브 · 사진 불러오기</h3>
+  <label class="f" for="gdCid">OAuth 클라이언트 ID</label>
+  <input type="text" id="gdCid" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+  <label class="f" for="gdKey">API 키 <span class="hint" style="margin:0">· 비우면 위 Gemini 키를 써요</span></label>
+  <input type="password" id="gdKey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+  <details><summary>처음 한 번 설정하는 법 (5분)</summary><ol>
+    <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud 콘솔</a>에서 프로젝트를 고르고 <b>Google Drive API</b>와 <b>Google Picker API</b>를 <b>사용</b>으로 켜요.</li>
+    <li><b>API 및 서비스 → OAuth 동의 화면</b>에서 앱을 만들고, <b>테스트 사용자</b>에 내 구글 계정을 넣어요.</li>
+    <li><b>사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID</b> → 웹 애플리케이션 → <b>승인된 자바스크립트 원본</b>에 <code>https://redica1.github.io</code>를 넣고 만들어요. 나온 클라이언트 ID를 위에 붙여넣어요.</li>
+    <li>API 키는 같은 프로젝트의 키를 쓰면 돼요. Gemini 키가 같은 프로젝트 것이면 비워 둬도 돼요.</li></ol></details>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn sm ghost" id="gClear">키 지우기</button><button class="btn sm" id="gClose">닫기</button><button class="btn sm pri" id="gSave">저장</button></div>
 </dialog>
 <dialog id="tplDlg" aria-labelledby="tplT">
@@ -686,7 +696,7 @@ async function gemini1(prompt,onLen,opt,model){
 }
 function fillModels(list,cur){const sel=$('gModel');const all=[...GDEF];for(const m of list||[])if(!all.some(x=>x[0]===m))all.push([m,m]);if(cur&&!all.some(x=>x[0]===cur))all.push([cur,cur]);sel.innerHTML=all.map(([v,n])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(n)}</option>`).join('')}
 function provUi(p){document.querySelectorAll('[data-prov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prov===p));$('cBox').style.opacity=p==='claude'?1:.5}
-function openAiDlg(){const g=gGet();$('gKey').value=g.key||'';$('cKey').value=g.ckey||'';$('cModel').value=g.cmodel||'claude-sonnet-5-5';provUi(g.provider||'gemini');$('cMsg').textContent=g.ckey?'Claude 키가 저장되어 있어요.':'';fillModels(g.models,g.model||GDEF[0][0]);$('gMsg').textContent=g.key?'키가 저장되어 있어요.':'키를 넣으면 AI 기능이 켜져요.';$('aiDlg').showModal()}
+function openAiDlg(){const g=gGet();$('gKey').value=g.key||'';$('gdCid').value=g.gdCid||'';$('gdKey').value=g.gdKey||'';$('cKey').value=g.ckey||'';$('cModel').value=g.cmodel||'claude-sonnet-5-5';provUi(g.provider||'gemini');$('cMsg').textContent=g.ckey?'Claude 키가 저장되어 있어요.':'';fillModels(g.models,g.model||GDEF[0][0]);$('gMsg').textContent=g.key?'키가 저장되어 있어요.':'키를 넣으면 AI 기능이 켜져요.';$('aiDlg').showModal()}
 function aiState(){const g=gGet(),has=g.provider==='claude'?!!g.ckey:!!g.key;$('aiSet').textContent=has?'AI 설정':'AI 설정 (키 필요)';$('aiSet').classList.toggle('pri',!has);const sb=$('setBtn');if(sb){sb.querySelector('.dot').hidden=has;sb.title=has?'설정':'설정 · AI 키를 넣어 주세요'}}
 /* 설정 메뉴: AI 설정 · 목소리 */
 $('setBtn').onclick=e=>{e.stopPropagation();const m=$('setMenu'),o=m.hidden;m.hidden=!o;$('setBtn').setAttribute('aria-expanded',o)};
@@ -1453,7 +1463,7 @@ function renderInsp(){
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}`:`
   <label class="f">사진 넣는 법</label><div class="chips"><button class="chip" data-media="real" aria-pressed="${media==='real'}">직접 올리기</button><button class="chip" data-media="ai" aria-pressed="${media==='ai'}">AI로 그리기</button></div>
-  <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
+  <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="imgDrive">드라이브에서 찾기</button>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${s.imgFit!=='card'}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button></div>
@@ -1505,6 +1515,21 @@ function renderInsp(){
   <p class="hint">배경·색·글꼴·효과만 복사해요. 화면 종류와 글자는 그대로예요.</p>`;
   ytEdInit();
 }
+/* 구글 드라이브에서 사진 찾기 (Google Picker, 검색 칸 있음) */
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)){ok();return}const e=document.createElement('script');e.src=src;e.async=true;e.onload=ok;e.onerror=()=>no({message:'구글 스크립트를 불러오지 못했어요'});document.head.appendChild(e)});
+let gdTok=null,gdTokAt=0;
+async function driveToken(cid){if(gdTok&&Date.now()-gdTokAt<50*60e3)return gdTok;await loadJs('https://accounts.google.com/gsi/client');
+  return new Promise((ok,no)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive.readonly',callback:r=>{if(r.error){no({message:'구글 로그인을 하지 못했어요 ('+r.error+')'});return}gdTok=r.access_token;gdTokAt=Date.now();ok(gdTok)},error_callback:e=>no({message:'구글 로그인 창이 닫혔어요'})});tc.requestAccessToken({prompt:gdTok?'':'consent'})})}
+async function driveOpen(){const g=gGet(),cid=g.gdCid,key=g.gdKey||g.key;
+  if(!cid){openAiDlg();setTimeout(()=>{const e=$('gdCid');e&&e.scrollIntoView({block:'center'});e&&e.focus()},100);toast('먼저 AI 설정에 구글 드라이브 클라이언트 ID를 넣어 주세요');return}
+  if(!key){openAiDlg();toast('API 키가 필요해요');return}
+  try{const tok=await driveToken(cid);await loadJs('https://apis.google.com/js/api.js');await new Promise(ok=>gapi.load('picker',ok));
+    const view=new google.picker.DocsView(google.picker.ViewId.DOCS_IMAGES).setIncludeFolders(true).setMode(google.picker.DocsViewMode.GRID);
+    const pk=new google.picker.PickerBuilder().addView(view).addView(new google.picker.DocsUploadView()).setOAuthToken(tok).setDeveloperKey(key).setLocale('ko').setTitle('드라이브에서 사진 찾기 · 위 칸에서 검색')
+      .setCallback(async d=>{if(d.action!==google.picker.Action.PICKED)return;const doc=d.docs&&d.docs[0];if(!doc)return;toast('드라이브에서 사진을 가져오는 중이에요…');
+        try{const r=await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(doc.id)}?alt=media`,{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw {message:`드라이브 사진을 받지 못했어요 (${r.status})`};
+          const bl=await r.blob();await putImage(new File([bl],doc.name||'drive.jpg',{type:bl.type||doc.mimeType||'image/jpeg'}))}catch(e){toast(e&&e.message||'드라이브 사진을 받지 못했어요')}}).build();
+    pk.setVisible(true)}catch(e){toast(e&&e.message||'드라이브를 열지 못했어요')}}
 async function putImage(file){
   const s=cur(); if(!file) return;
   if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){toast('PNG, JPG, WEBP, GIF 이미지만 올릴 수 있어요');return}
@@ -1554,6 +1579,7 @@ insp.addEventListener('change',e=>{
 let frT=0;
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
+  if(b.id==='imgDrive'){driveOpen();return}
   if(b.dataset.frt||b.dataset.frs||b.dataset.frc){const f=frSt();if(b.dataset.frt)f.tpos=b.dataset.frt;if(b.dataset.frs)f.spos=b.dataset.frs;if(b.dataset.frc)f.card=b.dataset.frc==='1';P.frame=f;changed(true);renderThumbs();return}
   if(b.dataset.fron){const f=frSt();f.on=b.dataset.fron==='1';if(f.on&&!f.title)f.title=P.title||'';P.frame=f;changed(true);renderThumbs();return}
   if(b.dataset.sublook||b.dataset.subpos){P.subSt={...subSt(),...(b.dataset.sublook?{look:b.dataset.sublook}:{pos:b.dataset.subpos})};changed(true);renderThumbs();return}
@@ -3185,7 +3211,7 @@ function toast(msg,act,fn){
 /* ---------- AI 설정 창 ---------- */
 $('aiSet').onclick=openAiDlg;
 $('gClose').onclick=()=>$('aiDlg').close();
-$('gSave').onclick=()=>{const g=gGet();g.key=$('gKey').value.trim();g.model=$('gModel').value;g.ckey=$('cKey').value.trim();g.cmodel=$('cModel').value;g.provider=document.querySelector('[data-prov][aria-pressed=true]')?.dataset.prov||'gemini';gSet(g);aiState();$('aiDlg').close();const ok=g.provider==='claude'?g.ckey:g.key;if(ok)$('aiProg').textContent='';toast(ok?`AI 설정을 저장했어요 · 대본은 ${g.provider==='claude'?'Claude':'제미나이'}로 써요`:'고른 AI의 키가 비어 있어요')};
+$('gSave').onclick=()=>{const g=gGet();g.key=$('gKey').value.trim();g.gdCid=$('gdCid').value.trim();g.gdKey=$('gdKey').value.trim();g.model=$('gModel').value;g.ckey=$('cKey').value.trim();g.cmodel=$('cModel').value;g.provider=document.querySelector('[data-prov][aria-pressed=true]')?.dataset.prov||'gemini';gSet(g);aiState();$('aiDlg').close();const ok=g.provider==='claude'?g.ckey:g.key;if(ok)$('aiProg').textContent='';toast(ok?`AI 설정을 저장했어요 · 대본은 ${g.provider==='claude'?'Claude':'제미나이'}로 써요`:'고른 AI의 키가 비어 있어요')};
 document.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>provUi(b.dataset.prov));
 $('cTest').onclick=async()=>{const key=$('cKey').value.trim();if(!key){$('cMsg').textContent='키를 먼저 넣어 주세요.';return}$('cMsg').textContent='확인 중…';
   try{const r=await fetch(CAPI,{method:'POST',headers:cHead(key),body:JSON.stringify({model:$('cModel').value,max_tokens:5,messages:[{role:'user',content:'안녕'}]})});const j=await r.json().catch(()=>({}));
