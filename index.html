@@ -410,7 +410,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 .stage .frtop .frt em,.stage .sub.fr em{font-style:normal;color:var(--frhl,#ff8a00)}
 .stage .frmid{position:absolute;left:var(--frml,0px);right:var(--frml,0px);top:var(--frmt,500px);height:var(--frmh,1040px);overflow:hidden;background:var(--sbg);border-radius:var(--frmr,0px);box-shadow:var(--frmsh,none)}
 .stage .frin{position:absolute;left:0;top:0;width:1080px;height:1920px}
-.stage .frin.crop{top:calc((var(--frmh,1040px) - 1920px)/2);left:calc(0px - var(--frml,0px))}
+.stage .frin.crop{top:calc((var(--frmh,1040px) - 1920px) * var(--fpy,.5));left:calc(0px - var(--frml,0px))}
 .stage .frin.fit{left:50%;transform-origin:50% 0;transform:translateX(-50%) scale(var(--frs,.54))}
 .stage.fr .frbot{position:absolute;left:0;right:0;bottom:0;height:var(--frb,380px);background:var(--frbg,#000)}
 .stage.fr .sub{transform:none;top:var(--frst,1540px);height:var(--frsh,380px);bottom:auto;left:0;right:0;padding:0 40px;display:flex;align-items:var(--frsa,center);justify-content:center;z-index:4;background:var(--frsbg,transparent)}
@@ -962,7 +962,7 @@ function build(s){
     return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
   case 'cat':return `<div class="catw" data-d="0" data-m="cut"></div>`;
   case 'image':{const real=s.media==='real';
-    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="fade"><div class="imc"><img src="${esc(imgSrc(s))}" alt=""></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
+    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="fade"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
     return `<div class="ph0" data-d="0"><b>${real?'실사·캡처':'AI 이미지'} 자리</b><p>${esc(real?'앱·사이트 화면 캡처나 사진을 올려 주세요':(s.imgPrompt||'이미지를 만들어 올려 주세요'))}</p></div>`}
   case 'iconrow':{const it=lines(f.items).slice(0,8).map(icItem),n=it.length,w=Math.min(200,Math.floor((1480-(n-1)*30)/Math.max(1,n))),gap=Math.min(.45,Math.max(.18,(dur*.45)/Math.max(1,n)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="irow" data-d="0.15" data-m="fade">${it.map((x,i)=>`<div class="tile" data-d="${(.35+i*gap).toFixed(2)}" data-m="pop" style="width:${w}px;font-size:${Math.min(38,Math.round(w/4.3))}px"><span data-d="${(.45+i*gap).toFixed(2)}" data-draw data-len=".7">${icSvg(x.ic)}</span><b>${esc(x.lb)}</b></div>`).join('')}</div>`}
@@ -1044,7 +1044,7 @@ function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s);stageEl.
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
   const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':build(s)}</div><div class="xov"></div>`;
   const fr=frOn();stageEl.classList.toggle('fr',fr);
-  stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}">${inner}</div></div><div class="frbot"></div><div class="sub fr"${frSt().spos==='none'?' hidden':''}><span></span></div>`
+  stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr"${frSt().spos==='none'?' hidden':''}><span></span></div>`
     :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
@@ -1473,6 +1473,8 @@ function renderInsp(){
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${s.imgFit!=='card'}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button></div>
+  ${s.imgFit!=='card'?`<label class="f" for="fld-py">사진 위치 · 위아래</label><div class="mvz"><span>↑ 위</span><input type="range" id="fld-py" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.y:50}"><span>아래 ↓</span></div>
+  <label class="f" for="fld-px">사진 위치 · 좌우</label><div class="mvz"><span>← 왼쪽</span><input type="range" id="fld-px" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.x:50}"><span>오른쪽 →</span></div>`:''}
   <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}
   <div class="catbox"><label class="f" style="margin-top:8px" for="i2vTx">AI로 사진을 살짝 움직이는 영상 만들기</label>
   <p class="hint" style="margin:0 0 6px">사진 속 사람·물·구름·나뭇잎 같은 것이 실제로 움직이는 짧은 영상을 제미나이(Gemini Omni)로 만들어요. 결제가 켜진 제미나이 키가 필요해요. 만든 영상은 이 장면의 「영상」으로 들어가요.</p>
@@ -1576,6 +1578,7 @@ insp.addEventListener('change',e=>{
   else if(el.id==='fld-trans'){s.style.trans=el.value;touch();toast('전환은 「재생」 중에 장면이 바뀔 때 보여요')}
   else if(el.id==='fld-kin'){s.style.kin=el.checked;t=0;playing=true;mountMain();touch()}
   else if(el.id==='fld-float'){s.style.float=el.checked;changed()}
+  else if(el.id==='fld-py'||el.id==='fld-px'){s.imgPos={x:50,y:50,...(s.imgPos||{})};s.imgPos[el.id==='fld-py'?'y':'x']=+el.value;mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},400);touch()}
   else if(el.id==='fld-bgb'||el.id==='fld-bgd'){if(el.id==='fld-bgb')s.bgBlur=+el.value;else s.bgDim=+el.value;const lb=el.previousElementSibling;if(lb)lb.textContent=el.id==='fld-bgb'?`흐림 ${s.bgBlur}px`:`글자가 잘 보이게 덮기 ${Math.round(s.bgDim*100)}%`;mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},400);touch()}
   else if(el.id==='subY'){const q=subSt();q.y=+el.value;P.subSt=q;const lb=$('subYV');if(lb)lb.textContent=q.y<0?'위로 '+(-q.y):q.y>0?'아래로 '+q.y:'기본';mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},500);touch()}
   else if(el.id==='frSy'){const f=frSt();f.sy=+el.value;P.frame=f;const lb=$('frSyV');if(lb)lb.textContent=f.sy<0?'위로 '+(-f.sy):f.sy>0?'아래로 '+f.sy:'기본';mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},500);touch()}
