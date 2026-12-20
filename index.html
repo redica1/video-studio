@@ -131,7 +131,9 @@ h2{font-size:17px;margin:0 0 4px}
 #v1{grid-template-columns:minmax(0,270px) minmax(0,1fr)}
 #v1:not(.solo) .wt{font-size:20px}
 #v1.solo{grid-template-columns:minmax(0,760px);justify-content:center}#v1.solo>.card:last-child{display:none}
-.wscr{margin-top:14px}.wt{font-size:24px;font-weight:900;margin:8px 0 6px;letter-spacing:-.01em}.wd{color:var(--mute);font-size:14px;margin:0 0 14px;line-height:1.55}
+.wscr{margin-top:14px}
+.wstack{display:flex;flex-direction:column;gap:2px;padding-bottom:12px;border-bottom:1px solid var(--line)}.wstack .wq{font-size:14px;margin:10px 0 6px;display:flex;align-items:center;gap:8px}.wstack .lnk{border:0;background:none;color:var(--ac);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}
+.wstack .chip{min-height:32px;padding:3px 11px}.wt{font-size:24px;font-weight:900;margin:8px 0 6px;letter-spacing:-.01em}.wd{color:var(--mute);font-size:14px;margin:0 0 14px;line-height:1.55}
 #v1.solo .wt{font-size:30px}
 .wscr input[type=url]{width:100%;box-sizing:border-box;font-size:17px;padding:12px 14px}
 .subpv{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.subpv span{background:#111318;color:#fff;font-size:12px;font-weight:700;border-radius:5px;padding:3px 8px}
@@ -2509,28 +2511,37 @@ function chForm(k,v){
    <div class="row"><button class="btn pri grow" data-w="chsave">저장</button><button class="btn ghost" data-w="chcancel">닫기</button>${k!=='+new'?'<button class="btn ghost" data-w="chdel">채널 지우기</button>':''}</div></div>`;
 }
 const chRead=()=>{const g=id=>($(id)?.value||'').trim();return {n:g('chN'),desc:g('chD'),cat:g('chC'),preset:g('chP'),voice:g('chV'),vtone:g('chVT'),tone:g('chT'),ending:g('chE'),note:g('chNo')}};
+/* 위에서부터 차례로 고르는 기본 설정: 채널 · 화면 · 영상 종류 · 색 조합 · 대본 준비 (다른 화면으로 넘어가지 않아요) */
+function setupHtml(w){const all=chAll(),c=catOf(P);
+  return `<div class="wstack">
+  <div class="wsec"><div class="wq">채널 <button class="lnk" data-w="chedit" data-k="${P.chan||'+new'}">${P.chan?'✎ 설정':'＋ 새 채널'}</button></div><div class="chips">${Object.entries(all).map(([k,v])=>`<button class="chip" data-w="chan" data-k="${k}" aria-pressed="${P.chan===k}">${esc(v.n)}</button>`).join('')}<button class="chip" data-w="chan" data-k="" aria-pressed="${!P.chan}">채널 없음</button></div>${w.chEdit?chForm(w.chEdit,w.chEdit==='+new'?{...CH_BLANK}:all[w.chEdit]):''}</div>
+  <div class="wsec"><div class="wq">영상 종류</div><div class="chips">${catList().map(([k,v])=>`<button class="chip" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}" title="${esc(v.desc)}">${esc(v.n)}</button>`).join('')}</div></div>
+  <div class="wsec"><div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div></div>
+  <div class="wsec"><div class="wq">대본</div><div class="chips"><button class="chip" data-w="src" data-v="paste" aria-pressed="${w.src==='paste'}">📝 붙여넣기</button><button class="chip" data-w="src" data-v="link" aria-pressed="${w.src==='link'}">🔗 링크</button><button class="chip" data-w="src" data-v="topic" aria-pressed="${w.src==='topic'}">💡 주제만</button></div></div>
+  </div>`}
 function renderWiz(){
   const w=W(), c=catOf(P);
   if(w.stage==='done')w.stage='review';if(w.stage==='finish')w.stage='design';
   if(!w.src&&!['chan','start'].includes(w.stage))w.src=w.has===false?'topic':w.url?'link':'paste';
   if(!WAT.hasOwnProperty(w.stage))w.stage='chan';
   const st=w.stage; $('v1').classList.toggle('solo',!['review','design','finish'].includes(st));
-  let h=wizProg(w);
-  if(st==='chan'){
+  let h=setupHtml(w);
+  if(['chan','start','src'].includes(st)){ /* 위 설정에서 대본 방식을 고르면 아래에 이어서 나와요 */ }
+  else if(st==='chan_old'){
     const all=chAll(), ce=w.chEdit, cv=ce?(ce==='+new'?{...CH_BLANK}:all[ce]):null;
     h+=scr('어느 채널 영상인가요?','채널을 고르면 그 채널의 기본 영상 종류·색 조합·목소리·말투가 들어가요. ✎를 눌러 채널마다 기본값을 정할 수 있어요.',
       Object.entries(all).map(([k,v])=>`<div class="chrow"><button class="opt" data-w="chan" data-k="${k}" aria-pressed="${P.chan===k}"><b>${esc(v.n)}</b><small>${esc(v.desc||'아직 채널 설명이 없어요. ✎에서 채워 주세요')}</small>${chSum(v)?`<small>${esc(chSum(v))}</small>`:''}</button><button class="ched" data-w="chedit" data-k="${k}" title="${esc(v.n)} 설정 고치기">✎ 설정</button></div>`).join('')
       +`<button class="opt" data-w="chan" data-k="" aria-pressed="${!P.chan}"><b>채널 없이 만들기</b><small>채널 기본값 없이 바로 영상 종류를 골라요</small></button>
       ${cv?chForm(ce,cv):`<button class="btn sm ghost" style="margin-top:10px" data-w="chedit" data-k="+new">＋ 새 채널 추가</button>`}`)
       +navBar('', `<button class="btn pri" data-w="go" data-to="start">다음 →</button>`);
-  }else if(st==='start'){
+  }else if(st==='start_old'){
     const ch=chGet(P.chan);
     h+=scr('어떤 영상을 만들까요?',`${ch?`채널: <b>${esc(ch.n)}</b>`:''}`,
       `<div class="wq" style="margin-top:0">화면</div><div class="chips"><button class="chip" data-w="ar" data-v="16:9" aria-pressed="${!VERT()}">가로 16:9 · 유튜브 롱폼</button><button class="chip" data-w="ar" data-v="9:16" aria-pressed="${VERT()}">세로 9:16 · 쇼츠·릴스</button></div>
       <div class="wq">영상 종류</div><div class="optg">${catList().map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
       <div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>`)
       +navBar('chan', `<button class="btn pri" data-w="go" data-to="src">다음 →</button>`);
-  }else if(st==='src'){
+  }else if(st==='src_old'){
     h+=scr('대본은 어떻게 준비할까요?','하나를 고르면 다음 화면으로 넘어가요.',
       `<button class="opt big" data-w="src" data-v="link"><b>🔗 링크로 만들기</b><small>블로그·기사·유튜브 주소를 넣으면 AI가 읽고 대본을 써요</small></button>
        <button class="opt big" data-w="src" data-v="paste"><b>📝 써둔 대본 붙여넣기</b><small>이미 쓴 대본이 있을 때</small></button>
