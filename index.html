@@ -2319,9 +2319,13 @@ $('ldJson').onchange=async e=>{
 
 /* ---------- 1단계: 질문 카드 마법사 ---------- */
 const MEDIA=[['motion','모션그래픽'],['ai','AI 이미지'],['real','실사·캡처']];
-const LENS=[[3,'약 3분'],[5,'약 5분'],[8,'약 8분'],[10,'약 10분']];
+const LENS=[[3,'약 3분'],[5,'약 5분'],[8,'약 8분'],[10,'약 10분']],LENS_V=[[.5,'약 30초'],[.75,'약 45초'],[1,'약 60초']];
+const lens=()=>VERT()?LENS_V:LENS;
+const wMins=w=>{const m=+w.mins;return VERT()?(m&&m<=1.5?m:.75):(m&&m>=2?m:3)};
+const lenTxt=m=>m<1.5?`약 ${Math.round(m*60)}초`:`약 ${m}분`;
+const SHORT_RULE=()=>VERT()?'\n세로 쇼츠: 첫 장면은 1~2초 안에 궁금하게 만드는 훅(질문·반전·놀라운 사실)으로 시작하고, 문장은 짧고 빠르게, 마지막은 짧은 정리 한마디.':'';
 const TONES=['친근한 존댓말','차분한 강의체','빠르고 경쾌하게','전문가 브리핑'];
-const nScenes=m=>Math.min(120,Math.round(m*60/5));
+const nScenes=m=>Math.min(120,Math.max(3,Math.round(m*60/(VERT()?4:5))));
 const W=()=>(P.wiz=P.wiz||{stage:'chan'});
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy'])if(x in k)s.style[x]=k[x]})}
 const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기','완료'];
@@ -2375,7 +2379,8 @@ function renderWiz(){
   }else if(st==='start'){
     const ch=chGet(P.chan);
     h+=scr('어떤 영상을 만들까요?',`${ch?`채널: <b>${esc(ch.n)}</b> · `:''}영상 종류와 색 조합을 골라요. 나중에 바꿔도 돼요.`,
-      `<div class="optg">${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
+      `<div class="wq" style="margin-top:0">화면</div><div class="chips"><button class="chip" data-w="ar" data-v="16:9" aria-pressed="${!VERT()}">가로 16:9 · 유튜브 롱폼</button><button class="chip" data-w="ar" data-v="9:16" aria-pressed="${VERT()}">세로 9:16 · 쇼츠·릴스</button></div>
+      <div class="wq">영상 종류</div><div class="optg">${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
       <div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>`)
       +navBar('chan', `<button class="btn pri" data-w="go" data-to="src">다음 →</button>`);
   }else if(st==='src'){
@@ -2387,7 +2392,7 @@ function renderWiz(){
   }else if(st==='link'){
     h+=scr('링크를 넣어 주세요','AI가 글을 읽고 영상 대본을 새로 써요. 로그인해야 보이는 글은 못 읽어요.',
       `<input id="wzUrl" type="url" placeholder="https://..." value="${esc(w.url||'')}">
-       <div class="wq">영상 길이</div><div class="chips">${LENS.map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${(w.mins||3)===m}">${n}</button>`).join('')}</div>`)
+       <div class="wq">영상 길이</div><div class="chips">${lens().map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${wMins(w)===m}">${n}</button>`).join('')}</div>`)
       +navBar('src',`<button class="btn pri" data-w="url">링크로 대본 만들기 →</button>`);
   }else if(st==='paste'||st==='script'){
     h+=scr(st==='script'?'대본이 나왔어요':'대본을 붙여넣어 주세요',st==='script'?'읽어 보고 고칠 곳은 바로 고쳐요. 빈 줄이 장면을 나누는 자리예요.':'장면마다 빈 줄로 띄워 주세요. 빈 줄이 없으면 두 문장씩 한 장면으로 나눠요.',
@@ -2404,7 +2409,7 @@ function renderWiz(){
       +navBar('topic',`<button class="btn" data-w="dirs">다른 방향 받기</button>`);
   }else if(st==='len'){
     h+=scr('길이와 말투를 골라요','장면 하나는 5초 안팎으로 짧게 잡아요.',
-      `<div class="wq">영상 길이</div><div class="chips">${LENS.map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${(w.mins||3)===m}">${n} · ${nScenes(m)}장면</button>`).join('')}</div>
+      `<div class="wq">영상 길이</div><div class="chips">${lens().map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${wMins(w)===m}">${n} · ${nScenes(m)}장면</button>`).join('')}</div>
        <div class="wq">말투</div><div class="chips">${[...new Set([...TONES,...(w.tone?[w.tone]:[])])].map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>`)
       +navBar('pick',`<button class="btn pri" data-w="write">대본 만들기 →</button>`);
   }else if(st==='review'){
@@ -2447,6 +2452,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='dirs') runAi(b,getDirs);
   else if(a==='pick'){w.pick=+b.dataset.i;w.stage='len';renderWiz()}
   else if(a==='mins'){w.mins=+b.dataset.v;renderWiz()}
+  else if(a==='ar'){P.ar=b.dataset.v==='9:16'?'9:16':'16:9';applyAr();touch();renderWiz();mountMain&&mountMain()}
   else if(a==='tone'){w.tone=b.dataset.v;renderWiz()}
   else if(a==='write') runAi(b,writeScript);
   else if(a==='ok'){w.confirmed=Date.now();touch();setStep(2)}
@@ -2530,8 +2536,8 @@ async function scriptFromUrl(){
   const w=W(), url=(w.url||'').trim();
   if(!/^https?:\/\/\S+$/i.test(url)){toast('https://로 시작하는 주소를 넣어 주세요');return}
   const yt=/(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/i.test(url);
-  const mins=w.mins||3, n=nScenes(mins), per=Math.round(mins*60*CPS()/n);
-  const prompt=`${introOf()}\n\n${yt?'첨부한 유튜브 영상':'이 링크의 글: '+url}의 내용을 바탕으로 유튜브 롱폼 영상 내레이션 대본을 새로 써.\n- 원문 문장을 그대로 베끼지 말고 소리 내어 읽기 좋은 말로 다시 써.\n- 원문에 없는 사실이나 숫자는 지어내지 마.\n- 원문에 없는 다른 분야의 이야기를 섞지 마 (예: 원문이 가게 이야기가 아니면 가게·사장님 이야기를 넣지 마).\n- 영상 길이 약 ${mins}분, 장면 ${n}개 안팎, 장면당 공백 빼고 약 ${per}자, 1~2문장.\n- 말투: ${w.tone||TONES[0]}\n- 첫 장면은 시청자를 붙잡는 훅, 마지막 장면은 정리와 구독 권유.\n출력 형식: 첫 줄에 「제목: 영상 제목」, 빈 줄, 그다음 장면마다 내레이션만 쓰고 장면 사이는 빈 줄 하나로 띄워. 번호·머리표·설명·마크다운은 쓰지 마.${yt?'':'\n링크를 읽을 수 없으면 다른 말 없이 「읽을 수 없음」만 써.'}`;
+  const mins=wMins(w), n=nScenes(mins), per=Math.round(mins*60*CPS()/n);
+  const prompt=`${introOf()}\n\n${yt?'첨부한 유튜브 영상':'이 링크의 글: '+url}의 내용을 바탕으로 ${VERT()?'유튜브 쇼츠(세로)':'유튜브 롱폼'} 영상 내레이션 대본을 새로 써.\n- 원문 문장을 그대로 베끼지 말고 소리 내어 읽기 좋은 말로 다시 써.\n- 원문에 없는 사실이나 숫자는 지어내지 마.\n- 원문에 없는 다른 분야의 이야기를 섞지 마 (예: 원문이 가게 이야기가 아니면 가게·사장님 이야기를 넣지 마).\n- 영상 길이 ${lenTxt(mins)}, 장면 ${n}개 안팎, 장면당 공백 빼고 약 ${per}자, 1~2문장.${SHORT_RULE()}\n- 말투: ${w.tone||TONES[0]}\n- 첫 장면은 시청자를 붙잡는 훅, 마지막 장면은 정리와 구독 권유.\n출력 형식: 첫 줄에 「제목: 영상 제목」, 빈 줄, 그다음 장면마다 내레이션만 쓰고 장면 사이는 빈 줄 하나로 띄워. 번호·머리표·설명·마크다운은 쓰지 마.${yt?'':'\n링크를 읽을 수 없으면 다른 말 없이 「읽을 수 없음」만 써.'}`;
   $('aiProg').textContent='링크를 읽고 대본을 쓰고 있어요…';
   let got=0;const onTick=sec=>{if(!got)$('aiProg').textContent=`${yt?'영상을 보고':'링크를 읽고'} 있어요… ${sec}초 (보통 30초~1분 걸려요)`};
   if(!yt&&gGet().provider==='claude'){
@@ -2564,8 +2570,8 @@ async function getDirs(){
 }
 async function writeScript(){
   const w=W(), o=w.opts&&w.opts[w.pick]; if(!o){w.stage='pick';renderWiz();return}
-  const mins=w.mins||3, n=nScenes(mins), per=Math.round(mins*60*CPS()/n);
-  const prompt=`${aiRule()}\n\n주제: ${w.topic}\n꼭 넣을 내용: ${w.extra||'없음'}\n고른 방향: 제목 "${o.title}", 관점 "${o.angle}", 첫마디 "${o.hook}", 흐름 ${JSON.stringify(o.outline)}\n영상 길이: 약 ${mins}분\n말투: ${w.tone||TONES[0]}\n장면 수: ${n}개 안팎\n장면당 내레이션: 공백 빼고 약 ${per}자, 1~2문장, 소리 내어 읽기 좋은 문장\n첫 장면은 고른 첫마디로 시작하는 훅, 마지막 장면은 정리와 구독 권유.\n\n출력 형식: {"title":"영상 제목","scenes":[{"narration":"...","media":"motion","tpl":"title","f":{...},"imgPrompt":"","sfx":"whoosh"}]}`;
+  const mins=wMins(w), n=nScenes(mins), per=Math.round(mins*60*CPS()/n);
+  const prompt=`${aiRule()}\n\n주제: ${w.topic}\n꼭 넣을 내용: ${w.extra||'없음'}\n고른 방향: 제목 "${o.title}", 관점 "${o.angle}", 첫마디 "${o.hook}", 흐름 ${JSON.stringify(o.outline)}\n영상 길이: ${lenTxt(mins)}${SHORT_RULE()}\n말투: ${w.tone||TONES[0]}\n장면 수: ${n}개 안팎\n장면당 내레이션: 공백 빼고 약 ${per}자, 1~2문장, 소리 내어 읽기 좋은 문장\n첫 장면은 고른 첫마디로 시작하는 훅, 마지막 장면은 정리와 구독 권유.\n\n출력 형식: {"title":"영상 제목","scenes":[{"narration":"...","media":"motion","tpl":"title","f":{...},"imgPrompt":"","sfx":"whoosh"}]}`;
   $('aiProg').textContent='대본을 쓰고 있어요…';
   const r=await ask(prompt,len=>{$('aiProg').textContent=`대본을 쓰고 있어요… ${len.toLocaleString()}자`});
   if(!Array.isArray(r.scenes)||!r.scenes.length) throw {message:'장면이 비어 있어요. 다시 눌러 주세요.'};
