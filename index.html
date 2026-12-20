@@ -1146,7 +1146,9 @@ function anim(stageEl,s,t,showSub){
     if(xo>0)r.o*=1-xo;setE(el,r,fl);if(r.cp)el.style.clipPath=r.cp;
   }
   const sp=stageEl.querySelector('.sub span');
-  if(sp){const c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;const tx=c?c.text:'',fx=subSt().fx||'none';if(sp.dataset.tx!==tx){sp.dataset.tx=tx;
+  if(sp){let c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;
+    /* 멈춰 있을 때·작은 화면에서도 자막 모양을 볼 수 있게 가까운 자막을 보여 줘요 (내보내기는 그대로) */
+    if(!c&&stageEl.id!=='xstage'&&!window.__capture&&!(stageEl.id==='stage'&&playing)){const ss=subs(s);c=ss.find(x=>t<x.e)||ss[ss.length-1]||null}const tx=c?c.text:'',fx=subSt().fx||'none';if(sp.dataset.tx!==tx){sp.dataset.tx=tx;
     const hl=tx&&sp.parentElement.classList.contains('fr')&&frSt().hl1,ws=tx.split(/(\s+)/);
     sp.innerHTML=ws.map((w,i)=>/^\s+$/.test(w)||!w?esc(w):(i===0&&hl?`<em>${esc(w)}</em>`:fx==='word'?`<i>${esc(w)}</i>`:esc(w))).join('').replace(/<em>([^<]*)<\/em>/,fx==='word'?'<i><em>$1</em></i>':'<em>$1</em>');
     sp.className=fx==='pop'||fx==='bounce'?'':'';if(tx&&(fx==='pop'||fx==='bounce')){void sp.offsetWidth;sp.className='fx-'+fx}}
