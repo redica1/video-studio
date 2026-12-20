@@ -214,11 +214,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .revl{display:grid;gap:8px;margin-top:12px}.revi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}.revi b{color:var(--ac)}.revi .fx{margin-top:6px;padding:8px 10px;background:var(--bg);border-radius:8px}.sbc.flash{outline:3px solid var(--ac)}
 .sbc .sbacts button.dn:hover{color:#dc2626;border-color:#dc2626}
 .sumcard p{margin:6px 0 0}
-.pvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}body.vert .pvgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.pvgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;align-items:start}@media(max-width:700px){.pvgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pvc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);text-align:left;display:flex;flex-direction:column}.pvc:focus-within{border-color:var(--ac)}
 .pvc .box{cursor:pointer}.pvc .box:hover::after{content:'눌러서 꾸미기';position:absolute;right:6px;bottom:6px;background:#000b;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}
-.pvc textarea{border:0;border-top:1px solid var(--line);border-radius:0;resize:none;font-size:12px;line-height:1.4;padding:6px 8px;min-height:52px;flex:1;background:transparent;width:100%;box-sizing:border-box}
-.pvc .pvb{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 4px 4px 8px;font-size:12px;color:var(--mute);font-weight:700}.pvc .pvb i{font-style:normal}
+.pvc textarea{border:0;border-top:1px solid var(--line);border-radius:0;resize:none;font-size:13px;line-height:1.5;padding:8px 10px;min-height:52px;flex:1;background:transparent;width:100%;box-sizing:border-box;overflow:hidden;field-sizing:content}
+.pvc .pvb{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 4px;padding:4px 4px 4px 8px;font-size:12px;color:var(--mute);font-weight:700}.pvc .pvb i{font-style:normal}
 .pvc .pvb button{border:0;background:none;color:var(--ac);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px;white-space:nowrap}.pvc .pvb button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
 .pvadd{border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:120px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
 .pvc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}body.vert .pvc .box{aspect-ratio:9/16}
@@ -1194,7 +1194,8 @@ const LONG=15;
 let pvT=0;
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
   g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="box" title="눌러서 장면 ${i+1} 꾸미기"><div class="stage"></div></div><div class="pvb"><span>${i+1} · ${esc(label(s))} · <i>${D(s).toFixed(0)}</i>초</span><button data-pv="add" title="이 장면 바로 뒤에 새 장면 넣기">+ 뒤에 추가</button></div><textarea rows="3" placeholder="장면 문장을 적어 주세요">${esc(s.narration||'')}</textarea></div>`).join('')+`<button class="pvadd" data-pv="end">+ 장면 추가</button>`;
-  pvT=setTimeout(()=>g.querySelectorAll('.pvc').forEach(pvPaint),30)}
+  pvT=setTimeout(()=>{g.querySelectorAll('.pvc').forEach(pvPaint);g.querySelectorAll('textarea').forEach(pvFit)},30)}
+function pvFit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'}
 function pvPaint(c){const s=P.scenes[+c.dataset.i];if(!s)return;const el=c.querySelector('.stage'),w=c.querySelector('.box').clientWidth;el.dataset.base=`transform:scale(${w/SW()});`;mount(el,s);anim(el,s,D(s),false)}
 function pvAdd(at){const n=blankScene();P.scenes.splice(at,0,n);touch();renderList();setTimeout(()=>{const ta=document.querySelector(`#pvGrid .pvc[data-i="${at}"] textarea`);if(ta){ta.scrollIntoView({block:'center',behavior:'smooth'});ta.focus()}},80)}
 let pvW=0;new ResizeObserver(()=>{const w=$('pvGrid').clientWidth;if(w&&w!==pvW){pvW=w;renderPv()}}).observe($('pvGrid'));
@@ -1216,7 +1217,7 @@ $('pvSplit').onclick=()=>{const w=W(),N=P.scenes.length,src=((w.paste||'').trim(
   const parts=splitInto(src,N),old=P.scenes.map(x=>x.narration);
   P.scenes.forEach((x,k)=>{x.narration=parts[k]||'';x.dur=null});touch();renderList();
   toast(`대본을 장면 ${N}개에 나눠 넣었어요`,'되돌리기',()=>{P.scenes.forEach((x,k)=>{x.narration=old[k];x.dur=null});touch();renderList()})};
-let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;touch();clearTimeout(pvTx);pvTx=setTimeout(()=>{pvPaint(c);c.querySelector('.pvb i').textContent=D(s).toFixed(0);const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
+let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();clearTimeout(pvTx);pvTx=setTimeout(()=>{pvPaint(c);c.querySelector('.pvb i').textContent=D(s).toFixed(0);const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
 function renderList(){
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
