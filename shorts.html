@@ -88,7 +88,10 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px;di
 .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .cl{display:flex;flex-direction:column;gap:8px}
 .cl .vbox{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#0b0c0f;display:grid;place-items:center}
-.cl video{width:100%;height:100%;object-fit:cover;display:block}
+.cl video,.cl .vbox>img{width:100%;height:100%;object-fit:cover;display:block}
+.cl .imgrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cl .imgrow img{width:34px;aspect-ratio:9/16;object-fit:cover;border-radius:5px;border:1px solid var(--line)}
+.cl .tag{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px}
 .cl .empty{color:#9aa1ad;font-size:13px;text-align:center;padding:16px;line-height:1.5}
 .cl .wait{position:absolute;inset:0;background:#000b;color:#fff;display:grid;place-items:center;text-align:center;font-weight:700;font-size:14px;padding:16px}
 .cl .cap{font-weight:800}
@@ -216,8 +219,11 @@ dialog a{color:var(--ac)}
       <div><label class="f" for="omRes" style="margin-top:0">화질</label><select id="omRes"><option value="720p">720p (추천)</option><option value="1080p">1080p</option><option value="360p">360p (시험용)</option></select></div>
       <div class="grow"><p class="hint" id="costLine" style="margin:0 0 10px"></p></div>
       <button class="btn sm" id="omCheck">모델 확인</button>
+      <button class="btn" id="imgAll">그림 없는 장면 그림 모두 만들기</button>
       <button class="btn pri" id="genAll">빈 장면 모두 만들기</button>
     </div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="imgRef"> 그림을 만들 때 첫 장면 그림의 화풍·색감에 맞추기</label>
+    <p class="hint" style="margin:6px 0 0">순서: ① 장면마다 그림을 먼저 만들거나 올려요(싸고 빨라서 여러 번 다시 그려도 돼요) → ② 10장을 나란히 보고 톤을 맞춰요 → ③ 마음에 든 그림으로 클립을 만들면 그 그림이 움직이는 영상이 돼요. 그림이 없는 장면은 글(프롬프트)만으로 만들어요.</p>
     <p class="prog" id="prog3" aria-live="polite"></p>
   </div>
   <div class="clips" id="clips"></div>
@@ -602,16 +608,48 @@ const RATE={'gemini-omni-1.2-flash':.07,'gemini-omni-1.1-flash':.10};
 const est=sec=>{const r=(RATE[P.om.model]||.1)*(P.om.res==='1080p'?1.5:P.om.res==='360p'?.5:1);return sec*r};
 const won=usd=>`약 $${usd.toFixed(2)} (${Math.round(usd*KRW/10)*10}원)`;
 const GEN={};// scene id -> {t0,msg}
+/* ---------- 장면 그림 (먼저 그리고 → 그 그림으로 클립) ---------- */
+const IMGGEN={};
+const b64of=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(blob)});
+async function imgGen(prompt,ref){
+  const g=gGet();if(!g.key){openAi();throw {message:'그림은 제미나이 키로 만들어요. AI 설정에 넣어 주세요.'}}
+  const parts=[];if(ref){parts.push({inlineData:{mimeType:ref.type||'image/png',data:await b64of(ref)}});parts.push({text:'Match the art style, brushwork, color palette and lighting of the reference image above, but draw a new scene:'})}
+  parts.push({text:prompt});
+  const tried=[...new Set([g.imgModel,'gemini-2.5-flash-image','gemini-3.1-flash-image-preview'].filter(Boolean))];
+  for(const model of tried){for(let att=0;att<3;att++){
+    let r,j={};try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':g.key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:'9:16'}}})});j=await r.json().catch(()=>({}))}catch{throw {message:'구글 서버에 연결하지 못했어요.'}}
+    if(r.ok){const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&x.inlineData.data);if(!p){if(att<1)continue;throw {message:'그림이 비어서 왔어요. 프롬프트를 조금 바꿔 다시 눌러 주세요.'}}
+      if(g.imgModel!==model){g.imgModel=model;gSet(g)}const bin=atob(p.inlineData.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Blob([u8],{type:p.inlineData.mimeType||'image/png'})}
+    const m=j.error?.message||'';
+    if(r.status===404||(r.status===400&&/not (found|supported)|modalit/i.test(m)))break;
+    if(r.status===400&&/API key/i.test(m))throw {message:'제미나이 키가 맞지 않아요.'};
+    if(r.status===429&&/limit: ?0|free_tier/i.test(m))throw {message:'제미나이 무료 키로는 그림을 만들 수 없어요. AI Studio에서 결제를 켜 주세요.'};
+    if(r.status===429||r.status>=500){if(att<2){await sleep(15000);continue}throw {message:'제미나이가 붐벼요. 잠시 뒤 다시 눌러 주세요.'}}
+    throw {message:`그림 만들기 오류 (${r.status}) ${m}`.trim()}}}
+  throw {message:'이 키로 쓸 수 있는 그림 모델이 없어요.'}}
+const refScene=s=>P.imgRef===false?null:P.scenes.find(x=>x!==s&&x.img&&x.img.k);
+async function makeImg(i){
+  const s=P.scenes[i];if(IMGGEN[s.id]||GEN[s.id])return;IMGGEN[s.id]=1;render3();
+  try{const rs=refScene(s),ref=rs?await idbGet(rs.img.k):null;
+    const prompt=`A single still frame for a vertical 9:16 short video. ${String(s.prompt||'').replace(/Vertical 9:16[^.]*\./g,'')} This is the first frame; the camera is still. ${NOTXT}`;
+    const blob=await imgGen(prompt,ref);const k='g'+uid();await idbPut(k,blob);
+    const cur=P.scenes.find(x=>x.id===s.id);if(!cur)return;if(cur.img&&cur.img.how==='ai')cur.imgPrev=cur.img;cur.img={k,how:'ai',at:Date.now()};touch();toast(`장면 ${P.scenes.indexOf(cur)+1} 그림을 만들었어요`)}
+  catch(e){toast(`장면 ${i+1}: ${e&&e.message||'그림을 만들지 못했어요'}`)}
+  finally{delete IMGGEN[s.id];if(step===3)render3()}}
 function render3(){
-  $('omModel').value=P.om.model;$('omRes').value=P.om.res;
+  $('omModel').value=P.om.model;$('omRes').value=P.om.res;$('imgRef').checked=P.imgRef!==false;
   const empty=P.scenes.filter(s=>!s.clips.length);
   $('costLine').textContent=!empty.length?`모든 장면에 클립이 있어요. 마음에 안 드는 장면은 「새로 만들기」나 「이 클립 고치기」를 써요. 720p 기준 1초에 약 $${RATE[P.om.model]||.1}.`:`720p 기준 1초에 약 $${RATE[P.om.model]||.1}. 빈 장면 ${empty.length}개 = ${won(est(empty.reduce((a,s)=>a+Math.min(s.dur,maxDur()),0)))}${P.om.res!=='720p'?' · 이 화질은 대략적인 값이에요':''}. 클립 길이는 모델이 정해서 장면 길이와 조금 다를 수 있어요.`;
   $('genAll').disabled=!empty.length;
   $('clips').innerHTML=P.scenes.map((s,i)=>{const g=GEN[s.id];return `<div class="cl card" data-i="${i}" style="padding:12px">
     <div class="row" style="justify-content:space-between"><b>장면 ${i+1} · ${s.dur}초</b>${s.stale?'<span class="stale">프롬프트가 바뀜</span>':''}</div>
     <div class="cap">${esc(s.caption)||'<span class="hint">자막 없음</span>'}</div>
-    <div class="vbox">${pickClip(s)?`<video data-v="${i}" controls playsinline loop preload="metadata"></video>`:`<div class="empty">아직 클립이 없어요<br><br>${esc(s.prompt.slice(0,140))}${s.prompt.length>140?'…':''}</div>`}
-      ${g?`<div class="wait" data-wait="${s.id}">${esc(g.msg)}</div>`:''}</div>
+    <div class="vbox">${pickClip(s)?`<video data-v="${i}" controls playsinline loop preload="metadata"></video>`:s.img?`<img data-im="${i}" alt="장면 ${i+1} 그림"><span class="tag">그림 · 클립 전</span>`:`<div class="empty">아직 그림도 클립도 없어요<br><br>${esc(s.prompt.slice(0,140))}${s.prompt.length>140?'…':''}</div>`}
+      ${g?`<div class="wait" data-wait="${s.id}">${esc(g.msg)}</div>`:IMGGEN[s.id]?`<div class="wait">그림 그리는 중…</div>`:''}</div>
+    <div class="imgrow">${s.img&&pickClip(s)?`<img data-im="${i}" alt="" title="이 장면 그림">`:''}
+      <button class="btn sm" data-a="img" ${IMGGEN[s.id]||g?'disabled':''}>${s.img?'그림 다시 그리기':'그림 만들기'}</button>
+      <label class="btn sm ghost" style="cursor:pointer">그림 올리기<input type="file" accept="image/png,image/jpeg,image/webp" data-up="${i}" hidden></label>
+      ${s.imgPrev?'<button class="btn sm ghost" data-a="imgback">이전 그림</button>':''}${s.img?'<button class="btn sm ghost" data-a="imgrm">그림 빼기</button>':''}</div>
     ${s.clips.length>1?`<div class="vers">${s.clips.map((c,k)=>`<button data-ver="${k}" aria-pressed="${k===s.pick}" title="${esc(c.note||'')}">${k+1}${c.how==='fix'?'✎':''}</button>`).join('')}</div>`:''}
     <div class="row">
       <button class="btn sm ${s.clips.length?'':'pri'}" data-a="gen" ${g?'disabled':''}>${s.clips.length?'새로 만들기':'만들기'}</button>
@@ -623,7 +661,8 @@ function render3(){
   </div>`}).join('');
   loadVids();
 }
-async function loadVids(){for(const v of document.querySelectorAll('#clips video[data-v]')){const s=P.scenes[+v.dataset.v],c=pickClip(s);const u=c&&await clipUrl(c.k);if(u)v.src=u;else if(c)v.closest('.vbox').innerHTML='<div class="empty">이 브라우저에서 클립 파일을 찾지 못했어요. 다른 컴퓨터에서 만든 클립은 옮겨 오지 않아요.</div>'}}
+async function loadImgs(){for(const im of document.querySelectorAll('#clips img[data-im]')){const s=P.scenes[+im.dataset.im];const u=s&&s.img&&await clipUrl(s.img.k);if(u)im.src=u}}
+async function loadVids(){loadImgs();for(const v of document.querySelectorAll('#clips video[data-v]')){const s=P.scenes[+v.dataset.v],c=pickClip(s);const u=c&&await clipUrl(c.k);if(u)v.src=u;else if(c)v.closest('.vbox').innerHTML='<div class="empty">이 브라우저에서 클립 파일을 찾지 못했어요. 다른 컴퓨터에서 만든 클립은 옮겨 오지 않아요.</div>'}}
 $('omModel').onchange=e=>{P.om.model=e.target.value;touch();render3()};
 $('omRes').onchange=e=>{P.om.res=e.target.value;touch();render3()};
 function omErr(st,m){return st===400&&/API key/i.test(m)?'제미나이 키가 맞지 않아요. AI 설정을 확인해 주세요.':st===403||/billing|paid|free tier|FREE/i.test(m)?'영상 생성은 결제가 켜진 키에서만 돼요. AI Studio에서 결제를 연결해 주세요.':st===404||/not found|not supported/i.test(m)?'이 영상 모델을 쓸 수 없어요. 「모델 확인」을 누르거나 다른 모델을 골라 주세요.':st===429?'영상 생성 한도에 걸렸어요. 잠시 뒤 다시 눌러 주세요.':/safety|blocked|policy|prohibited/i.test(m)?'안전 기준에 걸려서 만들지 못했어요. 프롬프트에서 실존 인물·브랜드·위험한 장면을 빼 보세요.':`영상 생성 오류 (${st}) ${m}`.trim()}
@@ -662,7 +701,8 @@ async function makeClip(i,mode,fixTx){
   GEN[s.id]={t0:Date.now(),msg:mode==='fix'?'고쳐서 만드는 중…':'만드는 중… 보통 1~3분'};render3();
   const tk=setInterval(()=>{const el=document.querySelector(`[data-wait="${s.id}"]`);const sec=Math.round((Date.now()-GEN[s.id].t0)/1000);if(el)el.textContent=`${GEN[s.id].msg.replace(/ \d+초$/,'')} ${sec}초`},1000);
   try{
-    const input=mode==='fix'?`${fixTx}\nKeep everything else the same. ${NOTXT}`:omInput(s);
+    let input=mode==='fix'?`${fixTx}\nKeep everything else the same. ${NOTXT}`:omInput(s);
+    if(mode!=='fix'&&s.img&&s.img.k){const ib=await idbGet(s.img.k);if(ib)input=[{type:'image',data:await b64of(ib),mime_type:ib.type||'image/png'},{type:'text',text:`Animate this exact image as the first frame of the shot. Keep its composition, colors and painting style.\n${input}`}]}
     const {blob,iid}=await omni(input,prev&&prev.iid||null,m=>{GEN[s.id].msg=m});
     const k='c'+uid();await idbPut(k,blob);
     const cur=P.scenes.find(x=>x.id===s.id);if(!cur){idbDel(k);return}
@@ -674,6 +714,9 @@ async function makeClip(i,mode,fixTx){
 $('clips').addEventListener('click',async e=>{const card=e.target.closest('.cl');if(!card)return;const i=+card.dataset.i,s=P.scenes[i];
   const vb=e.target.closest('[data-ver]');if(vb){s.pick=+vb.dataset.ver;touch();render3();return}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='img'){makeImg(i);return}
+  if(a==='imgrm'){if(s.img){s.imgPrev=s.img;s.img=null;touch();render3()}return}
+  if(a==='imgback'){if(s.imgPrev){const x=s.img;s.img=s.imgPrev;s.imgPrev=x;touch();render3()}return}
   if(a==='gen'){if(!await confirmDlg(`장면 ${i+1} 클립을 만들까요?\n${P.om.model} · ${P.om.res} · ${won(est(Math.min(s.dur,maxDur())))}`,'만들기'))return;makeClip(i,'new');return}
   if(a==='fix'){const box=card.querySelector('[data-fix]');box.hidden=!box.hidden;if(!box.hidden)box.querySelector('textarea').focus();return}
   if(a==='fixgo'){const tx=card.querySelector('[data-fixtx]').value.trim();if(!tx){toast('어떻게 고칠지 적어 주세요');return}
@@ -682,6 +725,13 @@ $('clips').addEventListener('click',async e=>{const card=e.target.closest('.cl')
   if(a==='dl'){const c=pickClip(s),bl=await idbGet(c.k);if(bl)dl(bl,`${String(i+1).padStart(2,'0')}_${fname(s.caption||'장면')}.mp4`);return}
   if(a==='rm'){if(!await confirmDlg(`장면 ${i+1}의 ${s.pick+1}번 클립을 지울까요? 되돌릴 수 없어요.`,'지우기'))return;const c=s.clips.splice(s.pick,1)[0];idbDel(c.k);s.pick=s.clips.length-1;touch();render3()}
 });
+$('clips').addEventListener('change',async e=>{const f=e.target.closest('input[data-up]');if(!f||!f.files[0])return;const i=+f.dataset.up,s=P.scenes[i],file=f.files[0];f.value='';
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('JPG·PNG·WEBP 그림만 올릴 수 있어요');return}
+  const k='g'+uid();await idbPut(k,file);if(s.img)s.imgPrev=s.img;s.img={k,how:'file',at:Date.now(),name:file.name};touch();render3();toast(`장면 ${i+1}에 그림을 넣었어요`)});
+$('imgAll').onclick=async()=>{const list=P.scenes.map((s,i)=>i).filter(i=>!P.scenes[i].img&&P.scenes[i].prompt.trim());if(!list.length){toast('모든 장면에 그림이 있어요');return}
+  if(!await confirmDlg(`그림 없는 장면 ${list.length}개의 그림을 차례로 만들까요?\n그림은 영상보다 훨씬 싸요. 마음에 안 드는 장면만 다시 그리면 돼요.`,'모두 그리기'))return;
+  $('imgAll').disabled=true;for(let n=0;n<list.length;n++){$('prog3').textContent=`그림 ${n+1}/${list.length} 그리는 중…`;await makeImg(list[n])}$('prog3').textContent='';$('imgAll').disabled=false;render3()};
+$('imgRef').onchange=e=>{P.imgRef=e.target.checked;touch()};
 $('genAll').onclick=async()=>{const list=P.scenes.map((s,i)=>i).filter(i=>!P.scenes[i].clips.length&&P.scenes[i].prompt.trim());if(!list.length)return;
   const sec=list.reduce((a,i)=>a+Math.min(P.scenes[i].dur,maxDur()),0);
   if(!await confirmDlg(`빈 장면 ${list.length}개의 클립을 차례로 만들까요?\n${P.om.model} · ${P.om.res} · ${won(est(sec))}\n다시 만들기가 필요하면 그만큼 더 들어요.`,'모두 만들기'))return;
