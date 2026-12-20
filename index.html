@@ -317,7 +317,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 .bgfx .d{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ac)}
 .stage .w{display:inline-block;white-space:pre}
 .stage .xov{position:absolute;inset:0;background:var(--acp);transform:scaleX(0);pointer-events:none}
-.sub{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
+.sub{position:absolute;left:0;right:0;bottom:70px;text-align:center;transform:translateY(var(--suby,0px));font-family:Pretendard,'Noto Sans KR',sans-serif}
 .sub span{display:inline-block;background:var(--subbg,rgba(0,0,0,.86));color:var(--subfg,#fff);text-shadow:var(--subsh,none);-webkit-text-stroke:var(--substk,0);paint-order:stroke fill;font-size:calc(58px * var(--subk,1));font-weight:700;padding:10px 30px;border-radius:8px;line-height:1.3}
 .sub span:empty{display:none}
 .stage .kick{font-size:44px;font-weight:700;color:var(--ac);border:4px solid var(--ac);padding:6px 30px;border-radius:999px;margin-bottom:52px}
@@ -403,16 +403,16 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 .stage .sub.mid{bottom:auto;top:58%}
 /* 쇼츠 틀: 위 제목 띠 + 가운데 화면 + 아래 자막 띠 */
 .stage.fr{background:var(--frbg,#000)}
-.stage .frtop{position:absolute;left:0;right:0;top:0;height:var(--frt,500px);background:var(--frbg,#000);display:flex;align-items:center;justify-content:center;padding:40px 50px 30px;z-index:3}
-.stage .frtop .frt{color:var(--frfg,#fff);font-size:calc(118px * var(--frk,1));font-weight:900;line-height:1.22;text-align:center;letter-spacing:-.02em;white-space:pre-line;word-break:keep-all;font-family:Pretendard,'Noto Sans KR',sans-serif}
+.stage .frtop{position:absolute;left:0;right:0;top:var(--frtt,0px);height:var(--frth,500px);background:var(--frtb,#000);display:flex;align-items:var(--frta,center);justify-content:center;padding:var(--frtp,40px) 50px 30px;z-index:3}
+.stage .frtop .frt{color:var(--frfg,#fff);font-size:calc(118px * var(--frk,1));font-weight:900;line-height:1.22;text-align:center;letter-spacing:-.02em;white-space:pre-line;word-break:keep-all;font-family:Pretendard,'Noto Sans KR',sans-serif;text-shadow:var(--frts,none)}
 .stage .frtop .frt em,.stage .sub.fr em{font-style:normal;color:var(--frhl,#ff8a00)}
-.stage .frmid{position:absolute;left:0;right:0;top:var(--frt,500px);height:var(--frm,1040px);overflow:hidden;background:var(--sbg)}
+.stage .frmid{position:absolute;left:var(--frml,0px);right:var(--frml,0px);top:var(--frmt,500px);height:var(--frmh,1040px);overflow:hidden;background:var(--sbg);border-radius:var(--frmr,0px);box-shadow:var(--frmsh,none)}
 .stage .frin{position:absolute;left:0;top:0;width:1080px;height:1920px}
-.stage .frin.crop{top:calc((var(--frm,1040px) - 1920px)/2)}
+.stage .frin.crop{top:calc((var(--frmh,1040px) - 1920px)/2);left:calc(0px - var(--frml,0px))}
 .stage .frin.fit{left:50%;transform-origin:50% 0;transform:translateX(-50%) scale(var(--frs,.54))}
-.stage.fr .frbot{position:absolute;left:0;right:0;bottom:0;top:calc(var(--frt,500px) + var(--frm,1040px));background:var(--frbg,#000)}
-.stage.fr .sub{top:calc(var(--frt,500px) + var(--frm,1040px));bottom:0;left:40px;right:40px;display:flex;align-items:center;justify-content:center;z-index:4}
-.stage.fr .sub span{background:transparent;text-shadow:none;-webkit-text-stroke:0;color:var(--frsf,#fff);font-size:calc(70px * var(--subk,1));font-weight:800;padding:0}.stage.v .sub.mid{top:62%}
+.stage.fr .frbot{position:absolute;left:0;right:0;bottom:0;height:var(--frb,380px);background:var(--frbg,#000)}
+.stage.fr .sub{transform:none;top:var(--frst,1540px);height:var(--frsh,380px);bottom:auto;left:0;right:0;padding:0 40px;display:flex;align-items:var(--frsa,center);justify-content:center;z-index:4;background:var(--frsbg,transparent)}
+.stage.fr .sub span{background:transparent;text-shadow:var(--frss,none);-webkit-text-stroke:0;color:var(--frsf,#fff);font-size:calc(70px * var(--subk,1));font-weight:800;padding:0 0 var(--frspb,0px)}.stage.v .sub.mid{top:62%}
 .stage.v .hd{font-size:120px}.stage.v .ttl{font-size:78px;margin-bottom:70px}.stage.v .big{font-size:250px}.stage.v .q{font-size:100px}.stage.v .qtx{font-size:84px}
 .stage.v .stp{zoom:.62}.stage.v .bars{zoom:.68}.stage.v .phone{zoom:.86}.stage.v .flw{zoom:.54}.stage.v .tln{zoom:.6}.stage.v .irow{zoom:.62}.stage.v .sbx,.stage.v .srl{zoom:.78}.stage.v .rkl{zoom:.84}.stage.v .ph0{zoom:.7}
 .stage.v .cmp{flex-direction:column;gap:30px;zoom:.86}.stage.v .vs{transform:rotate(90deg)}
@@ -982,13 +982,25 @@ const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['a
 const subSt=()=>({bg:'#000000',op:.86,fg:'#ffffff',look:'box',k:1,pos:'low',...(P&&P.subSt||{})});
 /* 쇼츠 틀 (세로 영상 전체 공통): 위 제목 띠 · 가운데 화면 · 아래 자막 띠 */
 const frOn=()=>VERT()&&!!(P&&P.frame&&P.frame.on);
-const frSt=()=>({on:false,title:'',bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',k:1,hl1:true,...(P&&P.frame||{})});
+const frSt=()=>({on:false,tpos:'band',spos:'band',card:false,title:'',bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',k:1,hl1:true,...(P&&P.frame||{})});
 const FR_T=500,FR_M=1040;
+const FR_TP=[['band','위 띠'],['overlay','화면 위에 겹치기'],['bottom','아래 띠'],['none','없음']],FR_SP=[['band','아래 띠'],['overlay','화면 위에 겹치기'],['mid','가운데'],['none','없음']];
 const frHtml=t=>esc(t||'').replace(/\{([^}]*)\}/g,'<em>$1</em>');
-function frVars(){const f=frSt();return `;--frt:${FR_T}px;--frm:${FR_M}px;--frs:${(FR_M/1920).toFixed(4)};--frbg:${f.bg};--frfg:${f.fg};--frhl:${f.hl};--frsf:${f.sf};--frk:${+f.k||1}`}
+function frGeo(){const f=frSt(),tp=f.tpos||'band',sp=f.spos||'band',T=tp==='band'?500:0,SB=sp==='band'?380:0,TB=tp==='bottom'?420:0,B=SB+TB,M=1920-T-B,pad=f.card?44:0,mh=M-pad*2,mt=T+pad;
+  const sh='0 4px 14px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.9)';
+  const g={'--frt':T,'--frm':M,'--frb':B,'--frmt':mt,'--frmh':mh,'--frml':pad,'--frmr':f.card?40:0,'--frs':(mh/1920).toFixed(4)};
+  if(tp==='band')Object.assign(g,{'--frtt':0,'--frth':500,'--frtb':f.bg});
+  else if(tp==='overlay')Object.assign(g,{'--frtt':mt,'--frth':560,'--frtb':'linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,0))','--frta':'flex-start','--frtp':'110px','--frts':sh});
+  else if(tp==='bottom')Object.assign(g,{'--frtt':T+M,'--frth':420,'--frtb':f.bg});
+  if(sp==='band')Object.assign(g,{'--frst':T+M+TB,'--frsh':SB});
+  else if(sp==='overlay')Object.assign(g,{'--frst':mt+mh-420,'--frsh':420,'--frsbg':(+f.sy||0)<-60?'transparent':'linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.65))','--frsa':'flex-end','--frspb':'110px','--frss':sh});
+  else if(sp==='mid')Object.assign(g,{'--frst':mt+mh*.58,'--frsh':300,'--frss':sh});
+  g['--frst']=(g['--frst']||0)+(+f.sy||0);
+  return Object.entries(g).map(([k,v])=>`;${k}:${typeof v==='number'?v+'px':v}`).join('').replace(/--frs:([\d.]+)px/,'--frs:$1')}
+function frVars(){const f=frSt();return frGeo()+`;--frbg:${f.bg};--frfg:${f.fg};--frhl:${f.hl};--frsf:${f.sf};--frk:${+f.k||1}`}
 const SUB_LOOK=[['box','박스'],['outline','외곽선 (쇼츠)'],['shadow','그림자만']];
 const hexA=(h,a)=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
-function subVars(s){const q=subSt(),ac=((s&&s.style&&s.style.ac)||DSTYLE.ac);const bg=q.bg==='acc'?ac:q.bg,fg=q.fg==='acc'?ac:q.fg,k=`;--subk:${+q.k||1}`;
+function subVars(s){const q=subSt(),ac=((s&&s.style&&s.style.ac)||DSTYLE.ac);const bg=q.bg==='acc'?ac:q.bg,fg=q.fg==='acc'?ac:q.fg,k=`;--subk:${+q.k||1};--suby:${+q.y||0}px`;
   if(q.look==='outline')return `;--subbg:transparent;--subfg:${fg};--subsh:0 6px 14px rgba(0,0,0,.45);--substk:${Math.round(12*(+q.k||1))}px ${q.bg==='none'||q.bg==='#ffffff'?'#000':bg}`+k;
   if(q.look==='shadow')return `;--subbg:transparent;--subfg:${fg};--subsh:0 3px 12px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)`+k;
   return (q.bg==='none'?`;--subbg:transparent;--subfg:${fg};--subsh:0 3px 12px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)`:`;--subbg:${hexA(bg,q.op)};--subfg:${fg};--subsh:none`)+k}
@@ -1019,7 +1031,7 @@ function kinWords(root){
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s);stageEl.classList.toggle('v',VERT());stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const inner=`${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':build(s)}</div><div class="xov"></div>`;
   const fr=frOn();stageEl.classList.toggle('fr',fr);
-  stageEl.innerHTML=fr?`<div class="frtop"><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}">${inner}</div></div><div class="frbot"></div><div class="sub fr"><span></span></div>`
+  stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}">${inner}</div></div><div class="frbot"></div><div class="sub fr"${frSt().spos==='none'?' hidden':''}><span></span></div>`
     :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
@@ -1456,14 +1468,19 @@ function renderInsp(){
   <label class="f" for="fld-nar">내레이션 · 자막</label><textarea id="fld-nar" rows="3">${esc(s.narration)}</textarea>
   <div class="subpv" id="subPv">${chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('')}</div>
   <p class="hint" style="margin:4px 0 0">자막이 위처럼 끊겨요. 원하는 곳에서 <b>Enter</b>를 누르면 거기서 끊겨요.</p>
-  ${VERT()?(()=>{const f=frSt();return `<label class="f">쇼츠 틀 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips"><button class="chip" data-fron="0" aria-pressed="${!f.on}">틀 없음</button><button class="chip" data-fron="1" aria-pressed="${f.on}">위 제목 + 아래 자막</button></div>
-  ${f.on?`<label class="f" for="frTitle">위 제목 <span class="hint" style="margin:0">· Enter로 줄 바꿈, {중괄호}는 강조 색</span></label><textarea id="frTitle" rows="2" placeholder="예: 들개를 향한&#10;{수사자의 복수!}">${esc(f.title||'')}</textarea>
+  ${VERT()?(()=>{const f=frSt();return `<label class="f">쇼츠 틀 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips"><button class="chip" data-fron="0" aria-pressed="${!f.on}">틀 없음</button><button class="chip" data-fron="1" aria-pressed="${f.on}">틀 쓰기</button></div>
+  ${f.on?`<label class="f">제목 자리</label><div class="chips">${FR_TP.map(([k,n])=>`<button class="chip" data-frt="${k}" aria-pressed="${(f.tpos||'band')===k}">${n}</button>`).join('')}</div>
+  <label class="f">자막 자리</label><div class="chips">${FR_SP.map(([k,n])=>`<button class="chip" data-frs="${k}" aria-pressed="${(f.spos||'band')===k}">${n}</button>`).join('')}</div>
+  <label class="f">가운데 화면</label><div class="chips"><button class="chip" data-frc="0" aria-pressed="${!f.card}">꽉 채우기</button><button class="chip" data-frc="1" aria-pressed="${!!f.card}">카드처럼 (둥근 모서리)</button></div>`:''}
+  ${f.on?`${(f.tpos||'band')==='none'?'':`<label class="f" for="frTitle">제목 <span class="hint" style="margin:0">· Enter로 줄 바꿈, {중괄호}는 강조 색</span></label>`}${(f.tpos||'band')==='none'?'':`<textarea id="frTitle" rows="2" placeholder="예: 들개를 향한&#10;{수사자의 복수!}">${esc(f.title||'')}</textarea>`}
   <label class="f" for="frK">제목 크기 ${Math.round(f.k*100)}%</label><input type="range" id="frK" min="0.6" max="1.4" step="0.05" value="${f.k}">
   <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:8px"><label class="hint" style="margin:0">띠 색 <input type="color" id="frBg" value="${f.bg}"></label><label class="hint" style="margin:0">제목 글자 <input type="color" id="frFg" value="${f.fg}"></label><label class="hint" style="margin:0">강조 색 <input type="color" id="frHl" value="${f.hl}"></label><label class="hint" style="margin:0">자막 글자 <input type="color" id="frSf" value="${f.sf}"></label></div>
-  <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="frHl1"${f.hl1?' checked':''}> 자막 첫 단어를 강조 색으로</label>`:''}`})():''}
+  <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="frHl1"${f.hl1?' checked':''}> 자막 첫 단어를 강조 색으로</label>
+  ${(f.spos||'band')==='none'?'':`<label class="f" for="frSy">자막 높이 <b id="frSyV">${(+f.sy||0)<0?'위로 '+(-f.sy):(+f.sy||0)>0?'아래로 '+f.sy:'기본'}</b></label><div class="mvz"><span>↑ 위로</span><input type="range" id="frSy" min="-900" max="300" step="10" value="${-(-(f.sy||0))}"><span>아래로 ↓</span></div>`}`:''}`})():''}
   ${frOn()?'':(()=>{const q=subSt();return `<label class="f">자막 모양 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips">${SUB_LOOK.map(([k,n])=>`<button class="chip" data-sublook="${k}" aria-pressed="${q.look===k}">${n}</button>`).join('')}</div>
   <label class="f" for="subK">자막 크기 ${Math.round(q.k*100)}%</label><input type="range" id="subK" min="0.7" max="1.6" step="0.05" value="${q.k}">
   <label class="f">자막 위치</label><div class="chips"><button class="chip" data-subpos="low" aria-pressed="${q.pos!=='mid'}">아래</button><button class="chip" data-subpos="mid" aria-pressed="${q.pos==='mid'}">가운데 아래</button></div>
+  <label class="f" for="subY">자막 높이 <b id="subYV">${(+q.y||0)<0?'위로 '+(-q.y):(+q.y||0)>0?'아래로 '+q.y:'기본'}</b></label><div class="mvz"><span>↑ 위로</span><input type="range" id="subY" min="-700" max="60" step="10" value="${+q.y||0}"><span>아래로 ↓</span></div>
   <label class="f">${q.look==='outline'?'외곽선 색':'자막 배경'}</label><div class="chips">${SUB_BG.map(([k,n])=>`<button class="chip" data-subbg="${k}" aria-pressed="${q.bg===k}">${n}</button>`).join('')}<input type="color" id="subBgC" value="${/^#/.test(q.bg)?q.bg:'#000000'}" aria-label="자막 배경 색 직접 고르기"></div>
   ${q.bg==='none'?'':`<label class="f" for="subOp">자막 배경 진하기 ${Math.round(q.op*100)}%</label><input type="range" id="subOp" min="0.2" max="1" step="0.05" value="${q.op}">`}
   <label class="f">자막 글자 색</label><div class="chips">${SUB_FG.map(([k,n])=>`<button class="chip" data-subfg="${k}" aria-pressed="${q.fg===k}">${n}</button>`).join('')}<input type="color" id="subFgC" value="${/^#/.test(q.fg)?q.fg:'#ffffff'}" aria-label="자막 글자 색 직접 고르기"></div>`})()}${frOn()?`<label class="f" for="subK">자막 크기 ${Math.round(subSt().k*100)}%</label><input type="range" id="subK" min="0.7" max="1.6" step="0.05" value="${subSt().k}">`:''}
@@ -1527,6 +1544,8 @@ insp.addEventListener('change',e=>{
   else if(el.id==='fld-trans'){s.style.trans=el.value;touch();toast('전환은 「재생」 중에 장면이 바뀔 때 보여요')}
   else if(el.id==='fld-kin'){s.style.kin=el.checked;t=0;playing=true;mountMain();touch()}
   else if(el.id==='fld-float'){s.style.float=el.checked;changed()}
+  else if(el.id==='subY'){const q=subSt();q.y=+el.value;P.subSt=q;const lb=$('subYV');if(lb)lb.textContent=q.y<0?'위로 '+(-q.y):q.y>0?'아래로 '+q.y:'기본';mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},500);touch()}
+  else if(el.id==='frSy'){const f=frSt();f.sy=+el.value;P.frame=f;const lb=$('frSyV');if(lb)lb.textContent=f.sy<0?'위로 '+(-f.sy):f.sy>0?'아래로 '+f.sy:'기본';mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},500);touch()}
   else if(['frTitle','frK','frBg','frFg','frHl','frSf','frHl1'].includes(el.id)){const f=frSt();
     if(el.id==='frTitle')f.title=el.value;else if(el.id==='frK'){f.k=+el.value;const lb=el.previousElementSibling;if(lb)lb.textContent=`제목 크기 ${Math.round(f.k*100)}%`}
     else if(el.id==='frHl1')f.hl1=el.checked;else f[{frBg:'bg',frFg:'fg',frHl:'hl',frSf:'sf'}[el.id]]=el.value;
@@ -1535,6 +1554,7 @@ insp.addEventListener('change',e=>{
 let frT=0;
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
+  if(b.dataset.frt||b.dataset.frs||b.dataset.frc){const f=frSt();if(b.dataset.frt)f.tpos=b.dataset.frt;if(b.dataset.frs)f.spos=b.dataset.frs;if(b.dataset.frc)f.card=b.dataset.frc==='1';P.frame=f;changed(true);renderThumbs();return}
   if(b.dataset.fron){const f=frSt();f.on=b.dataset.fron==='1';if(f.on&&!f.title)f.title=P.title||'';P.frame=f;changed(true);renderThumbs();return}
   if(b.dataset.sublook||b.dataset.subpos){P.subSt={...subSt(),...(b.dataset.sublook?{look:b.dataset.sublook}:{pos:b.dataset.subpos})};changed(true);renderThumbs();return}
   if(b.dataset.subbg||b.dataset.subfg){P.subSt={...subSt(),...(b.dataset.subbg?{bg:b.dataset.subbg}:{fg:b.dataset.subfg})};changed(true);renderThumbs();return}
