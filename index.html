@@ -1257,7 +1257,10 @@ async function pvSay(i,btn){const s=P.scenes[i];if(!s||!String(s.narration||'').
     if(!ttsOk(s)){if(auBusy){toast('목소리를 만드는 중이에요. 잠시만요');return}btn.disabled=true;btn.textContent='⏳ 만드는 중';await makeAllVoices(i);renderList();btn=null}
     const b=await narBuf(s);if(!b)return;const ac=AC();if(ac.state==='suspended')await ac.resume();const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start();pvSrc=src}
   catch(e){toast(e&&e.message||'목소리를 만들지 못했어요')}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'}}}
-$('pvVoice').onclick=async()=>{await makeAllVoices();renderList()};
+$('pvVoice').onclick=async()=>{const b=$('pvVoice');if(auBusy)return;b.disabled=true;b.textContent='⏳ 목소리 만드는 중…';
+  try{await makeAllVoices()}finally{b.disabled=false;b.textContent='목소리 모두 만들기';renderList()}};
+/* 만드는 동안 문단 버튼도 바로바로 바뀌게 */
+function pvSayLabels(){document.querySelectorAll('#pvGrid .pvc').forEach(c=>{const s=P.scenes[+c.dataset.i],b=c.querySelector('[data-pv=say]');if(s&&b&&!b.disabled)b.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'})}
 $('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){if(b.dataset.pv==='say'){pvSay(+b.closest('.pvc').dataset.i,b);return}
   if(b.dataset.pv==='del'){const i=+b.closest('.pvc').dataset.i;if(P.scenes.length<=1){toast('장면이 하나뿐이라 지울 수 없어요');return}const gone=P.scenes.splice(i,1)[0];if(sel>=P.scenes.length)sel=P.scenes.length-1;touch();renderList();toast(`${i+1}번 장면을 지웠어요`,'되돌리기',()=>{P.scenes.splice(i,0,gone);touch();renderList()});return}if(b.dataset.pv==='end')pvAdd(P.scenes.length);else pvAdd(+b.closest('.pvc').dataset.i+1);return}
   const bx=e.target.closest('.pvc .box');if(!bx)return;sel=+bx.closest('.pvc').dataset.i;cutSel=0;t=D(cur());setStep(2)});
@@ -2228,7 +2231,7 @@ async function makeAllVoices(only){
   try{
     if(!list.length){toast('모든 장면 목소리가 이미 만들어져 있어요');return}
     const wait=w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다렸다가 이어서 만들어요… (${n} / ${list.length} 완료)`);
-    const after=()=>{touch();if(step===4){renderStats();drawTL()}if(step===2)renderInsp()};
+    const after=()=>{if(step===1){try{pvSayLabels();pvTimes()}catch{}}touch();if(step===4){renderStats();drawTL()}if(step===2)renderInsp()};
     let i=0;
     while(i<list.length){
       const cached=await idbGet(ttsKey(list[i]));
@@ -2244,7 +2247,8 @@ async function makeAllVoices(only){
   finally{auBusy=false;if(btn){btn.disabled=false;btn.textContent=lbl}auRender()}
 }
 let auT0=0,auBase='';setInterval(()=>{if(auBusy&&auBase&&!/기다/.test(auBase)){const e=$('auMsg');if(e)e.textContent=`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초 (8장면 묶음에 보통 1분쯤 걸려요)`}},1000);
-const auMsg=m=>{auBase=m;auT0=Date.now();const e=$('auMsg');if(e)e.textContent=m;const q=$('pvMsg');if(q&&step===1)q.textContent=m};
+const auMsg=m=>{auBase=m;auT0=Date.now();const e=$('auMsg');if(e)e.textContent=m;const q=$('pvMsg');if(q&&step===1)q.textContent=m;
+  const vb=$('pvVoice');if(vb&&vb.disabled){const x=String(m).match(/(\d+)(?:~\d+)? \/ (\d+)/);vb.textContent=x?`⏳ 만드는 중 ${x[1]}/${x[2]}`:/기다/.test(m)?'⏳ 잠시 기다리는 중…':'⏳ 목소리 만드는 중…'}};
 
 /* 소리 만들기 (오프라인 합성) */
 const mtof=m=>440*2**((m-69)/12);
