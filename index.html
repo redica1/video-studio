@@ -2385,11 +2385,11 @@ const TONES=['친근한 존댓말','차분한 강의체','빠르고 경쾌하게
 const nScenes=m=>Math.min(120,Math.max(3,Math.round(m*60/(VERT()?4:5))));
 const W=()=>(P.wiz=P.wiz||{stage:'chan'});
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy'])if(x in k)s.style[x]=k[x]})}
-const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기','완료'];
-const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,review:3,design:4,finish:5};
+const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기'];
+const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,review:3,design:4,finish:4};
 function wizProg(w){
   const at=WAT[w.stage]??0;
-  const go=['chan','start','src','review','design','finish'];
+  const go=['chan','start','src','review','design'];
   return `<div class="wz-prog">${WSTEPS.map((n,i)=>i<at?`<button class="ok" data-w="go" data-to="${go[i]}" title="이 단계로 돌아가기">${i+1}. ${n} ✓</button>`:`<span class="${i===at?'on':''}">${i+1}. ${n}</span>`).join('')}</div>`;
 }
 const navBar=(prev,next)=>`<div class="wnav">${prev?`<button class="btn ghost" data-w="go" data-to="${prev}">← 이전</button>`:'<span></span>'}${next||''}</div>`;
@@ -2421,7 +2421,7 @@ function chForm(k,v){
 const chRead=()=>{const g=id=>($(id)?.value||'').trim();return {n:g('chN'),desc:g('chD'),cat:g('chC'),preset:g('chP'),voice:g('chV'),vtone:g('chVT'),tone:g('chT'),ending:g('chE'),note:g('chNo')}};
 function renderWiz(){
   const w=W(), c=catOf(P);
-  if(w.stage==='done')w.stage='review';
+  if(w.stage==='done')w.stage='review';if(w.stage==='finish')w.stage='design';
   if(!w.src&&!['chan','start'].includes(w.stage))w.src=w.has===false?'topic':w.url?'link':'paste';
   if(!WAT.hasOwnProperty(w.stage))w.stage='chan';
   const st=w.stage; $('v1').classList.toggle('solo',!['review','design','finish'].includes(st));
@@ -2479,7 +2479,7 @@ function renderWiz(){
        <p class="hint" style="margin:0 0 8px">사람·상황 장면은 제미나이가 그림을 그려요. 같은 그림체로 그려요.</p>
        <div class="chips">${ILLS.map(([k,n])=>`<button class="chip" data-w="ill" data-v="${k}" aria-pressed="${(P.ill||'line')===k}">${n}</button>`).join('')}</div>
        <button class="btn ${w.designed&&left?'pri ':''}wide" style="margin-top:10px" data-w="ills"${!ai.length?' disabled':''}>${left?`그림 ${left}장 만들기`:'그림 모두 다시 만들기'}</button>`:''})()}`)
-      +navBar('review',`<button class="btn ${w.designed?'pri':''}" data-w="go" data-to="finish">${w.designed?'다음 →':'건너뛰기 →'}</button>`);
+      +navBar('review',`<button class="btn pri" data-w="ok">장면 꾸미기로 →</button>`);
   }else{
     h+=scr(w.confirmed?'대본을 확정했어요 ✓':'준비가 끝났어요',`장면 ${P.scenes.length}개 · 예상 ${Math.floor(P.scenes.reduce((a,x)=>a+D(x),0)/60)}분 ${Math.round(P.scenes.reduce((a,x)=>a+D(x),0)%60)}초. 다음은 장면마다 화면을 보며 글자·색·움직임을 고르는 단계예요.`,
       `<button class="btn pri wide" data-w="ok">대본 확정하고 장면 꾸미기로 →</button>
