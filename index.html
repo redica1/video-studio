@@ -236,6 +236,8 @@ body.vert .sbc .box,body.vert .mvpad,body.vert .fpick,body.vert .cutth img,body.
 body.vert .sbgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 body.vert .th .box{width:108px;height:192px}
 body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-left:auto;margin-right:auto}
+.setm{position:relative}.setmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;padding:6px;display:grid;gap:4px;min-width:170px}.setmenu .btn{justify-content:flex-start;text-align:left;border:0;width:100%}.setmenu .btn:hover{background:var(--bg)}
+#setBtn.need{border-color:var(--ac);color:var(--ac)}
 .artabs{display:flex;gap:2px;background:var(--bg);border-radius:10px;padding:3px;flex:none}.artabs button{border:0;background:transparent;border-radius:8px;min-height:32px;padding:0 12px;font:inherit;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}.artabs button[aria-selected=true]{background:var(--panel);color:var(--ac);box-shadow:0 1px 2px #0002}
 /* ===== 영상 화면 (1920x1080) ===== */
 .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--sbg);color:var(--sfg);font-family:var(--sf),Pretendard,'Noto Sans KR',sans-serif;--hl:color-mix(in srgb,var(--ac) 24%,transparent)}
@@ -351,10 +353,10 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   </nav>
   <div class="hdr-r">
     <span id="saveState">저장 준비 중</span>
-    <select id="plist" aria-label="내 영상 프로젝트"></select>
+    <select id="plist" aria-label="내 프로젝트 목록" title="내 프로젝트 목록"></select>
     <button class="btn sm" id="newP">+ 새 영상</button>
-    <button class="btn sm" id="vOpen">목소리</button>
-    <button class="btn sm" id="aiSet">AI 설정</button>
+    <div class="setm"><button class="btn sm" id="setBtn" aria-haspopup="menu" aria-expanded="false">설정 ▾</button>
+      <div class="setmenu" id="setMenu" role="menu" hidden><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button></div></div>
     <button class="btn sm ghost" id="shImp" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button>
   </div>
 </header>
@@ -606,7 +608,11 @@ async function gemini1(prompt,onLen,opt,model){
 function fillModels(list,cur){const sel=$('gModel');const all=[...GDEF];for(const m of list||[])if(!all.some(x=>x[0]===m))all.push([m,m]);if(cur&&!all.some(x=>x[0]===cur))all.push([cur,cur]);sel.innerHTML=all.map(([v,n])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(n)}</option>`).join('')}
 function provUi(p){document.querySelectorAll('[data-prov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prov===p));$('cBox').style.opacity=p==='claude'?1:.5}
 function openAiDlg(){const g=gGet();$('gKey').value=g.key||'';$('cKey').value=g.ckey||'';$('cModel').value=g.cmodel||'claude-sonnet-5-5';provUi(g.provider||'gemini');$('cMsg').textContent=g.ckey?'Claude 키가 저장되어 있어요.':'';fillModels(g.models,g.model||GDEF[0][0]);$('gMsg').textContent=g.key?'키가 저장되어 있어요.':'키를 넣으면 AI 기능이 켜져요.';$('aiDlg').showModal()}
-function aiState(){const g=gGet(),has=g.provider==='claude'?!!g.ckey:!!g.key;$('aiSet').textContent=has?'AI 설정':'AI 설정 (키 필요)';$('aiSet').classList.toggle('pri',!has)}
+function aiState(){const g=gGet(),has=g.provider==='claude'?!!g.ckey:!!g.key;$('aiSet').textContent=has?'AI 설정':'AI 설정 (키 필요)';$('aiSet').classList.toggle('pri',!has);const sb=$('setBtn');if(sb){sb.textContent=has?'설정 ▾':'설정 · 키 필요 ▾';sb.classList.toggle('need',!has)}}
+/* 설정 메뉴: AI 설정 · 목소리 */
+$('setBtn').onclick=e=>{e.stopPropagation();const m=$('setMenu'),o=m.hidden;m.hidden=!o;$('setBtn').setAttribute('aria-expanded',o)};
+document.addEventListener('click',e=>{const m=$('setMenu');if(m&&!m.hidden&&(!e.target.closest('.setm')||e.target.closest('#setMenu .btn'))){m.hidden=true;$('setBtn').setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=$('setMenu');if(m&&!m.hidden){m.hidden=true;$('setBtn').setAttribute('aria-expanded','false')}}});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const cl=x=>x<0?0:x>1?1:x, eo=x=>1-(1-x)**3, eb=x=>{const c=1.70158;return 1+(c+1)*((x-1)**3)+c*((x-1)**2)};
@@ -1063,9 +1069,11 @@ async function listProjects(){
   return arr;
 }
 function refreshPlist(){
-  const arr=[...projects.filter(x=>x.id!==P.id),{id:P.id,title:P.title,updatedAt:P.updatedAt}].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const arr=[...projects.filter(x=>x.id!==P.id),{id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar}].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   const sel=$('plist');
-  sel.innerHTML=arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}</option>`).join('');
+  const md=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
+  sel.innerHTML=`<optgroup label="내 프로젝트 (${arr.length}개) · 고르면 그 영상으로 바뀌어요">`+arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${x.ar==='9:16'?'[세로]':'[가로]'} ${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}${x.updatedAt?' · '+md(x.updatedAt):''}</option>`).join('')+'</optgroup>';
+  sel.title='내 프로젝트 목록';
 }
 function openProject(p){
   setTimeout(()=>{try{imgPreload();cutPreload()}catch{}},50);
@@ -1442,7 +1450,7 @@ $('shImp').onclick=()=>shOpen();
 async function importShorts(pid){
   let all={};try{all=JSON.parse(localStorage.getItem('shorts-studio.projects')||'{}')}catch{}
   const sp=all[pid];if(!sp){toast('가져올 쇼츠 프로젝트를 이 브라우저에서 찾지 못했어요');return false}
-  if(dirty)await saveNow();projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt});
+  if(dirty)await saveNow();projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
   const cat=P.cat||'explain',pre=CATS[cat].presets[0].style,scenes=[];let n=0;
   for(const x of sp.scenes||[]){
     const sc={...blankScene(),style:{...DSTYLE,...pre,trans:'cut'},narration:String(x.narration||''),dur:+x.dur||null};
@@ -2703,7 +2711,7 @@ ${memo?'원하는 방향: '+memo:''}
         c.id=uid();c.narration=String(y.narration||'');c.dur=null;delete c.tts;c.style={...c.style,trans:c.style&&c.style.trans==='cut'?'cut':'fade'};
         (c.cuts||[]).forEach(q=>{q.id=uid();delete q.len});return c});
       const np={...JSON.parse(JSON.stringify({cat:src.cat,chan:src.chan||'',preset:src.preset||0,rules:src.rules,audio:src.audio,subSt:src.subSt,subMax:src.subMax})),wiz:{stage:'done'},id:uid(),title:String(x.title||`${src.title||'영상'} · 쇼츠 ${k+1}`),topic:src.topic||'',ar:'9:16',fromLong:src.id,updatedAt:Date.now(),scenes};
-      projects=projects.filter(q=>q.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt});
+      projects=projects.filter(q=>q.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
       openProject(np);touch();await saveNow();made.push(np.title)}
     $('toShDlg').close();setStep(3);toast(`쇼츠 ${made.length}개를 새 세로 프로젝트로 만들었어요: ${made.join(', ')}. 원래 영상은 그대로예요 (위 목록에서 고를 수 있어요)`);
   })};
@@ -2764,7 +2772,7 @@ function vRender(){
     +(vG!=='f'?sec('남성',VOICE_ALL.filter(v=>!v[5]&&v[2]==='m')):'')+(vG!=='m'?sec('여성',VOICE_ALL.filter(v=>v[2]==='f')):'');
 }
 function openVDlg(){
-  const arr=[...projects.filter(x=>x.id!==P.id),{id:P.id,title:P.title,updatedAt:P.updatedAt}].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const arr=[...projects.filter(x=>x.id!==P.id),{id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar}].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   $('vProj').innerHTML=arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}</option>`).join('');
   $('vTone').innerHTML=VTONES.map(([k,n])=>`<option value="${k}"${AUD().tone===k?' selected':''}>${n}</option>`).join('');
   $('vMsg').textContent='';vRender();if(!$('vDlg').open)$('vDlg').showModal();
@@ -2792,14 +2800,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 /* ---------- 프로젝트 관리 ---------- */
 $('newP').onclick=()=>{
-  projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt});
-  const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},id:uid(),title:'새 영상',topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
+  projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
+  const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
 };
 $('plist').onchange=e=>switchTo(e.target.value);
 async function switchTo(id){
   if(!id||id===P.id) return true;
   if(dirty) await saveNow();
-  projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt});
+  projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
   let p=null; const c=projCol();
   if(c){try{const d=await c.doc(id).get();if(d.exists)p={...d.data()}}catch{}}
   if(!p){p=lsGet()[id]||null}
@@ -2876,7 +2884,7 @@ async function connect(restored){
     const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
     if(d&&u){const id=await u.id();if(id){db=d;me=id}}
   }catch{}
-  projects=(await listProjects()).filter(x=>x.id!==P.id).map(x=>({id:x.id,title:x.title,updatedAt:x.updatedAt}));
+  projects=(await listProjects()).filter(x=>x.id!==P.id).map(x=>({id:x.id,title:x.title,updatedAt:x.updatedAt,ar:x.ar}));
   setSave(db?'계정에 자동 저장':'이 브라우저에 자동 저장 · 백업은 내보내기에서');
   if(!restored&&P.isSample&&projects.length&&!dirty){
     const first=(await listProjects())[0];
