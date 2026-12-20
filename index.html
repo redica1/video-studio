@@ -4,7 +4,7 @@
 <title>롱폼 영상 스튜디오</title>
 <meta name="description" content="유튜브 롱폼 설명 영상을 만드는 웹 도구입니다. 질문 카드에 답하며 영상 형식과 대본 방향을 고르면 장면별 내레이션이 만들어지고, 장면마다 모션그래픽·AI 이미지·실사 캡처 중 표현 방식과 템플릿, 색, 글꼴, 등장 효과를 정합니다. 스토리보드에서 스타일 규칙을 확인해 승인한 뒤 자막 SRT와 대본을 내려받습니다. 흰 배경에 파란 포인트, 아래 검은 자막 박스가 기본입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@400;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0f1013);--panel:light-dark(#fff,#1a1c20);--ink:light-dark(#111318,#eceef2);--mute:light-dark(#5f6672,#9aa1ad);--line:light-dark(#e1e4ea,#2b2e35);--ac:#2563eb;--acs:light-dark(#e8efff,#1b2849)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -170,6 +170,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .opt:hover{border-color:var(--mute)}.opt[aria-pressed=true]{border-color:var(--ac);background:var(--acs)}
 .opt b{display:block;font-size:15px}.opt small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .opt ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}
+.chrow{display:flex;gap:8px;align-items:stretch}.chrow .opt{flex:1}.chrow .ched{margin-top:8px;flex:0 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:var(--mute)}.chrow .ched:hover{color:var(--ac);border-color:var(--ac)}
+.chform{border:1px solid var(--ac);border-radius:12px;padding:6px 14px 14px;margin-top:10px;background:var(--panel)}.chform .row{margin-top:12px}
 .pswatch{display:inline-flex;gap:3px;margin-right:6px;vertical-align:-1px}.pswatch i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
 /* step 3 storyboard */
 #v3{grid-template-columns:minmax(0,1fr)}
@@ -628,7 +630,7 @@ const CATS={
   intro:`너는 얼굴 없이 내레이션, 자료 화면, 숫자 그래픽으로 소식을 전하는 한국어 유튜브 뉴스 브리핑 영상의 작가 겸 디자이너야. 아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.`,
   tips:'확인되지 않은 사실과 숫자는 쓰지 말고, 출처가 필요한 대목은 내레이션에 "~에 따르면"을 넣어.'}
 };
-{const EP=CATS.explain.presets,TAIL='아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.';
+{const EP=CATS.explain.presets,ARTP=[{n:'갤러리 크림',style:{bg:'cream',ac:'#9a3412',font:'Noto Serif KR',motion:'fade',zoom:false}},{n:'미술관 블랙',style:{bg:'black',ac:'#d4af37',font:'Noto Serif KR',motion:'fade',zoom:false}},{n:'화이트 큐브',style:{bg:'white',ac:'#111318',font:'Noto Serif KR',motion:'up',zoom:false}},{n:'네이비 골드',style:{bg:'navy',ac:'#fbbf24',font:'Noto Serif KR',motion:'blur',zoom:false}},{n:'정원 초록',style:{bg:'forest',ac:'#e9c46a',font:'Noto Serif KR',motion:'fade',zoom:false}},{n:'모던 레드',style:{bg:'white',ac:'#b91c1c',font:'Pretendard',motion:'mask',zoom:false}}],TAIL='아래에 검은 박스 자막이 따로 들어가니 화면 글자는 짧게 써.';
 Object.assign(CATS,{
  howto:{n:'하우투 · 따라하기',desc:'앱·사이트 사용법이나 방법을 단계별로 따라 하게 보여주는 영상',
   tpls:['flow','steps','check','search','chat','focus','iconrow','title','compare','question','image'],presets:EP,
@@ -659,9 +661,39 @@ Object.assign(CATS,{
   tpls:['focus','flow','iconrow','compare','check','title','question','steps','bars','donut','quote'],presets:EP,
   rules:[...BASERULES,'새 용어가 나오면 한 줄 정의를 화면에 보여주기','끝에 오늘 배운 것을 체크리스트로 정리'],
   intro:`너는 어려운 개념을 쉬운 말과 비유로 풀어 주는 한국어 유튜브 강의 영상의 작가 겸 디자이너야. 중학생도 이해할 수 있게 써. ${TAIL}`,
-  tips:'정의와 예시를 짝지어 보여줘.'}
+  tips:'정의와 예시를 짝지어 보여줘.'},
+ article:{n:'아티클 · 깊이 읽기',desc:'한 주제를 기사·칼럼처럼 깊이 풀어 주는 영상 (명화·작가·미술관 해설에 잘 맞아요)',
+  tpls:['title','focus','quote','timeline','compare','question','count','iconrow','flow','strike','check','image'],presets:[...ARTP,...EP.slice(0,4)],
+  rules:[...BASERULES,'작품·인물·장소는 실제 사진이나 그림으로 직접 보여주기','작품을 보여줄 땐 작품명·작가·연도를 화면 구석에 적기','확인된 사실과 해석을 나눠서 말하기'],
+  intro:`너는 한 주제를 기사·칼럼처럼 깊이 있게 풀어 주는 한국어 유튜브 아티클 영상의 작가 겸 디자이너야. 배경-핵심-의미 순서로, 사실은 정확하게, 해석은 해석이라고 밝히며 써. ${TAIL}`,
+  tips:'연도·이름·숫자는 확실한 것만 쓰고, 모르면 쓰지 마. 해석은 「~로 보기도 해요」처럼 말해.'},
+ essay:{n:'에세이 · 감상',desc:'작품이나 장면을 보며 느낀 생각을 잔잔하게 들려주는 영상 (그림 한 점, 전시 감상에 잘 맞아요)',
+  tpls:['quote','title','focus','question','strike','timeline','compare','image'],presets:[...ARTP,...EP.slice(0,4)],
+  rules:['한 장면에는 생각 하나만','그림·사진은 천천히 보여주되 천천히 확대·이동하는 움직임 주기','화면 글은 짧은 한 줄이나 인용만, 긴 문장은 자막이 맡기','효과음은 거의 쓰지 않고 배경음은 잔잔하게','마지막은 질문이나 여운이 남는 한 줄로'],
+  intro:`너는 그림·장면·경험을 보며 느낀 생각을 1인칭으로 조용히 들려주는 한국어 유튜브 에세이 영상의 작가 겸 디자이너야. 정보보다 감정과 시선을 따라가고, 문장은 짧고 담백하게 써. ${TAIL}`,
+  tips:'작품 사실(제목·작가·연도)은 정확히, 느낌은 솔직하게 쓰고 과장하지 마.'},
+ brandstory:{n:'브랜드 스토리',desc:'브랜드·회사·서비스가 왜 시작됐고 무엇을 믿는지 이야기로 보여주는 영상',
+  tpls:['title','question','timeline','quote','focus','iconrow','count','strike','flow','check','image'],presets:EP,
+  rules:[...BASERULES,'처음에 「왜 시작했는지」를 질문이나 장면으로 보여주기','브랜드 이름은 처음과 마지막 장면에 보여주기','성과 숫자는 실제 자료만 그래프로'],
+  intro:`너는 브랜드가 왜 시작됐고, 어떤 문제를 풀고, 무엇을 믿는지 이야기로 들려주는 한국어 브랜드 스토리 영상의 작가 겸 디자이너야. 시작(왜)-과정(어려움과 선택)-지금(약속) 흐름으로, 광고처럼 과장하지 말고 진솔하게 써. ${TAIL}`,
+  tips:'성과 숫자와 고객 후기는 실제로 받은 내용만 쓰고 지어내지 마.'}
 });}
 const catOf=p=>CATS[p&&p.cat]||CATS.explain;
+/* 채널(브랜드): 채널마다 기본 영상 종류·색 조합·목소리·대본 말투·AI 지침을 따로 둬요. 사용자가 화면에서 고치거나 새로 추가할 수 있어요 (브라우저에 저장).
+   주의: 「사장님 최고!」 같은 끝맺음은 그 채널 설정에만 넣고, 웹앱 기본값이나 다른 채널에 넣지 마세요. */
+const CHK='longform-studio.channels';
+const CH_BLANK={n:'',desc:'',cat:'',preset:'',voice:'',vtone:'',tone:'',ending:'',note:''};
+const CH_DEF={
+ rento:{n:'렌토',desc:''},
+ geo_mkt:{n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',ending:'사장님 최고!',note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
+ geo_biz:{n:'지오래빗 비즈',desc:'',ending:'사장님 최고!',note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'}};
+const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
+const chAll=()=>{const sv=chSaved(),o={};for(const k of Object.keys(CH_DEF))if(!(sv[k]&&sv[k].gone))o[k]={...CH_BLANK,...CH_DEF[k],...(sv[k]||{})};for(const [k,v] of Object.entries(sv))if(!CH_DEF[k]&&v&&!v.gone)o[k]={...CH_BLANK,...v};return o};
+const chGet=k=>k?chAll()[k]||null:null;
+const chSave=(k,v)=>{const sv=chSaved();sv[k]=v;try{localStorage.setItem(CHK,JSON.stringify(sv))}catch{}};
+const chRule=()=>{const c=chGet(P&&P.chan);if(!c)return '';const t=[c.desc&&`채널 소개: ${c.desc}`,c.note,c.ending&&`마지막 장면 내레이션은 반드시 「${c.ending}」로 끝내.`].filter(Boolean);
+  return t.length?`\n\n[채널 「${c.n}」 지침 — 이 채널 영상에만 해당하고, 다른 규칙과 겹치면 이 지침을 따라]\n${t.map(x=>'- '+x).join('\n')}`:''};
+const introOf=()=>catOf(P).intro+chRule();
 const BG={
  white:{n:'흰색',bg:'#ffffff',fg:'#111318',mute:'#6b7280',soft:'#eef1f6',gray:'#c5ccd8'},
  gray:{n:'연회색',bg:'#f1f3f6',fg:'#111318',mute:'#6b7280',soft:'#e1e5ec',gray:'#bcc4d0'},
@@ -672,7 +704,7 @@ const BG={
  accent:{n:'포인트색',bg:null,fg:'#ffffff',mute:'rgba(255,255,255,.8)',soft:'rgba(255,255,255,.18)',gray:'rgba(255,255,255,.5)',ac:'#ffe14d'}
 };
 const ACS=[['#2563eb','파랑'],['#ef4444','빨강'],['#16a34a','초록'],['#f97316','주황'],['#7c3aed','보라'],['#111318','검정']];
-const FONTS=[['Pretendard','프리텐다드'],['Noto Sans KR','본고딕'],['Gothic A1','고딕 A1'],['Black Han Sans','검은고딕'],['Do Hyeon','도현'],['Jua','주아']];
+const FONTS=[['Pretendard','프리텐다드'],['Noto Sans KR','본고딕'],['Gothic A1','고딕 A1'],['Black Han Sans','검은고딕'],['Do Hyeon','도현'],['Jua','주아'],['Noto Serif KR','본명조 (명조)']];
 const MOTIONS=[['pop','톡 튀어나오기'],['up','아래에서 올라오기'],['mask','선 아래에서 솟아오르기'],['blur','흐림이 걷히며'],['zoom','크게 들어와 착지'],['flip','카드 뒤집기'],['left','옆에서 밀려오기'],['fade','서서히 나타나기'],['cut','바로 나타나기']];
 const ENERGY=[['high','강하게 · 계속 움직임'],['mid','보통'],['low','차분하게']];
 const BGFX=[['shapes','날아다니는 도형'],['orbs','떠다니는 빛 방울'],['grid','흐르는 격자'],['rays','도는 빛줄기'],['dots','반짝이는 점'],['none','없음']];
@@ -888,7 +920,7 @@ function anim(stageEl,s,t,showSub){
 }
 
 /* ---------- 상태 ---------- */
-const sample=()=>({cat:'explain',preset:0,rules:BASERULES.join('\n'),wiz:{stage:'start'},id:uid(),title:'클로드로 영상 편집 자동화',topic:'클로드로 유튜브 영상 편집 자동화하는 법',isSample:true,updatedAt:0,scenes:[
+const sample=()=>({cat:'explain',preset:0,rules:BASERULES.join('\n'),wiz:{stage:'chan'},id:uid(),title:'클로드로 영상 편집 자동화',topic:'클로드로 유튜브 영상 편집 자동화하는 법',isSample:true,updatedAt:0,scenes:[
  {tpl:'title',narration:'영상 편집, 이제 대본만 쓰면 끝납니다. 오늘은 얼굴 없이 만드는 설명 영상을 자동으로 만드는 방법을 알려드릴게요.',f:{kicker:'영상 자동화',headline:'대본만 쓰면\n{편집}은 끝',sub:'얼굴 없이 만드는 설명 영상'}},
  {tpl:'question',narration:'그런데 정말 컷 편집과 자막을 매번 손으로 해야 할까요?',f:{q:'컷 편집과 자막,\n매번 손으로?',hint:'여기서 시간이 가장 많이 들어요'}},
  {tpl:'steps',narration:'흐름은 간단합니다. 대본을 쓰고, 장면마다 스타일을 고르고, 영상으로 내보낸 다음, 캡컷에서 마무리하면 돼요.',f:{title:'전체 흐름은 4단계',items:'대본 쓰기\n스타일 고르기\n영상 내보내기\n캡컷 마무리'}},
@@ -1919,29 +1951,62 @@ const MEDIA=[['motion','모션그래픽'],['ai','AI 이미지'],['real','실사�
 const LENS=[[3,'약 3분'],[5,'약 5분'],[8,'약 8분'],[10,'약 10분']];
 const TONES=['친근한 존댓말','차분한 강의체','빠르고 경쾌하게','전문가 브리핑'];
 const nScenes=m=>Math.min(120,Math.round(m*60/5));
-const W=()=>(P.wiz=P.wiz||{stage:'start'});
+const W=()=>(P.wiz=P.wiz||{stage:'chan'});
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy'])if(x in k)s.style[x]=k[x]})}
-const WSTEPS=['영상 종류','대본','장면 확인','화면 채우기','완료'];
-const WAT={start:0,src:1,link:1,paste:1,script:1,topic:1,pick:1,len:1,review:2,design:3,finish:4};
+const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기','완료'];
+const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,review:3,design:4,finish:5};
 function wizProg(w){
   const at=WAT[w.stage]??0;
-  const go=['start','src','review','design','finish'];
+  const go=['chan','start','src','review','design','finish'];
   return `<div class="wz-prog">${WSTEPS.map((n,i)=>i<at?`<button class="ok" data-w="go" data-to="${go[i]}" title="이 단계로 돌아가기">${i+1}. ${n} ✓</button>`:`<span class="${i===at?'on':''}">${i+1}. ${n}</span>`).join('')}</div>`;
 }
 const navBar=(prev,next)=>`<div class="wnav">${prev?`<button class="btn ghost" data-w="go" data-to="${prev}">← 이전</button>`:'<span></span>'}${next||''}</div>`;
 const scr=(title,desc,body)=>`<div class="wscr"><h3 class="wt">${title}</h3>${desc?`<p class="wd">${desc}</p>`:''}${body}</div>`;
+function setCat(k){if(!CATS[k])return;P.cat=k;P.rules=catOf(P).rules.join('\n');const ok=catOf(P).tpls;P.scenes.forEach(s=>{if(!ok.includes(s.tpl)){s.tpl=ok[0];s.f={...TPL[s.tpl].d}}});applyPreset(0)}
+function applyChan(k){
+  P.chan=k||''; const c=chGet(k); if(!c) return;
+  if(c.cat&&CATS[c.cat]&&c.cat!==P.cat)setCat(c.cat);
+  if(c.preset!==''&&c.preset!=null&&catOf(P).presets[+c.preset])applyPreset(+c.preset);
+  if(c.voice||c.vtone){const a=AUD();if(c.voice)a.voice=c.voice;if(c.vtone)a.tone=c.vtone;syncCps(a);try{auChanged()}catch{}}
+  if(c.tone)W().tone=c.tone;
+}
+const chSum=v=>[v.cat&&CATS[v.cat]&&CATS[v.cat].n.split(' · ')[0],v.voice&&'목소리 '+vInfo(v.voice)[1],v.tone&&'말투 '+v.tone,v.ending&&'끝맺음 「'+v.ending+'」'].filter(Boolean).join(' · ');
+function chForm(k,v){
+  const cat=CATS[v.cat]?v.cat:'', prs=(CATS[cat||'explain']).presets;
+  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([val,n])=>`<option value="${esc(val)}"${String(cur)===String(val)?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  return `<div class="chform"><div class="wq">${k==='+new'?'새 채널':esc(v.n)+' 설정'}</div>
+   <label class="f" for="chN">채널 이름</label><input id="chN" type="text" value="${esc(v.n)}">
+   <label class="f" for="chD">어떤 채널인가요? (AI가 대본 쓸 때 참고해요)</label><input id="chD" type="text" placeholder="예: 누구를 위해, 무엇을 다루는 채널인지 한 줄" value="${esc(v.desc)}">
+   <label class="f" for="chC">기본 영상 종류</label>${sel('chC',[['','정하지 않음'],...Object.entries(CATS).map(([x,c])=>[x,c.n])],cat)}
+   <label class="f" for="chP">기본 색 조합</label>${sel('chP',[['','정하지 않음'],...prs.map((p,i)=>[i,p.n])],v.preset)}
+   <label class="f" for="chV">기본 목소리</label>${sel('chV',[['','정하지 않음'],...VOICES],v.voice)}
+   <label class="f" for="chVT">목소리 말투 (읽는 느낌)</label>${sel('chVT',[['','정하지 않음'],...VTONES.map(x=>[x[0],x[1]])],v.vtone)}
+   <label class="f" for="chT">대본 말투</label><input id="chT" type="text" list="chTL" placeholder="예: 친근한 존댓말" value="${esc(v.tone)}"><datalist id="chTL">${TONES.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <label class="f" for="chE">끝맺음 말 (선택, 이 채널 영상에만 들어가요)</label><input id="chE" type="text" placeholder="비워 두면 넣지 않아요" value="${esc(v.ending)}">
+   <label class="f" for="chNo">AI에게 줄 채널 지침 (선택)</label><textarea id="chNo" rows="3" placeholder="예: 시청자는 누구인지, 꼭 지킬 말투나 피할 표현">${esc(v.note)}</textarea>
+   <div class="row"><button class="btn pri grow" data-w="chsave">저장</button><button class="btn ghost" data-w="chcancel">닫기</button>${k!=='+new'?'<button class="btn ghost" data-w="chdel">채널 지우기</button>':''}</div></div>`;
+}
+const chRead=()=>{const g=id=>($(id)?.value||'').trim();return {n:g('chN'),desc:g('chD'),cat:g('chC'),preset:g('chP'),voice:g('chV'),vtone:g('chVT'),tone:g('chT'),ending:g('chE'),note:g('chNo')}};
 function renderWiz(){
   const w=W(), c=catOf(P);
   if(w.stage==='done')w.stage='review';
-  if(!w.src&&w.stage!=='start')w.src=w.has===false?'topic':w.url?'link':'paste';
-  if(!WAT.hasOwnProperty(w.stage))w.stage='start';
+  if(!w.src&&!['chan','start'].includes(w.stage))w.src=w.has===false?'topic':w.url?'link':'paste';
+  if(!WAT.hasOwnProperty(w.stage))w.stage='chan';
   const st=w.stage; $('v1').classList.toggle('solo',!['review','design','finish'].includes(st));
   let h=wizProg(w);
-  if(st==='start'){
-    h+=scr('어떤 영상을 만들까요?','영상 종류와 색 조합을 골라요. 나중에 바꿔도 돼요.',
+  if(st==='chan'){
+    const all=chAll(), ce=w.chEdit, cv=ce?(ce==='+new'?{...CH_BLANK}:all[ce]):null;
+    h+=scr('어느 채널 영상인가요?','채널을 고르면 그 채널의 기본 영상 종류·색 조합·목소리·말투가 들어가요. ✎를 눌러 채널마다 기본값을 정할 수 있어요.',
+      Object.entries(all).map(([k,v])=>`<div class="chrow"><button class="opt" data-w="chan" data-k="${k}" aria-pressed="${P.chan===k}"><b>${esc(v.n)}</b><small>${esc(v.desc||'아직 채널 설명이 없어요. ✎에서 채워 주세요')}</small>${chSum(v)?`<small>${esc(chSum(v))}</small>`:''}</button><button class="ched" data-w="chedit" data-k="${k}" title="${esc(v.n)} 설정 고치기">✎ 설정</button></div>`).join('')
+      +`<button class="opt" data-w="chan" data-k="" aria-pressed="${!P.chan}"><b>채널 없이 만들기</b><small>채널 기본값 없이 바로 영상 종류를 골라요</small></button>
+      ${cv?chForm(ce,cv):`<button class="btn sm ghost" style="margin-top:10px" data-w="chedit" data-k="+new">＋ 새 채널 추가</button>`}`)
+      +navBar('', `<button class="btn pri" data-w="go" data-to="start">다음 →</button>`);
+  }else if(st==='start'){
+    const ch=chGet(P.chan);
+    h+=scr('어떤 영상을 만들까요?',`${ch?`채널: <b>${esc(ch.n)}</b> · `:''}영상 종류와 색 조합을 골라요. 나중에 바꿔도 돼요.`,
       `<div class="optg">${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
       <div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>`)
-      +navBar('', `<button class="btn pri" data-w="go" data-to="src">다음 →</button>`);
+      +navBar('chan', `<button class="btn pri" data-w="go" data-to="src">다음 →</button>`);
   }else if(st==='src'){
     h+=scr('대본은 어떻게 준비할까요?','하나를 고르면 다음 화면으로 넘어가요.',
       `<button class="opt big" data-w="src" data-v="link"><b>🔗 링크로 만들기</b><small>블로그·기사·유튜브 주소를 넣으면 AI가 읽고 대본을 써요</small></button>
@@ -1969,7 +2034,7 @@ function renderWiz(){
   }else if(st==='len'){
     h+=scr('길이와 말투를 골라요','장면 하나는 5초 안팎으로 짧게 잡아요.',
       `<div class="wq">영상 길이</div><div class="chips">${LENS.map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${(w.mins||3)===m}">${n} · ${nScenes(m)}장면</button>`).join('')}</div>
-       <div class="wq">말투</div><div class="chips">${TONES.map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>`)
+       <div class="wq">말투</div><div class="chips">${[...new Set([...TONES,...(w.tone?[w.tone]:[])])].map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>`)
       +navBar('pick',`<button class="btn pri" data-w="write">대본 만들기 →</button>`);
   }else if(st==='review'){
     h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'오른쪽에서 장면마다 문장을 읽어 보세요. 고칠 문장은 그 칸에서 바로 고치고, 장면을 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 목록의 화면 이름이 바뀌어요.</p>':w.designed?'<p class="okline">✓ 장면마다 어울리는 화면을 AI가 맞춰 뒀어요.</p>':'')
@@ -1990,10 +2055,16 @@ function renderWiz(){
   }
   $('wiz').innerHTML=h;
 }
+$('wiz').addEventListener('change',e=>{if(e.target.id==='chC'){const w=W(),v={...chRead(),preset:''};const k=w.chEdit;const box=e.target.closest('.chform');box.outerHTML=chForm(k,v)}});
 $('wiz').addEventListener('input',e=>{const w=W();if(e.target.id==='wzPaste')w.paste=e.target.value;if(e.target.id==='wzUrl')w.url=e.target.value;if(e.target.id==='wzTopic')w.topic=e.target.value;if(e.target.id==='wzExtra')w.extra=e.target.value});
 $('wiz').addEventListener('click',e=>{
   const b=e.target.closest('[data-w]'); if(!b) return; const w=W(), a=b.dataset.w;
-  if(a==='cat'){P.cat=b.dataset.k;P.rules=catOf(P).rules.join('\n');const ok=catOf(P).tpls;P.scenes.forEach(s=>{if(!ok.includes(s.tpl)){s.tpl=ok[0];s.f={...TPL[s.tpl].d}}});applyPreset(0);renderWiz();renderList();touch()}
+  if(a==='cat'){setCat(b.dataset.k);renderWiz();renderList();touch()}
+  else if(a==='chan'){applyChan(b.dataset.k);w.chEdit=null;renderWiz();renderList();touch()}
+  else if(a==='chedit'){w.chEdit=w.chEdit===b.dataset.k?null:b.dataset.k;renderWiz()}
+  else if(a==='chcancel'){w.chEdit=null;renderWiz()}
+  else if(a==='chsave'){const v=chRead();if(!v.n){toast('채널 이름을 적어 주세요');return}let k=w.chEdit;if(k==='+new')k='ch_'+uid();chSave(k,v);w.chEdit=null;if(P.chan===k)applyChan(k);renderWiz();renderList();touch();toast(`「${v.n}」 채널 설정을 저장했어요`)}
+  else if(a==='chdel'){const k=w.chEdit;if(!k||k==='+new')return;const sv=chSaved();if(CH_DEF[k])sv[k]={gone:1};else delete sv[k];try{localStorage.setItem(CHK,JSON.stringify(sv))}catch{};if(P.chan===k)P.chan='';w.chEdit=null;renderWiz();touch()}
   else if(a==='pre'){applyPreset(+b.dataset.i);renderWiz();touch()}
   else if(a==='src'){w.src=b.dataset.v;w.has=w.src!=='topic';w.stage=w.src;renderWiz();touch()}
   else if(a==='go'){w.stage=b.dataset.to;$('aiProg').textContent='';renderWiz();touch();window.scrollTo({top:0})}
@@ -2035,7 +2106,7 @@ ${c.tpls.map(k=>'- '+TPL[k].ai).join('\n')}
 ${(P.rules||c.rules.join('\n')).split('\n').filter(Boolean).map(x=>'- '+x).join('\n')}
 장면마다 효과음 sfx도 정해: "whoosh"(큰 화제 전환), "pop"(숫자·항목이 튀어나올 때), "ding"(핵심 포인트·정답), "click"(앱·버튼 조작), "rise"(기대감·반전 직전), "boom"(강한 주장·충격적인 숫자), "tick"(시간·마감 이야기), 없으면 "". 전체 장면의 절반 이하에만 넣고 같은 효과음을 연달아 쓰지 마. 첫 장면은 보통 whoosh나 boom.
 추가 규칙: ${c.tips} 같은 템플릿이 세 번 연속 나오지 않게 해.
-${TOPIC_ONLY}
+${TOPIC_ONLY}${chRule()}
 JSON 하나만 출력하고 다른 말은 쓰지 마.`};
 function normF(tpl,f){
   /* AI가 빠뜨린 칸은 예시 글 대신 빈칸으로 둬요 (예시가 다른 주제로 섞여 들어가지 않게) */
@@ -2089,7 +2160,7 @@ async function scriptFromUrl(){
   if(!/^https?:\/\/\S+$/i.test(url)){toast('https://로 시작하는 주소를 넣어 주세요');return}
   const yt=/(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/i.test(url);
   const mins=w.mins||3, n=nScenes(mins), per=Math.round(mins*60*CPS()/n);
-  const prompt=`${catOf(P).intro}\n\n${yt?'첨부한 유튜브 영상':'이 링크의 글: '+url}의 내용을 바탕으로 유튜브 롱폼 영상 내레이션 대본을 새로 써.\n- 원문 문장을 그대로 베끼지 말고 소리 내어 읽기 좋은 말로 다시 써.\n- 원문에 없는 사실이나 숫자는 지어내지 마.\n- 원문에 없는 다른 분야의 이야기를 섞지 마 (예: 원문이 가게 이야기가 아니면 가게·사장님 이야기를 넣지 마).\n- 영상 길이 약 ${mins}분, 장면 ${n}개 안팎, 장면당 공백 빼고 약 ${per}자, 1~2문장.\n- 말투: ${w.tone||TONES[0]}\n- 첫 장면은 시청자를 붙잡는 훅, 마지막 장면은 정리와 구독 권유.\n출력 형식: 첫 줄에 「제목: 영상 제목」, 빈 줄, 그다음 장면마다 내레이션만 쓰고 장면 사이는 빈 줄 하나로 띄워. 번호·머리표·설명·마크다운은 쓰지 마.${yt?'':'\n링크를 읽을 수 없으면 다른 말 없이 「읽을 수 없음」만 써.'}`;
+  const prompt=`${introOf()}\n\n${yt?'첨부한 유튜브 영상':'이 링크의 글: '+url}의 내용을 바탕으로 유튜브 롱폼 영상 내레이션 대본을 새로 써.\n- 원문 문장을 그대로 베끼지 말고 소리 내어 읽기 좋은 말로 다시 써.\n- 원문에 없는 사실이나 숫자는 지어내지 마.\n- 원문에 없는 다른 분야의 이야기를 섞지 마 (예: 원문이 가게 이야기가 아니면 가게·사장님 이야기를 넣지 마).\n- 영상 길이 약 ${mins}분, 장면 ${n}개 안팎, 장면당 공백 빼고 약 ${per}자, 1~2문장.\n- 말투: ${w.tone||TONES[0]}\n- 첫 장면은 시청자를 붙잡는 훅, 마지막 장면은 정리와 구독 권유.\n출력 형식: 첫 줄에 「제목: 영상 제목」, 빈 줄, 그다음 장면마다 내레이션만 쓰고 장면 사이는 빈 줄 하나로 띄워. 번호·머리표·설명·마크다운은 쓰지 마.${yt?'':'\n링크를 읽을 수 없으면 다른 말 없이 「읽을 수 없음」만 써.'}`;
   $('aiProg').textContent='링크를 읽고 대본을 쓰고 있어요…';
   let got=0;const onTick=sec=>{if(!got)$('aiProg').textContent=`${yt?'영상을 보고':'링크를 읽고'} 있어요… ${sec}초 (보통 30초~1분 걸려요)`};
   if(!yt&&gGet().provider==='claude'){
@@ -2113,7 +2184,7 @@ function finishUrlScript(w,url,r){
 async function getDirs(){
   const w=W(); w.topic=(w.topic||'').trim(); if(!w.topic){toast('주제를 먼저 적어 주세요');return}
   P.topic=w.topic;
-  const prompt=`${catOf(P).intro}\n\n주제: ${w.topic}\n꼭 넣을 내용: ${w.extra||'없음'}\n이 주제로 만들 유튜브 롱폼 영상의 방향 3가지를 서로 확실히 다르게 제안해.\n${TOPIC_ONLY}\n각 방향: {"title":"영상 제목 30자 이내","angle":"어떤 관점·누구를 위한 영상인지 한 문장","hook":"첫 10초에 할 말 한 문장","outline":["큰 흐름 4~6개, 각 20자 이내"]}\nJSON 하나만 출력: {"options":[...]}`;
+  const prompt=`${introOf()}\n\n주제: ${w.topic}\n꼭 넣을 내용: ${w.extra||'없음'}\n이 주제로 만들 유튜브 롱폼 영상의 방향 3가지를 서로 확실히 다르게 제안해.\n${TOPIC_ONLY}\n각 방향: {"title":"영상 제목 30자 이내","angle":"어떤 관점·누구를 위한 영상인지 한 문장","hook":"첫 10초에 할 말 한 문장","outline":["큰 흐름 4~6개, 각 20자 이내"]}\nJSON 하나만 출력: {"options":[...]}`;
   $('aiProg').textContent='방향을 고민하고 있어요…';
   const o=await ask(prompt,len=>{$('aiProg').textContent=`방향을 고민하고 있어요… ${len.toLocaleString()}자`});
   if(!Array.isArray(o.options)||!o.options.length) throw {message:'방향을 받지 못했어요. 다시 눌러 주세요.'};
@@ -2251,7 +2322,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 /* ---------- 프로젝트 관리 ---------- */
 $('newP').onclick=()=>{
   projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt});
-  const cat=P.cat||'explain';openProject({cat,preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'start'},id:uid(),title:'새 영상',topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
+  const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},id:uid(),title:'새 영상',topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
 };
 $('plist').onchange=e=>switchTo(e.target.value);
 async function switchTo(id){
