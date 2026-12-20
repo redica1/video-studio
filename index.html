@@ -2466,10 +2466,10 @@ $('ldJson').onchange=async e=>{
 
 /* ---------- 1단계: 질문 카드 마법사 ---------- */
 const MEDIA=[['motion','모션그래픽'],['ai','AI 이미지'],['real','실사·캡처']];
-const LENS=[[3,'약 3분'],[5,'약 5분'],[8,'약 8분'],[10,'약 10분']],LENS_V=[[.5,'약 30초'],[.75,'약 45초'],[1,'약 60초']];
+const LENS=[[3,'약 3분'],[5,'약 5분'],[8,'약 8분'],[10,'약 10분']],LENS_V=[[.5,'약 30초'],[.75,'약 45초'],[1,'약 60초'],[1.5,'약 90초'],[2,'약 2분'],[3,'약 3분']];
 const lens=()=>VERT()?LENS_V:LENS;
-const wMins=w=>{const m=+w.mins;return VERT()?(m&&m<=1.5?m:.75):(m&&m>=2?m:3)};
-const lenTxt=m=>m<1.5?`약 ${Math.round(m*60)}초`:`약 ${m}분`;
+const wMins=w=>{const m=+w.mins;return VERT()?(m&&m<=3?m:.75):(m&&m>=2?m:3)};
+const lenTxt=m=>{const t=Math.round(m*60);return t<=90?`약 ${t}초`:t%60?`약 ${Math.floor(t/60)}분 ${t%60}초`:`약 ${t/60}분`};
 const SHORT_RULE=()=>VERT()?'\n세로 쇼츠: 첫 장면은 1~2초 안에 궁금하게 만드는 훅(질문·반전·놀라운 사실)으로 시작하고, 문장은 짧고 빠르게, 마지막은 짧은 정리 한마디.':'';
 const TONES=['친근한 존댓말','차분한 강의체','빠르고 경쾌하게','전문가 브리핑'];
 const nScenes=m=>Math.min(120,Math.max(3,Math.round(m*60/(VERT()?4:5))));
