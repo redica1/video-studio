@@ -320,6 +320,11 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 .sub{position:absolute;left:0;right:0;bottom:70px;text-align:center;transform:translateY(var(--suby,0px));font-family:Pretendard,'Noto Sans KR',sans-serif}
 .sub span{display:inline-block;background:var(--subbg,rgba(0,0,0,.86));color:var(--subfg,#fff);text-shadow:var(--subsh,none);-webkit-text-stroke:var(--substk,0);paint-order:stroke fill;font-size:calc(58px * var(--subk,1));font-weight:700;padding:10px 30px;border-radius:8px;line-height:1.3}
 .sub span:empty{display:none}
+.sub span i{font-style:normal;transition:opacity .12s}
+.sub span.fx-pop{animation:subpop .3s cubic-bezier(.2,1.4,.4,1)}@keyframes subpop{0%{transform:scale(.55);opacity:0}100%{transform:scale(1);opacity:1}}
+.sub span.fx-bounce{animation:subbounce .35s ease-out}@keyframes subbounce{0%{transform:translateY(40px);opacity:0}60%{transform:translateY(-8px);opacity:1}100%{transform:translateY(0)}}
+.sub.fxm span{background:linear-gradient(transparent 52%,var(--submk,rgba(250,204,21,.9)) 52%)!important;color:#111!important;text-shadow:none!important;-webkit-text-stroke:0!important;padding:0 10px!important}
+.sub.fxb span{-webkit-text-stroke:calc(14px * var(--subk,1)) #000!important;paint-order:stroke fill;color:#ffe14d!important;text-shadow:0 6px 14px rgba(0,0,0,.5)!important;background:transparent!important}
 .stage .kick{font-size:44px;font-weight:700;color:var(--ac);border:4px solid var(--ac);padding:6px 30px;border-radius:999px;margin-bottom:52px}
 .stage .hd{font-size:128px;font-weight:900;line-height:1.16;letter-spacing:-.025em}
 .stage .hl{color:var(--ac);background:linear-gradient(var(--hl),var(--hl)) no-repeat 0 90%/0% 30%;padding:0 6px}
@@ -460,7 +465,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   </div>
   <div class="card sumcard">
     <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">톤 맞춰 다시 만들기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
-    <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
+    <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate"><span>배경음악</span><select id="pvBgm" aria-label="배경음악"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div class="pvgrid" id="pvGrid"></div>
   </div>
 </section>
@@ -1012,6 +1017,9 @@ function frGeo(){const f=frSt(),tp=f.tpos||'band',sp=f.spos||'band',T=tp==='band
   g['--frst']=(g['--frst']||0)+(+f.sy||0);
   return Object.entries(g).map(([k,v])=>`;${k}:${typeof v==='number'?v+'px':v}`).join('').replace(/--frs:([\d.]+)px/,'--frs:$1')}
 function frVars(){const f=frSt();return frGeo()+`;--frbg:${f.bg};--frfg:${f.fg};--frhl:${f.hl};--frsf:${f.sf};--frk:${+f.k||1}`}
+const SUB_FX=[['none','기본'],['pop','톡 튀어나오기'],['bounce','아래에서 올라오기'],['word','한 단어씩'],['marker','형광펜'],['bold','노란 굵은 글씨']];
+const subFxCls=()=>{const f=subSt().fx;return f==='marker'?' fxm':f==='bold'?' fxb':''};
+const subFxUI=()=>`<label class="f">자막 효과</label><div class="chips">${SUB_FX.map(([k,n])=>`<button class="chip" data-subfx="${k}" aria-pressed="${(subSt().fx||'none')===k}">${n}</button>`).join('')}</div>`;
 const SUB_LOOK=[['box','박스'],['outline','외곽선 (쇼츠)'],['shadow','그림자만']];
 const hexA=(h,a)=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 function subVars(s){const q=subSt(),ac=((s&&s.style&&s.style.ac)||DSTYLE.ac);const bg=q.bg==='acc'?ac:q.bg,fg=q.fg==='acc'?ac:q.fg,k=`;--subk:${+q.k||1};--suby:${+q.y||0}px`;
@@ -1046,8 +1054,8 @@ function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s);stageEl.
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
   const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':build(s)}</div><div class="xov"></div>`;
   const fr=frOn();stageEl.classList.toggle('fr',fr);
-  stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr"${frSt().spos==='none'?' hidden':''}><span></span></div>`
-    :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}"><span></span></div>`;
+  stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span></div>`
+    :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
 function pace(layer,s){const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
@@ -1138,8 +1146,11 @@ function anim(stageEl,s,t,showSub){
     if(xo>0)r.o*=1-xo;setE(el,r,fl);if(r.cp)el.style.clipPath=r.cp;
   }
   const sp=stageEl.querySelector('.sub span');
-  if(sp){const c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;const tx=c?c.text:'';if(sp.dataset.tx!==tx){sp.dataset.tx=tx;
-    if(tx&&sp.parentElement.classList.contains('fr')&&frSt().hl1){const m=tx.match(/^(\S+)(\s[\s\S]*)?$/);sp.innerHTML=m?`<em>${esc(m[1])}</em>${esc(m[2]||'')}`:esc(tx)}else sp.textContent=tx}}
+  if(sp){const c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;const tx=c?c.text:'',fx=subSt().fx||'none';if(sp.dataset.tx!==tx){sp.dataset.tx=tx;
+    const hl=tx&&sp.parentElement.classList.contains('fr')&&frSt().hl1,ws=tx.split(/(\s+)/);
+    sp.innerHTML=ws.map((w,i)=>/^\s+$/.test(w)||!w?esc(w):(i===0&&hl?`<em>${esc(w)}</em>`:fx==='word'?`<i>${esc(w)}</i>`:esc(w))).join('').replace(/<em>([^<]*)<\/em>/,fx==='word'?'<i><em>$1</em></i>':'<em>$1</em>');
+    sp.className=fx==='pop'||fx==='bounce'?'':'';if(tx&&(fx==='pop'||fx==='bounce')){void sp.offsetWidth;sp.className='fx-'+fx}}
+    if(c&&fx==='word'){const is=sp.querySelectorAll('i'),k=Math.ceil(is.length*Math.min(1,(t-c.s)/Math.max(.3,(c.e-c.s)*.75)));is.forEach((x,j)=>x.style.opacity=j<Math.max(1,k)?1:0)}}
 }
 
 /* ---------- 상태 ---------- */
@@ -1255,10 +1266,11 @@ const LONG=15;
 let pvT=0;
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
   g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><textarea rows="1" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt"><button data-pv="say" title="${ttsOk(s)?'만든 목소리 듣기':'저장하지 않고 미리 들어 봐요'}">${ttsOk(s)?'▶ 듣기':'▷ 미리 듣기'}</button><button data-pv="add" title="이 장면 바로 뒤에 새 문단 넣기">+ 추가</button><button data-pv="del" class="pvdel" title="이 문단 지우기">✕ 삭제</button></div></div>`).join('')+`<button class="pvadd" data-pv="end">+ 문단 추가</button>`;
-  pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30);pvTimes();{const a=AUD(),pv=$('pvVSel'),pt=$('pvTone');if(pv&&document.activeElement!==pv)pv.innerHTML=vOpts(a.voice);if(pt&&document.activeElement!==pt)pt.innerHTML=VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')};const r=$('pvRate');if(r&&document.activeElement!==r){r.value=AUD().rate;$('pvRateV').textContent=AUD().rate.toFixed(2)+'배'}}
+  pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30);pvTimes();{const a=AUD(),pv=$('pvVSel'),pt=$('pvTone');if(pv&&document.activeElement!==pv)pv.innerHTML=vOpts(a.voice);if(pt&&document.activeElement!==pt)pt.innerHTML=VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')};const bg=$('pvBgm');if(bg&&document.activeElement!==bg)bg.innerHTML=BGMS.map(([k,n])=>`<option value="${k}"${AUD().bgm===k?' selected':''}>${n}</option>`).join('');const r=$('pvRate');if(r&&document.activeElement!==r){r.value=AUD().rate;$('pvRateV').textContent=AUD().rate.toFixed(2)+'배'}}
 $('pvHist').addEventListener('change',e=>{pvStopAll();vhApply(e.target.value);toast('이 판 목소리로 바꿨어요. 「▶ 이어서 듣기」로 들어 보세요')});
 ['pvVSel','pvTone'].forEach(id=>$(id).addEventListener('change',e=>{const a=AUD();a[id==='pvVSel'?'voice':'tone']=e.target.value;syncCps(a);touch();renderList();const n=P.scenes.filter(s=>String(s.narration||'').trim()).length;toast(n?'목소리를 바꿨어요. 「목소리 모두 만들기」를 누르면 새 목소리로 다시 만들어요':'목소리를 바꿨어요')}));
 $('pvVPick').onclick=()=>openVDlg();
+$('pvBgm').addEventListener('change',async e=>{const a=AUD();a.bgm=e.target.value;touch();try{auStop&&auStop()}catch{}if(a.bgm!=='none'){try{const bb=await bgmBuf(a.bgm);const x=play1(bb,0,0,a.bgmVol);setTimeout(()=>{try{x.stop()}catch{}},5000)}catch{}}});
 $('pvRate').addEventListener('input',e=>{const a=AUD();a.rate=Math.round(+e.target.value*100)/100;$('pvRateV').textContent=a.rate.toFixed(2)+'배';pvTimes();const tot=P.scenes.reduce((x,s)=>x+D(s),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`;clearTimeout(window._pvRT);window._pvRT=setTimeout(touch,300)});
 const mmss=x=>{x=Math.round(x);return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`};
 /* 장면마다 누적 시간 (시작~끝) */
@@ -1495,9 +1507,10 @@ function renderInsp(){
   ${f.on?`${(f.tpos||'band')==='none'?'':`<label class="f" for="frTitle">제목 <span class="hint" style="margin:0">· Enter로 줄 바꿈, {중괄호}는 강조 색</span></label>`}${(f.tpos||'band')==='none'?'':`<textarea id="frTitle" rows="2" placeholder="예: 들개를 향한&#10;{수사자의 복수!}">${esc(f.title||'')}</textarea>`}
   <label class="f" for="frK">제목 크기 ${Math.round(f.k*100)}%</label><input type="range" id="frK" min="0.6" max="1.4" step="0.05" value="${f.k}">
   <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:8px"><label class="hint" style="margin:0">띠 색 <input type="color" id="frBg" value="${f.bg}"></label><label class="hint" style="margin:0">제목 글자 <input type="color" id="frFg" value="${f.fg}"></label><label class="hint" style="margin:0">강조 색 <input type="color" id="frHl" value="${f.hl}"></label><label class="hint" style="margin:0">자막 글자 <input type="color" id="frSf" value="${f.sf}"></label></div>
-  <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="frHl1"${f.hl1?' checked':''}> 자막 첫 단어를 강조 색으로</label>
+  <label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="frHl1"${f.hl1?' checked':''}> 자막 첫 단어를 강조 색으로</label>${subFxUI()}
   ${(f.spos||'band')==='none'?'':`<label class="f" for="frSy">자막 높이 <b id="frSyV">${(+f.sy||0)<0?'위로 '+(-f.sy):(+f.sy||0)>0?'아래로 '+f.sy:'기본'}</b></label><div class="mvz"><span>↑ 위로</span><input type="range" id="frSy" min="-900" max="300" step="10" value="${-(-(f.sy||0))}"><span>아래로 ↓</span></div>`}`:''}`})():''}
   ${frOn()?'':(()=>{const q=subSt();return `<label class="f">자막 모양 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips">${SUB_LOOK.map(([k,n])=>`<button class="chip" data-sublook="${k}" aria-pressed="${q.look===k}">${n}</button>`).join('')}</div>
+  ${subFxUI()}
   <label class="f" for="subK">자막 크기 ${Math.round(q.k*100)}%</label><input type="range" id="subK" min="0.7" max="1.6" step="0.05" value="${q.k}">
   <label class="f">자막 위치</label><div class="chips"><button class="chip" data-subpos="low" aria-pressed="${q.pos!=='mid'}">아래</button><button class="chip" data-subpos="mid" aria-pressed="${q.pos==='mid'}">가운데 아래</button></div>
   <label class="f" for="subY">자막 높이 <b id="subYV">${(+q.y||0)<0?'위로 '+(-q.y):(+q.y||0)>0?'아래로 '+q.y:'기본'}</b></label><div class="mvz"><span>↑ 위로</span><input type="range" id="subY" min="-700" max="60" step="10" value="${+q.y||0}"><span>아래로 ↓</span></div>
@@ -1598,6 +1611,7 @@ insp.addEventListener('click',e=>{
   if(b.id==='bgDel'){delete s.bgImg;changed(true);return}
   if(b.dataset.frt||b.dataset.frs||b.dataset.frc){const f=frSt();if(b.dataset.frt)f.tpos=b.dataset.frt;if(b.dataset.frs)f.spos=b.dataset.frs;if(b.dataset.frc)f.card=b.dataset.frc==='1';P.frame=f;changed(true);renderThumbs();return}
   if(b.dataset.fron){const f=frSt();f.on=b.dataset.fron==='1';if(f.on&&!f.title)f.title=P.title||'';P.frame=f;changed(true);renderThumbs();return}
+  if(b.dataset.subfx){P.subSt={...subSt(),fx:b.dataset.subfx};changed(true);renderThumbs();t=0;playing=true;return}
   if(b.dataset.sublook||b.dataset.subpos){P.subSt={...subSt(),...(b.dataset.sublook?{look:b.dataset.sublook}:{pos:b.dataset.subpos})};changed(true);renderThumbs();return}
   if(b.dataset.subbg||b.dataset.subfg){P.subSt={...subSt(),...(b.dataset.subbg?{bg:b.dataset.subbg}:{fg:b.dataset.subfg})};changed(true);renderThumbs();return}
   if(b.dataset.i2vp!=null){const x=I2V_PRE[+b.dataset.i2vp];s.i2v=x[1];$('i2vTx').value=x[1];insp.querySelectorAll('[data-i2vp]').forEach(c=>c.setAttribute('aria-pressed',c===b));touch();return}
@@ -2206,7 +2220,7 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
   ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
 const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스']];
 const SFXS=[['','없음'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
-const AUD=()=>{P.audio=P.audio||{};const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'calm';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
+const AUD=()=>{P.audio=P.audio||{};const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'none';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
 const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
 const ttsKey=s=>{const a=AUD();return 't'+hsh(a.voice+'|'+a.tone+'|'+narNorm(s))};
