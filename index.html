@@ -1328,6 +1328,9 @@ const quoteWarn=(s,i)=>{const c=s.cuts[i];return c&&(c.kind==='youtube'||c.from=
 function ytParse(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);if(!m)return null;
   let st=0;const q=u.match(/[?&#](?:t|start)=([\dhms.]+)/);if(q){const v=q[1];if(/^[\d.]+$/.test(v))st=+v;else{const g=v.match(/(?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/);st=(+g[1]||0)*3600+(+g[2]||0)*60+(+g[3]||0)}}return {id:m[1],start:st}}
 let ytP=null;
+/* 유튜브 자체 자막(자동 자막 포함)은 항상 꺼요 */
+const YT_NOCC={cc_load_policy:0,cc_lang_pref:'none',hl:'ko'};
+function ytNoCC(p){try{p.unloadModule&&p.unloadModule('captions')}catch{}try{p.unloadModule&&p.unloadModule('cc')}catch{}try{p.setOption&&p.setOption('captions','track',{})}catch{}}
 function ytApi(){if(window.YT&&YT.Player)return Promise.resolve();if(ytP)return ytP;
   ytP=new Promise((ok,no)=>{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();ok()};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytP=null;no()};document.head.appendChild(sc)});return ytP}
 async function ytAdd(url){
@@ -1340,7 +1343,7 @@ async function ytAdd(url){
 let ytEd=null;
 function ytEdInit(){const el=$('cutYt');if(!el)return;const c=(cur().cuts||[])[cutSel];if(!c||c.kind!=='youtube')return;
   try{ytEd&&ytEd.destroy&&ytEd.destroy()}catch{}ytEd=null;
-  ytApi().then(()=>{if(!document.body.contains(el))return;ytEd=new YT.Player(el,{videoId:c.yt,playerVars:{start:Math.floor(+c.start||0),playsinline:1,rel:0,modestbranding:1}})}).catch(()=>{el.textContent='유튜브 플레이어를 불러오지 못했어요'})}
+  ytApi().then(()=>{if(!document.body.contains(el))return;ytEd=new YT.Player(el,{videoId:c.yt,playerVars:{start:Math.floor(+c.start||0),playsinline:1,rel:0,modestbranding:1,...YT_NOCC},events:{onReady:e=>ytNoCC(e.target),onStateChange:e=>{if(e.data===1)ytNoCC(e.target)},onApiChange:e=>ytNoCC(e.target)}})}).catch(()=>{el.textContent='유튜브 플레이어를 불러오지 못했어요'})}
 const hasCuts=s=>!!(s&&s.cuts&&s.cuts.length);
 /* 장면 화면: 템플릿 · 사진 · 영상 중 하나 */
 const MODES=[['tpl','템플릿'],['photo','사진'],['video','영상']];
@@ -1410,7 +1413,7 @@ function footAnim(stageEl,s,t){
     if(on){const L=Math.max(.1,r.t1-r.t0),[S,X,Y]=kbT(r.c,cl((t-r.t0)/L)),kb=ct.firstElementChild;kb.style.transform=`translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) scale(${S.toFixed(4)})`}
     const yw=ct.querySelector('.ytw');
     if(yw){const c=plan[i].c;
-      if(!yw._mk){yw._mk=1;ytApi().then(()=>{if(!yw.isConnected)return;yw._p=new YT.Player(yw.firstElementChild,{videoId:c.yt,playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,start:Math.floor(+c.start||0)},events:{onReady:e=>{try{e.target.mute()}catch{}yw._ok=1}}})}).catch(()=>{})}
+      if(!yw._mk){yw._mk=1;ytApi().then(()=>{if(!yw.isConnected)return;yw._p=new YT.Player(yw.firstElementChild,{videoId:c.yt,playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,start:Math.floor(+c.start||0),...YT_NOCC},events:{onReady:e=>{try{e.target.mute()}catch{}ytNoCC(e.target);yw._ok=1},onStateChange:e=>{if(e.data===1)ytNoCC(e.target)},onApiChange:e=>ytNoCC(e.target)}})}).catch(()=>{})}
       const p=yw._p;if(!yw._ok||!p)return;
       try{if(on){const lt=cutLocal({c,t0:plan[i].t0},t),cur0=p.getCurrentTime(),stt=p.getPlayerState();
         if(running){if(Math.abs(cur0-lt)>.7)p.seekTo(lt,true);if(stt!==1)p.playVideo()}
