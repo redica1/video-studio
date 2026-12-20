@@ -942,7 +942,10 @@ function subs(s){
   const ch=chunks(s.narration), dur=D(s);
   const w=ch.map(c=>c.replace(/\s/g,'').length+2), tot=w.reduce((a,b)=>a+b,0)||1;
   const v=ttsOk(s)&&!(+s.dur>0); let t=v?NAR_OFF:0.15; const span=v?ttsD(s):dur-0.35;
-  return ch.map((c,i)=>{const len=span*w[i]/tot,o={text:c,s:t,e:t+len};t+=len;return o});
+  const r=ch.map((c,i)=>{const len=span*w[i]/tot,o={text:c,s:t,e:t+len};t+=len;return o});
+  /* 장면 시작(0초)부터 첫 자막이 보이고, 마지막 자막은 장면 끝까지 남아요 */
+  if(r.length){r[0].s=0;r[r.length-1].e=Math.max(r[r.length-1].e,dur)}
+  return r;
 }
 
 /* ---------- 장면 화면 만들기 ---------- */
@@ -1146,7 +1149,9 @@ function anim(stageEl,s,t,showSub){
     if(xo>0)r.o*=1-xo;setE(el,r,fl);if(r.cp)el.style.clipPath=r.cp;
   }
   const sp=stageEl.querySelector('.sub span');
-  if(sp){const c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;const tx=c?c.text:'',fx=subSt().fx||'none';if(sp.dataset.tx!==tx){sp.dataset.tx=tx;
+  if(sp){let c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;
+    /* 멈춰 있을 때·작은 화면에서도 자막 모양을 볼 수 있게 가까운 자막을 보여 줘요 (내보내기는 그대로) */
+    if(!c&&stageEl.id!=='xstage'&&!window.__capture&&!(stageEl.id==='stage'&&playing)){const ss=subs(s);c=ss.find(x=>t<x.e)||ss[ss.length-1]||null}const tx=c?c.text:'',fx=subSt().fx||'none';if(sp.dataset.tx!==tx){sp.dataset.tx=tx;
     const hl=tx&&sp.parentElement.classList.contains('fr')&&frSt().hl1,ws=tx.split(/(\s+)/);
     sp.innerHTML=ws.map((w,i)=>/^\s+$/.test(w)||!w?esc(w):(i===0&&hl?`<em>${esc(w)}</em>`:fx==='word'?`<i>${esc(w)}</i>`:esc(w))).join('').replace(/<em>([^<]*)<\/em>/,fx==='word'?'<i><em>$1</em></i>':'<em>$1</em>');
     sp.className=fx==='pop'||fx==='bounce'?'':'';if(tx&&(fx==='pop'||fx==='bounce')){void sp.offsetWidth;sp.className='fx-'+fx}}
