@@ -84,6 +84,8 @@ dialog#aiDlg::backdrop{background:rgba(0,0,0,.45)}
 .mvz{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin-top:8px}.mvz input{accent-color:var(--ac)}
 .fpick i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000a;pointer-events:none}
 dialog#srcDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(1000px,95vw);max-height:92vh;padding:18px}
+dialog#tplDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:18px}dialog#tplDlg::backdrop{background:rgba(0,0,0,.5)}
+.tpll{display:grid;gap:8px;margin-top:12px}.tpli{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tpli:hover{border-color:var(--ac)}.tpli .grow{min-width:0}.tpli b{display:block}.tpli small{color:var(--mute);font-size:12px}
 dialog#toShDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);padding:18px}dialog#toShDlg::backdrop{background:rgba(0,0,0,.5)}
 dialog#shDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(900px,95vw);max-height:90vh;padding:18px}dialog#shDlg::backdrop{background:rgba(0,0,0,.5)}
 .shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}.shgrid button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px;cursor:pointer;text-align:left;font:inherit;font-size:12px}.shgrid button:hover{border-color:var(--ac)}.shgrid video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:#000;display:block;margin-bottom:4px}
@@ -375,7 +377,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   <div class="hdr-r">
     <span id="saveState"></span>
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
-      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
+      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
   </div>
   </div>
 </header>
@@ -500,6 +502,10 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     <li><b>API 키 만들기</b>를 누르고 나온 키를 복사해요.</li>
     <li>위 칸에 붙여넣고 <b>키 확인</b>을 눌러요.</li></ol></details>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn sm ghost" id="gClear">키 지우기</button><button class="btn sm" id="gClose">닫기</button><button class="btn sm pri" id="gSave">저장</button></div>
+</dialog>
+<dialog id="tplDlg" aria-labelledby="tplT">
+  <div class="row" style="justify-content:space-between"><h2 id="tplT" style="margin:0">새 영상 만들기</h2><button class="btn sm" id="tplClose">닫기</button></div>
+  <div class="tpll" id="tplList"></div>
 </dialog>
 <dialog id="toShDlg" aria-labelledby="toShT">
   <div class="row" style="justify-content:space-between"><h2 id="toShT" style="margin:0">이 영상으로 쇼츠 만들기</h2><button class="btn sm" id="toShClose">닫기</button></div>
@@ -2736,6 +2742,28 @@ $('sbgrid').addEventListener('click',e=>{
   else return;
   touch();renderBoard();
 });
+/* 내 템플릿: 만든 영상의 구성(장면마다 화면 종류·색·글꼴·전환, 자막 모양, 목소리·배경음, 가로/세로, 영상 종류)을 저장해 다음 영상을 그 모양으로 시작해요. 글·사진·영상은 저장하지 않아요 */
+const TPLK='vs.mytemplates';
+const tplList=()=>{try{const a=JSON.parse(localStorage.getItem(TPLK)||'[]');return Array.isArray(a)?a:[]}catch{return[]}};
+const tplSet=a=>{try{localStorage.setItem(TPLK,JSON.stringify(a));return true}catch{toast('템플릿을 저장할 공간이 없어요');return false}};
+$('tplSave').onclick=()=>{
+  const name=(prompt('템플릿 이름을 적어 주세요',`${P.title||'내 영상'} 스타일`)||'').trim();if(!name)return;
+  const strip=x=>{const c={tpl:x.tpl,media:x.media||'motion',mode:x.mode,style:JSON.parse(JSON.stringify(x.style||{})),footOnly:x.footOnly,footDim:x.footDim,imgFit:x.imgFit,imgMv:x.imgMv?{...x.imgMv}:undefined,sfx:x.sfx||''};
+    c.f={...(TPL[x.tpl]&&TPL[x.tpl].d||{})};return c};
+  const t={id:uid(),name,at:Date.now(),ar:P.ar||'16:9',cat:P.cat,preset:P.preset||0,rules:P.rules,subSt:P.subSt,subMax:P.subMax,audio:P.audio?{voice:P.audio.voice,tone:P.audio.tone,rate:P.audio.rate,narVol:P.audio.narVol,bgm:P.audio.bgm,bgmVol:P.audio.bgmVol,sfxVol:P.audio.sfxVol}:undefined,chan:P.chan||'',scenes:P.scenes.map(strip)};
+  const a=tplList().filter(x=>x.name!==name);a.unshift(t);if(tplSet(a.slice(0,30)))toast(`「${name}」 템플릿으로 저장했어요. 「+ 새 영상」을 누르면 이 모양으로 시작할 수 있어요`)};
+function tplChooser(){const a=tplList(),md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
+  $('tplList').innerHTML=`<div class="tpli"><div class="grow"><b>빈 영상</b><small>처음부터 채널·종류·대본을 골라요</small></div><button class="btn sm pri" data-tb="blank">시작</button></div>`+a.map(t=>`<div class="tpli"><div class="grow"><b>${esc(t.name)}</b><small>${t.ar==='9:16'?'세로':'가로'} · 장면 ${t.scenes.length}개 · ${(CATS[t.cat]||{}).n||''} · ${md(t.at)} 저장</small></div><button class="btn sm pri" data-tu="${esc(t.id)}">이 모양으로 시작</button><button class="btn sm ghost" data-td="${esc(t.id)}" aria-label="템플릿 지우기">지우기</button></div>`).join('');
+  $('tplDlg').showModal()}
+$('tplClose').onclick=()=>$('tplDlg').close();
+$('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tb){$('tplDlg').close();newBlank();return}
+  if(b.dataset.td){const t=tplList().find(x=>x.id===b.dataset.td);if(t&&confirm(`「${t.name}」 템플릿을 지울까요?`)){tplSet(tplList().filter(x=>x.id!==t.id));tplChooser()}return}
+  if(b.dataset.tu){const t=tplList().find(x=>x.id===b.dataset.tu);if(!t)return;$('tplDlg').close();
+    projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
+    const cat=CATS[t.cat]?t.cat:'explain',scenes=t.scenes.map(x=>({...blankScene(),...JSON.parse(JSON.stringify(x)),id:uid(),narration:'',dur:null,style:{...DSTYLE,...x.style}}));
+    openProject({cat,chan:t.chan||'',preset:t.preset||0,rules:t.rules||CATS[cat].rules.join('\n'),wiz:{stage:'src'},id:uid(),title:'새 영상 ('+t.name+')',topic:'',ar:t.ar,subSt:t.subSt,subMax:t.subMax,audio:t.audio?JSON.parse(JSON.stringify(t.audio)):undefined,fromTpl:t.id,updatedAt:Date.now(),scenes});
+    step=1;setStep(1);touch();toast(`「${t.name}」 모양으로 시작했어요. 대본을 만들면 첫 장면의 색·글꼴·자막·목소리 설정이 그대로 이어져요`)}});
 /* 롱폼 → 쇼츠: AI가 핵심만 골라 세로 새 프로젝트를 만들고, 장면마다 원래 장면의 사진·영상·화면을 다시 써요 */
 const toShPick=id=>{const b=$(id).querySelector('[aria-pressed="true"]');return b?+b.dataset.v:0};
 ['toShLen','toShN'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
@@ -2853,10 +2881,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 });
 
 /* ---------- 프로젝트 관리 ---------- */
-$('newP').onclick=()=>{
+$('newP').onclick=()=>{if(tplList().length){tplChooser();return}newBlank()};
+function newBlank(){
   projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
   const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
-};
+}
 $('plist').onchange=e=>switchTo(e.target.value);
 $('plist2').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b&&b.dataset.pid!==P.id)switchTo(b.dataset.pid)});
 async function switchTo(id){
