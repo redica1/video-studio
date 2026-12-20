@@ -277,6 +277,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .stage .cc p{margin:18px 0 0;font-size:54px;font-weight:700;line-height:1.3}
 .stage .vs{align-self:center;font-size:110px;font-weight:900;color:var(--ac)}
 .stage .imgw{position:absolute;inset:0;background:var(--ssoft)}
+.stage .catw{position:absolute;inset:0;overflow:hidden}.stage .catw iframe{width:1920px;height:1080px;border:0;display:block;pointer-events:none}
+.stage .catph{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:18px;background:repeating-linear-gradient(45deg,#f4f4f5,#f4f4f5 40px,#eef0f3 40px,#eef0f3 80px);color:#3f3f46}.stage .catph b{font-size:64px}.stage .catph p{font-size:40px;margin:0 160px}
+.catbox{border:1px solid var(--line);border-radius:10px;padding:4px 12px 12px;margin-top:12px}.catbox summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
 .stage .imgw .imc{width:100%;height:100%;overflow:hidden}
 .stage .imgw img{width:100%;height:100%;object-fit:cover;display:block;transform-origin:0 0}
 .stage .imgw.real{padding:70px 120px 200px}.stage .imgw.real .imc{border-radius:24px}.stage .imgw.real img{object-fit:contain}
@@ -578,6 +581,7 @@ const icSvg=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" 
 const icItem=l=>{const i=l.indexOf('|');let ic=i>=0?l.slice(0,i).trim():'',lb=i>=0?l.slice(i+1).trim():l.trim();if(!ICONS[ic]){const g=ICON_NAMES.find(n=>n===lb.toLowerCase());ic=g||'sparkles'}return {ic,lb}};
 /* ---------- 템플릿 정의 ---------- */
 const TPL={
+ cat:{n:'카탈로그 스타일',fields:[],ai:'',d:{},ic:'<rect x="4" y="4" width="36" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 17l7-7 5 5 4-3 8 5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="31" cy="9" r="2" fill="currentColor"/>'},
  title:{n:'키워드 제목',fields:[['kicker','작은 머리말','text'],['headline','큰 제목 · 강조할 말은 {중괄호}','area'],['sub','보조 문장','text']],
   ai:'title (키워드 제목): f={"kicker":"10자 이내 머리말","headline":"18자 이내 큰 제목. 핵심어 1~2개를 {중괄호}로 감싸고 줄바꿈은 \\n","sub":"25자 이내 보조 문장"}',
   d:{kicker:'핵심 정리',headline:'오늘의 {핵심}',sub:'보조 설명을 적어요'},
@@ -819,6 +823,7 @@ function build(s){
     return `<div class="phone" data-d="0"><div class="ph">${esc(f.title||'채팅')}</div><div class="msgs">${it.map((x,i)=>`<div class="m${x.me?' me':''}" data-d="${(.4+i*gap).toFixed(2)}">${esc(x.t)}</div>`).join('')}</div></div>`}
   case 'compare':{const L=lines(f.li).slice(0,5),R=lines(f.ri).slice(0,5);
     return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
+  case 'cat':return `<div class="catw" data-d="0" data-m="cut"></div>`;
   case 'image':{const real=s.media==='real';
     if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="fade"><div class="imc"><img src="${esc(imgSrc(s))}" alt=""></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
     return `<div class="ph0" data-d="0"><b>${real?'실사·캡처':'AI 이미지'} 자리</b><p>${esc(real?'앱·사이트 화면 캡처나 사진을 올려 주세요':(s.imgPrompt||'이미지를 만들어 올려 주세요'))}</p></div>`}
@@ -912,6 +917,12 @@ function anim(stageEl,s,t,showSub){
   /* 사진 장면: 꽉 채운 사진을 정한 방향으로 움직여요 (레이어 카메라는 끄고 사진만 움직여 가장자리가 안 보이게) */
   const imv=layer.querySelector('.imgw img');
   if(imv){cam='';imv.style.transform=mvCss(mvT(imgMv(s),cl(t/dur)))}
+  const cw=layer.querySelector('.catw');
+  if(cw){cam='';
+    if(!cw.firstChild){const c=s.cat||{};
+      if((stageEl.id==='stage'||stageEl.id==='xstage')&&c.code){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.setAttribute('title','카탈로그 스타일 장면');f.srcdoc=catDoc(c.code);f.onload=()=>{f._ok=1;f._t=-1};cw.appendChild(f)}
+      else cw.innerHTML=`<div class="catph"><b>${c.code?'카탈로그 스타일':'카탈로그 스타일 · 아직 안 만듦'}${c.no?' · No.'+esc(c.no):''}</b><p>${esc(c.note||'오른쪽에서 카탈로그 코드를 붙여 넣고 만들어 주세요')}</p></div>`}
+    const f=cw.querySelector('iframe');if(f&&f._ok&&f.contentWindow&&f._t!==t){f._t=t;f.contentWindow.postMessage({t,dur},'*')}}
   /* 장면 전환 */
   const tr=stageEl.querySelector('.xov'),TI=.38,TO=.38;let lo=1,ltx='';
   if(tr){tr.style.transform='scaleX(0)';tr.style.opacity=1;tr.style.background='';}
@@ -1080,14 +1091,69 @@ function selectScene(i){
 function renderNarr(){const s=cur();$('narrBox').innerHTML=`<span class="hint" style="margin:0">장면 ${sel+1} 내레이션</span><div>${esc(s.narration)||'<span class="hint">내레이션이 비어 있어요</span>'}</div>`}
 
 /* 2단계 설정 패널 */
-function thLabel(){const e=document.querySelector(`#thumbs .th[data-i="${sel}"] span`);if(e)e.textContent=`${sel+1}. ${label(cur())}`}
-const tplPick=(s,c)=>`<div class="tpls">${c.tpls.filter(k=>k!=='image').map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`;
+function thLabel(){const e=document.querySelector(`#thumbs .th[data-i="${sel}"] > span`);if(e)e.textContent=`${sel+1}. ${label(cur())}`}
+const tplPick=(s,c)=>`<div class="tpls">${[...(s.cat&&s.cat.code?['cat']:[]),...c.tpls.filter(k=>k!=='image')].map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`;
+/* ---------- 카탈로그 스타일 장면: motion-reference-catalog 의 분석 노트(MIT, GitHub)를 읽어 AI가 이 장면의 seek(t) 화면을 만들어요 ---------- */
+const CAT_RAW='https://raw.githubusercontent.com/byungjunjang/motion-graphic-video/main/references/';
+function catParse(v){v=String(v||'').trim();let j=null;try{const m=v.match(/\{[\s\S]*\}/);j=m?JSON.parse(m[0]):null}catch{}
+  if(!j){const m=v.match(/\b([a-z0-9]{2}:[\w.-]+)/);if(m)j={id:m[1]}}return j&&j.id?{id:String(j.id),no:String(j.no||''),tone:String(j.tone||''),note:String(j.note||''),subject:String(j.subject||''),memo:String(j.memo||'')}:null}
+function catNoteUrl(id){const [pre,...r]=id.split(':'),slug=r.join(':');if(pre==='pn')return CAT_RAW+'pinterest/'+slug+'.md';if(pre==='fa')return CAT_RAW+'atlas/'+slug+'.md';return CAT_RAW+'notes/'+pre+'-'+slug+'.md'}
+const CAT_NOTE={};
+async function catNote(id){if(CAT_NOTE[id]!=null)return CAT_NOTE[id];let t='';try{const r=await fetch(catNoteUrl(id));if(r.ok)t=await r.text()}catch{}CAT_NOTE[id]=t;return t}
+const catDoc=code=>`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fff}</style></head><body>${code}<script>addEventListener('message',function(e){var d=e.data||{};if(typeof window.seek==='function'){try{window.seek(+d.t||0,+d.dur||1)}catch(err){}}});<\/script></body></html>`;
+function catBox(s){const c=s.cat||{},has=!!c.code;
+  return `<details class="catbox"${s.tpl==='cat'||!has?'':''}${s.tpl==='cat'?' open':''}><summary>카탈로그 스타일로 만들기 (AI)</summary>
+  <p class="hint" style="margin:0 0 6px"><a href="https://motion-reference-catalog.vercel.app/" target="_blank" rel="noopener">모션 레퍼런스 카탈로그</a>에서 카드를 열고 「이 스타일로 만들기」를 누르면 복사되는 내용을 붙여 넣어요. 장면 문장으로 이 스타일의 화면을 AI가 새로 만들어요.</p>
+  <textarea id="catIn" rows="3" placeholder='{"id":"pm:…","no":"001", …}'>${c.id?esc(JSON.stringify({id:c.id,no:c.no,tone:c.tone,note:c.note,subject:c.subject,memo:c.memo})):''}</textarea>
+  <label class="f" for="catText">화면에 넣을 말 (선택 · 비우면 내레이션에서 골라요)</label><input type="text" id="catText" value="${esc(c.text||'')}" placeholder="예: 대본만 쓰면 끝">
+  <div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="catGo">${has?'이 스타일로 다시 만들기':'이 장면을 이 스타일로 만들기'}</button></div>
+  ${has?`<label class="f" for="catFix">이렇게 고쳐 줘</label><textarea id="catFix" rows="2" placeholder="예: 제목을 더 크게, 0.5초 늦게 나오게. 배경을 어둡게"></textarea>
+  <div class="row" style="margin-top:6px"><button class="btn sm pri grow" id="catRe">고쳐서 다시 만들기</button>${c.prev?'<button class="btn sm" id="catUndo">이전 버전</button>':''}</div>`:''}
+  </details>`}
+async function catMake(btn,fix){
+  const s=cur(),inp=$('catIn'),cin=catParse(inp?inp.value:'')||(s.cat&&s.cat.id?s.cat:null);
+  if(!cin){toast('카탈로그에서 복사한 내용을 붙여 넣어 주세요');return}
+  const txt=($('catText')||{}).value||'';
+  await runAi(btn,async()=>{
+    btn.textContent='스타일 노트 읽는 중…';const note=await catNote(cin.id);
+    if(!note)toast('이 스타일의 분석 노트를 찾지 못해 짧은 설명만 보고 만들어요');
+    const dur=D(s),prev=s.cat&&s.cat.code;
+    const prompt=`너는 모션그래픽 디자이너야. 유튜브 롱폼 영상의 장면 하나를 아래 레퍼런스 스타일로 만든다.
+
+[레퍼런스 스타일] No.${cin.no||'?'} · ${cin.note}${cin.tone?' · 톤 '+cin.tone:''}
+${note?'[스타일 분석 노트]\n'+note.slice(0,16000):''}
+
+[이 장면]
+- 영상 주제: ${cin.subject||P.title||''}${cin.memo?'\n- 덧붙일 말: '+cin.memo:''}
+- 내레이션(아래 자막으로 따로 나옴): ${s.narration||'(없음)'}
+- 화면에 넣을 말: ${txt||'내레이션에서 핵심어 2~6개를 골라 짧게'}
+- 장면 길이: ${dur.toFixed(1)}초
+${fix&&prev?`\n[지금 코드]\n${prev}\n\n[고칠 점] ${fix}\n지금 코드를 바탕으로 고칠 점만 반영해.`:''}
+
+[규칙]
+- 출력은 HTML 조각 하나: <style> + 화면 요소 + <script>. 전체 1920×1080 고정 화면이다.
+- <script> 안에 window.seek = function(t, dur){...} 를 만든다. t초의 화면을 계산해 요소의 style 을 정한다. 같은 t 에는 항상 같은 화면이어야 한다.
+- requestAnimationFrame, setTimeout, setInterval, CSS animation, CSS transition 을 쓰지 않는다. 난수는 고정 시드로만.
+- 0초에 빈 화면이 오래 있지 않게 0.3초 안에 무언가 보이고, 마지막 0.5초는 완성된 화면으로 멈춘다.
+- 아래 220px 은 자막 자리다. 중요한 글자를 두지 않는다.
+- 화면 글자는 짧게. 내레이션 문장을 통째로 쓰지 않는다. 한국어는 줄바꿈이 어색하지 않게.
+- 외부 이미지·영상 파일을 쓰지 않는다. 필요한 그림은 도형·SVG·CSS 로 그린다. 글꼴은 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"> 나 구글 글꼴만 쓴다.
+- 레퍼런스의 문장과 브랜드 이름은 옮기지 않는다. 색·배치·타이포 처리·움직임·전환 방식만 따른다.
+- 코드 블록(\`\`\`html … \`\`\`) 하나만 출력하고 설명은 쓰지 않는다.`;
+    const r=await gemini(prompt,n=>{if(btn.isConnected)btn.textContent=`AI가 화면 만드는 중… ${n}자`},{json:false});
+    let code=(r.text||'').match(/\`\`\`(?:html)?\s*([\s\S]*?)\`\`\`/);code=code?code[1]:(r.text||'');
+    if(!/seek\s*=|function\s+seek/.test(code))throw {message:'AI가 장면 코드를 제대로 주지 않았어요. 다시 눌러 주세요.'};
+    if(s.tpl!=='cat'){s._mtpl=s.tpl;s._mf=s.f}
+    s.cat={...cin,text:txt,code,prev:prev||null,at:Date.now()};s.tpl='cat';s.f={};
+    changed(true);thLabel();t=0;playing=true;toast(fix?'고쳐서 다시 만들었어요':'카탈로그 스타일로 만들었어요. 마음에 안 들면 「이렇게 고쳐 줘」에 적어 주세요');
+  });
+}
 function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
   <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div>
-  ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`<label class="f">화면 종류</label>
+  ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}`:`
   <label class="f">사진 넣는 법</label><div class="chips"><button class="chip" data-media="real" aria-pressed="${media==='real'}">직접 올리기</button><button class="chip" data-media="ai" aria-pressed="${media==='ai'}">AI로 그리기</button></div>
   <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
@@ -1156,6 +1222,9 @@ insp.addEventListener('change',e=>{
 });
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
+  if(b.id==='catGo'){catMake(b,'');return}
+  if(b.id==='catRe'){const v=($('catFix')||{}).value||'';if(!v.trim()){toast('고칠 점을 적어 주세요');return}catMake(b,v.trim());return}
+  if(b.id==='catUndo'){const c=s.cat;if(c&&c.prev){s.cat={...c,code:c.prev,prev:c.code};changed(true);t=0;playing=true;toast('이전 버전으로 바꿨어요')}return}
   if(b.dataset.mode){if(setMode(s,b.dataset.mode)){changed(true);thLabel();t=0;playing=true}return}
   if(b.dataset.media){const k=b.dataset.media,was=s.media||'motion';if(k===was)return;
     if(k==='motion'){s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
