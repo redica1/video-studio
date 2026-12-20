@@ -236,7 +236,14 @@ body.vert .sbc .box,body.vert .mvpad,body.vert .fpick,body.vert .cutth img,body.
 body.vert .sbgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 body.vert .th .box{width:108px;height:192px}
 body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-left:auto;margin-right:auto}
-.setm{position:relative}.setmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;padding:6px;display:grid;gap:4px;min-width:170px}.setmenu .btn{justify-content:flex-start;text-align:left;border:0;width:100%}.setmenu .btn:hover{background:var(--bg)}
+.setm{position:relative}.setmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002;padding:6px;display:grid;gap:4px;min-width:170px}.setmenu[hidden]{display:none}
+/* 유튜브 화면 겹쳐 보기 (미리보기 전용, 영상 파일에는 안 들어가요) */
+.ytov{position:absolute;inset:0;pointer-events:none;z-index:3;color:#fff;font-family:Roboto,Pretendard,sans-serif;container-type:inline-size}
+.ytov[hidden]{display:none}
+.ytov .zone{position:absolute;background:repeating-linear-gradient(135deg,rgba(255,0,0,.16) 0 8px,rgba(255,0,0,.06) 8px 16px);outline:1px dashed rgba(255,80,80,.8)}
+.ytov .zl{position:absolute;font-size:max(9px,2.2cqw);font-weight:700;background:rgba(200,0,0,.85);color:#fff;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.ytov svg{position:absolute;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.ytov .tx{position:absolute;text-shadow:0 1px 3px rgba(0,0,0,.9);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.setmenu .btn{justify-content:flex-start;text-align:left;border:0;width:100%}.setmenu .btn:hover{background:var(--bg)}
 .gear{position:relative;width:38px;height:38px;border:1px solid var(--line);background:var(--panel);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.gear:hover,.gear[aria-expanded=true]{color:var(--ac);border-color:var(--ac)}
 .gear .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ef4444}
 .hdr-r{margin-left:auto}
@@ -442,12 +449,13 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 
 <!-- 공용 미리보기 -->
 <div id="stageBox" class="stagecol">
-  <div class="stagewrap" id="sw"><div class="stage" id="stage"></div></div>
+  <div class="stagewrap" id="sw"><div class="stage" id="stage"></div><div class="ytov" id="ytov" hidden aria-hidden="true"></div></div>
   <div class="ctrl">
     <button class="btn sm" id="playBtn" aria-label="재생">▶ 재생</button>
     <input type="range" id="scrub" min="0" max="5" step="0.01" value="0" aria-label="장면 안 위치">
     <span class="time" id="tm">0.0 / 0.0초</span>
     <button class="btn sm ghost" id="subBtn" aria-pressed="true">자막 켬</button>
+    <button class="btn sm ghost" id="ytBtn" aria-pressed="false" title="유튜브 버튼·제목이 화면 어디를 가리는지 겹쳐 봐요 (영상에는 안 들어가요)">유튜브 화면 겹쳐 보기</button>
     <button class="btn sm ghost" id="fsBtn">전체화면</button>
   </div>
   <div id="tlBox"></div>
@@ -1089,7 +1097,7 @@ function openProject(p){
 /* ---------- 화면 그리기 ---------- */
 /* 화면 비율: 가로 16:9 (1920×1080) · 세로 9:16 (1080×1920, 쇼츠·릴스) */
 const VERT=()=>!!(P&&P.ar==='9:16');const SW=()=>VERT()?1080:1920;const SH=()=>VERT()?1920:1080;
-function applyAr(){document.body.classList.toggle('vert',VERT());document.querySelectorAll('#arTabs [data-ar]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ar===(VERT()?'9:16':'16:9')))}
+function applyAr(){document.body.classList.toggle('vert',VERT());setTimeout(()=>{try{ytovRender()}catch{}},0);document.querySelectorAll('#arTabs [data-ar]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ar===(VERT()?'9:16':'16:9')))}
 const stage=$('stage'), sw=$('sw');
 const fitRO=new ResizeObserver(()=>{stage.style.transform=`scale(${sw.clientWidth/SW()})`;stage.dataset.base=`transform:scale(${sw.clientWidth/SW()});`});
 fitRO.observe(sw);
@@ -2233,7 +2241,7 @@ function auRender(){
   <label class="f">배경음</label><div class="chips">${BGMS.map(([k,n])=>`<button class="chip" data-bgm="${k}" aria-pressed="${a.bgm===k}">${n}</button>`).join('')}</div>
   <label class="f" for="auBgmVol">배경음 크기 · 말할 때는 자동으로 작아져요</label><input type="range" id="auBgmVol" min="0" max="1" step="0.05" value="${a.bgmVol}">
   <label class="f" for="auSfxVol">효과음 크기 · 지금 ${nsfx}개 장면에 들어 있어요</label><input type="range" id="auSfxVol" min="0" max="1" step="0.05" value="${a.sfxVol}">
-  <p class="hint">효과음은 1단계 「AI로 장면 화면 자동 채우기」를 누르면 AI가 장면마다 골라요. 2단계에서 장면별로 바꿀 수 있어요.</p>`;
+  <p class="hint">효과음은 처음엔 모두 없어요. 2단계 장면 스타일에서 장면마다 「효과음」을 고르면 그 장면에만 들어가요.</p>`;
 }
 document.addEventListener('change',e=>{const el=e.target,a=P&&AUD();if(!a)return;
   if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;syncCps(a);touch();renderStats();drawTL();auRender();mountMain()}
@@ -2434,7 +2442,7 @@ function renderWiz(){
     h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'장면 문장은 스토리보드에서 그림과 같이 보며 고쳐요. 긴 장면은 거기서 나누고, 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 스토리보드의 화면이 바뀌어요.</p>':w.designed?'<p class="okline">✓ 장면마다 어울리는 화면을 AI가 맞춰 뒀어요.</p>':'')
       +navBar(w.src==='topic'?'len':w.src==='link'?'script':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
   }else if(st==='design'){
-    h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 줘요. 문장은 바꾸지 않아요.',
+    h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면을 골라 줘요. 효과음은 넣지 않아요. 문장은 바꾸지 않아요.',
       `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>
        ${(()=>{const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x)).length;return w.designed?`<div class="wq" style="margin-top:22px">그림이 들어갈 장면 ${ai.length}개${ai.length?` · ${left?`${left}장 남음`:'모두 만듦 ✓'}`:''}</div>
        <p class="hint" style="margin:0 0 8px">사람·상황 장면은 제미나이가 그림을 그려요. 같은 그림체로 그려요.</p>
@@ -2499,7 +2507,6 @@ ${c.tpls.map(k=>'- '+TPL[k].ai).join('\n')}
 사람·인물·상황이 나오는 장면은 media를 "ai"로 하고 imgPrompt에 그 장면을 보여주는 영어 그림 설명(누가, 어디서, 무엇을 하는지, 표정. 글자 없음)을 써. 전체의 20~30%는 이런 그림 장면으로. 화면이 계속 바뀌는 느낌이 나도록 나머지는 focus, iconrow, flow 같은 아이콘 화면을 많이 쓰고, title은 연달아 쓰지 마. 앞 장면의 항목을 다음 장면에서 이어 받아 보여주면 좋아(예: iconrow로 펼친 걸 flow로 잇기).
 반드시 지킬 스타일 규칙:
 ${(P.rules||c.rules.join('\n')).split('\n').filter(Boolean).map(x=>'- '+x).join('\n')}
-장면마다 효과음 sfx도 정해: "whoosh"(큰 화제 전환), "pop"(숫자·항목이 튀어나올 때), "ding"(핵심 포인트·정답), "click"(앱·버튼 조작), "rise"(기대감·반전 직전), "boom"(강한 주장·충격적인 숫자), "tick"(시간·마감 이야기), 없으면 "". 전체 장면의 절반 이하에만 넣고 같은 효과음을 연달아 쓰지 마. 첫 장면은 보통 whoosh나 boom.
 추가 규칙: ${c.tips} 같은 템플릿이 세 번 연속 나오지 않게 해.
 ${TOPIC_ONLY}${chRule()}
 JSON 하나만 출력하고 다른 말은 쓰지 마.`};
@@ -2515,7 +2522,7 @@ function normF(tpl,f){
 function fromAi(x,s){
   const media=['ai','real'].includes(x.media)?x.media:'motion';
   const tpl=media==='motion'?(TPL[x.tpl]&&x.tpl!=='image'?x.tpl:'title'):'image';
-  return {...s,media,tpl,f:normF(tpl,x.f),imgPrompt:media==='ai'?String(x.imgPrompt||''):(s.imgPrompt||''),sfx:'sfx' in x?(SFX_DEF[x.sfx]?x.sfx:''):(s.sfx||'')};
+  return {...s,media,tpl,f:normF(tpl,x.f),imgPrompt:media==='ai'?String(x.imgPrompt||''):(s.imgPrompt||''),sfx:s.sfx||''}; /* 효과음은 AI가 넣지 않고 사용자가 고를 때만 */
 }
 async function ask(prompt,onLen,opt){
   const r=await gemini(prompt,onLen,opt||{});
@@ -2610,7 +2617,28 @@ $('aiDesign').onclick=()=>runAi($('aiDesign'),async()=>{
   W().designed=Date.now();$('aiProg').textContent='장면마다 어울리는 화면을 맞췄어요.';renderWiz();renderList();touch();
   toast('장면 화면을 채웠어요','되돌리기',()=>{P.scenes=old;renderList();touch()});
 });
-$('ptitle').addEventListener('input',e=>{P.title=e.target.value;touch()});
+$('ptitle').addEventListener('input',e=>{P.title=e.target.value;touch();if(!$('ytov').hidden)ytovRender()});
+/* 유튜브 화면 겹쳐 보기 */
+const YTI={like:'<path d="M7 10v11H3V10h4zm2 11h8.4a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 18.8 10H14l1-5a1.6 1.6 0 0 0-3-.9L9 10v11z" fill="#fff"/>',dis:'<path d="M17 14V3h4v11h-4zM15 3H6.6a2 2 0 0 0-2 1.6l-1.4 7A2 2 0 0 0 5.2 14H10l-1 5a1.6 1.6 0 0 0 3 .9L15 14V3z" fill="#fff"/>',cmt:'<path d="M4 4h16v12H8l-4 4V4z" fill="#fff"/>',share:'<path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 1-6 4-10 11-11V4z" fill="#fff"/>',remix:'<path d="M4 7h11l-3-3M20 17H9l3 3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',search:'<circle cx="10" cy="10" r="6" stroke="#fff" stroke-width="2.4" fill="none"/><path d="M15 15l5 5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',more:'<circle cx="12" cy="5" r="2" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#fff"/><circle cx="12" cy="19" r="2" fill="#fff"/>',play:'<path d="M7 4l13 8-13 8z" fill="#fff"/>',next:'<path d="M5 4l11 8-11 8zM17 4h3v16h-3z" fill="#fff"/>',vol:'<path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/><path d="M16 8a5 5 0 0 1 0 8" stroke="#fff" stroke-width="2.2" fill="none"/>',cc:'<rect x="2" y="5" width="20" height="14" rx="2" stroke="#fff" stroke-width="2" fill="none"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3" stroke="#fff" stroke-width="1.8" fill="none"/>',gear:'<circle cx="12" cy="12" r="3.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="#fff" stroke-width="2"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#fff" stroke-width="2.2" fill="none"/>'};
+const yi=(k,x,y,w)=>`<svg viewBox="0 0 24 24" style="left:${x}%;top:${y}%;width:${w}%">${YTI[k]}</svg>`;
+function ytovHtml(){const ch=(chGet(P.chan)||{}).n||'내 채널',ti=esc(P.title||'영상 제목');
+  if(VERT())return `<div class="zone" style="left:0;right:0;top:0;height:9%"></div><span class="zl" style="left:2%;top:9.5%">위: 검색·메뉴</span>
+    <div class="zone" style="right:0;width:17%;top:46%;height:40%"></div><span class="zl" style="right:1%;top:42.5%">오른쪽: 좋아요·댓글 버튼</span>
+    <div class="zone" style="left:0;right:17%;bottom:0;height:14%"></div><span class="zl" style="left:2%;bottom:14.5%">아래: 채널·제목</span>
+    ${yi('search',73,2.5,8)}${yi('more',86,2.5,8)}
+    ${['like','dis','cmt','share','remix'].map((k,i)=>yi(k,86,48+i*7.4,9)).join('')}
+    <span class="tx" style="left:86%;top:53.6%;width:10%;font-size:2.6cqw;text-align:center">1.2만</span><span class="tx" style="left:86%;top:68.4%;width:10%;font-size:2.6cqw;text-align:center">345</span>
+    <div style="position:absolute;left:4%;bottom:7.5%;width:7%;aspect-ratio:1;border-radius:50%;background:#888;outline:2px solid #fff"></div>
+    <span class="tx" style="left:13%;bottom:8.2%;font-size:3.6cqw;font-weight:700">@${esc(ch)}</span><span class="tx" style="left:40%;bottom:7.8%;font-size:3cqw;background:#fff;color:#000;border-radius:999px;padding:.4% 3%">구독</span>
+    <span class="tx" style="left:4%;right:20%;bottom:3.6%;font-size:3.4cqw">${ti}</span>`;
+  return `<div class="zone" style="left:0;right:0;bottom:0;height:14%"></div><span class="zl" style="right:1%;bottom:14.5%">아래: 재생 막대·버튼 (마우스를 올리면 나와요)</span>
+    <div class="zone" style="left:0;right:0;top:0;height:11%"></div><span class="zl" style="left:1%;top:11.5%">위: 제목 (전체화면·멈춤일 때)</span>
+    <span class="tx" style="left:2%;top:3%;right:12%;font-size:2.2cqw">${ti}</span>${yi('more',95,2.5,2.6)}
+    <div style="position:absolute;left:1.5%;right:1.5%;bottom:9%;height:.6%;background:rgba(255,255,255,.35)"><div style="width:35%;height:100%;background:#f00"></div></div>
+    ${yi('play',2,10.5+80,2.6)}${yi('next',6,90.5,2.6)}${yi('vol',10,90.5,2.6)}<span class="tx" style="left:14%;top:91.2%;font-size:1.5cqw">2:31 / 8:32</span>
+    ${yi('cc',80,90.5,2.6)}${yi('gear',85,90.5,2.6)}${yi('full',94,90.5,2.6)}`}
+function ytovRender(){const o=$('ytov'),on=localStorage.getItem('vs.ytov')==='1';o.hidden=!on;$('ytBtn').setAttribute('aria-pressed',on);$('ytBtn').textContent=on?'유튜브 화면 겹쳐 보기 ✓':'유튜브 화면 겹쳐 보기';if(on)o.innerHTML=ytovHtml()}
+$('ytBtn').onclick=()=>{try{localStorage.setItem('vs.ytov',localStorage.getItem('vs.ytov')==='1'?'0':'1')}catch{}ytovRender();toast($('ytov').hidden?'겹쳐 보기를 껐어요':'빨간 빗금은 유튜브 버튼·제목이 덮는 곳이에요. 자막·중요한 글자가 여기에 걸리지 않게 해 주세요. 영상 파일에는 안 들어가요')};
 $('homeLink').addEventListener('click',e=>{e.preventDefault();setStep(1);window.scrollTo(0,0)});
 $('arTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b||b.dataset.ar===(VERT()?'9:16':'16:9'))return;P.ar=b.dataset.ar==='9:16'?'9:16':'16:9';applyAr();touch();renderAll();toast(VERT()?'세로 9:16(쇼츠·릴스)으로 바꿨어요. 화면 글자 배치가 세로에 맞게 바뀌어요':'가로 16:9로 바꿨어요')});
 
