@@ -221,7 +221,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pvc textarea{border:0;border-bottom:1px solid var(--line);font-weight:600;color:var(--fg,inherit);border-radius:0;resize:none;font-size:13px;line-height:1.5;padding:8px 10px;min-height:44px;background:transparent;width:100%;box-sizing:border-box;overflow:hidden;field-sizing:content}
 .pvc .pvb{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 4px;padding:4px 4px 4px 8px;font-size:12px;color:var(--mute);font-weight:700}.pvc .pvb i{font-style:normal}
 .pvc .pvb button{border:0;background:none;color:var(--ac);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px;white-space:nowrap}.pvc .pvb button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
-.pvadd{border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:120px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
+.pvadd{border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:70px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
 .pvc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}body.vert .pvc .box{aspect-ratio:9/16}
 
 .warn{color:light-dark(#92400e,#fbbf24);background:light-dark(#fff7e6,#33270f);border-radius:8px;padding:4px 4px 4px 10px;margin-top:6px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-weight:600}
@@ -1194,10 +1194,10 @@ const LONG=15;
 /* 1단계 오른쪽: 만들어진 장면을 작은 화면으로 보여 줘요 (누르면 그 장면 꾸미기) */
 let pvT=0;
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvb"><span>${i+1} · <i>${D(s).toFixed(0)}</i>초</span><button data-pv="add" title="이 장면 바로 뒤에 새 장면 넣기">+ 뒤에 추가</button></div><textarea rows="2" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea><div class="box" title="눌러서 장면 ${i+1} 꾸미기"><div class="stage"></div></div></div>`).join('')+`<button class="pvadd" data-pv="end">+ 장면 추가</button>`;
-  pvT=setTimeout(()=>{g.querySelectorAll('.pvc').forEach(pvPaint);g.querySelectorAll('textarea').forEach(pvFit)},30)}
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="pvc" data-i="${i}"><div class="pvb"><span>${i+1} · <i>${D(s).toFixed(0)}</i>초</span><button data-pv="add" title="이 장면 바로 뒤에 새 장면 넣기">+ 뒤에 추가</button></div><textarea rows="2" placeholder="나레이션을 적어 주세요">${esc(s.narration||'')}</textarea></div>`).join('')+`<button class="pvadd" data-pv="end">+ 장면 추가</button>`;
+  pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30)}
 function pvFit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'}
-function pvPaint(c){const s=P.scenes[+c.dataset.i];if(!s)return;const el=c.querySelector('.stage'),w=c.querySelector('.box').clientWidth;el.dataset.base=`transform:scale(${w/SW()});`;mount(el,s);anim(el,s,D(s),false)}
+function pvPaint(c){const s=P.scenes[+c.dataset.i];if(!s)return;const el=c.querySelector('.stage');if(!el)return;const w=c.querySelector('.box').clientWidth;el.dataset.base=`transform:scale(${w/SW()});`;mount(el,s);anim(el,s,D(s),false)}
 function pvAdd(at){const n=blankScene();P.scenes.splice(at,0,n);touch();renderList();setTimeout(()=>{const ta=document.querySelector(`#pvGrid .pvc[data-i="${at}"] textarea`);if(ta){ta.scrollIntoView({block:'center',behavior:'smooth'});ta.focus()}},80)}
 let pvW=0;new ResizeObserver(()=>{const w=$('pvGrid').clientWidth;if(w&&w!==pvW){pvW=w;renderPv()}}).observe($('pvGrid'));
 $('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){if(b.dataset.pv==='end')pvAdd(P.scenes.length);else pvAdd(+b.closest('.pvc').dataset.i+1);return}
@@ -1218,7 +1218,7 @@ $('pvSplit').onclick=()=>{const w=W(),N=P.scenes.length,src=((w.paste||'').trim(
   const parts=splitInto(src,N),old=P.scenes.map(x=>x.narration);
   P.scenes.forEach((x,k)=>{x.narration=parts[k]||'';x.dur=null});touch();renderList();
   toast(`대본을 장면 ${N}개에 나눠 넣었어요`,'되돌리기',()=>{P.scenes.forEach((x,k)=>{x.narration=old[k];x.dur=null});touch();renderList()})};
-let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();clearTimeout(pvTx);pvTx=setTimeout(()=>{pvPaint(c);c.querySelector('.pvb i').textContent=D(s).toFixed(0);const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
+let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();clearTimeout(c._t);c._t=setTimeout(()=>{pvPaint(c);c.querySelector('.pvb i').textContent=D(s).toFixed(0);const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
 function renderList(){
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
