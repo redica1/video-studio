@@ -410,6 +410,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 /* 쇼츠 틀: 위 제목 띠 + 가운데 화면 + 아래 자막 띠 */
 .stage.fr{background:var(--frbg,#000)}
 .stage .bgph{position:absolute;inset:calc(-2 * var(--bgb,16px));background-size:cover;background-position:center;filter:blur(var(--bgb,16px))}
+.stage .ghost{z-index:60;pointer-events:none}
 .stage .bgdim{position:absolute;inset:0;background:var(--sbg)}
 .stage .frtop{position:absolute;left:0;right:0;top:var(--frtt,0px);height:var(--frth,500px);background:var(--frtb,#000);display:flex;align-items:var(--frta,center);justify-content:center;padding:var(--frtp,40px) 50px 30px;z-index:3}
 .stage .frtop .frt{color:var(--frfg,#fff);font-size:calc(118px * var(--frk,1));font-weight:900;line-height:1.22;text-align:center;letter-spacing:-.02em;white-space:pre-line;word-break:keep-all;font-family:Pretendard,'Noto Sans KR',sans-serif;text-shadow:var(--frts,none)}
@@ -893,7 +894,7 @@ const FONTS=[['Pretendard','프리텐다드'],['Noto Sans KR','본고딕'],['Got
 const MOTIONS=[['cut','없음 (바로 나타나기)'],['pop','톡 튀어나오기'],['up','아래에서 올라오기'],['mask','선 아래에서 솟아오르기'],['blur','흐림이 걷히며'],['zoom','크게 들어와 착지'],['flip','카드 뒤집기'],['left','옆에서 밀려오기'],['fade','서서히 나타나기']];
 const ENERGY=[['high','강하게 · 계속 움직임'],['mid','보통'],['low','차분하게']];
 const BGFX=[['shapes','날아다니는 도형'],['orbs','떠다니는 빛 방울'],['grid','흐르는 격자'],['rays','도는 빛줄기'],['dots','반짝이는 점'],['none','없음']];
-const TRANS=[['wipe','색 막이 쓸고 지나가기'],['slide','옆으로 밀어내기'],['zoom','확대하며 넘어가기'],['fade','어둡게 넘어가기'],['cut','바로 넘어가기']];
+const TRANS=[['dissolve','서서히 겹쳐 넘어가기'],['wipe','색 막이 쓸고 지나가기'],['slide','옆으로 밀어내기'],['zoom','확대하며 넘어가기'],['fade','어둡게 넘어가기'],['cut','바로 넘어가기']];
 const DSTYLE={bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false,kin:false,bgfx:'none',trans:'cut',float:false,energy:'mid'};
 
 /* ---------- 자막 ---------- */
@@ -1082,6 +1083,12 @@ function anim(stageEl,s,t,showSub){
   const layer=stageEl.querySelector('.layer'); if(!layer) return;
   const live=(stageEl.id==='stage'&&(playing||window.__capture))||stageEl.id==='xstage';
   const E={high:2.2,mid:1,low:.35}[st.energy]||1;
+  /* 서서히 겹쳐 넘어가기: 앞 장면의 마지막 화면을 위에 겹쳐 두고 천천히 투명하게 */
+  if(!stageEl.classList.contains('ghost')){const DT=1,i=P.scenes.indexOf(s),pv=i>0?P.scenes[i-1]:null,want=live&&pv&&(pv.style||{}).trans==='dissolve'&&t<DT;
+    let g=stageEl.querySelector(':scope > .ghost');
+    if(want){if(!g||g.dataset.sid!==(pv.id||String(i-1))){if(g)g.remove();g=document.createElement('div');g.className='stage ghost';g.dataset.sid=pv.id||String(i-1);g.dataset.base='left:0;top:0;transform:none;';stageEl.appendChild(g);mount(g,pv);anim(g,pv,D(pv),true)}
+      {const x=cl(t/DT);g.style.opacity=String(1-x*x*(3-2*x))}}
+    else if(g)g.remove()}
   footAnim(stageEl,s,t);
   /* 배경 움직임 (시간에만 따라 움직여서 미리보기와 내보내기가 같아요) */
   const bg=stageEl.querySelector('.bgfx');
@@ -1126,7 +1133,7 @@ function anim(stageEl,s,t,showSub){
   }
   layer.style.transform=(cam+ltx).trim();layer.style.opacity=lo;
   if(bg)bg.style.transform=ltx;const fo=stageEl.querySelector('.foot');if(fo)fo.style.transform=ltx;
-  let k=0;const xo=live&&st.trans&&st.trans!=='cut'&&st.energy!=='low'&&sel<P.scenes.length-1?cl(1-(dur-t)/.32):0; /* 전환 없음이면 장면 끝에 사라지는 효과도 없음 */
+  let k=0;const xo=live&&st.trans&&st.trans!=='cut'&&st.trans!=='dissolve'&&st.energy!=='low'&&sel<P.scenes.length-1?cl(1-(dur-t)/.32):0; /* 전환 없음이면 장면 끝에 사라지는 효과도 없음 */
   for(const el of layer.querySelectorAll('[data-d]')){
     const d=+el.dataset.d, p=cl((t-d)/(+el.dataset.len||.6)), e=eo(p);
     if('draw' in el.dataset){el.style.opacity=t>=d-.05?1:0;el.querySelectorAll('[pathLength]').forEach(q=>{q.style.strokeDasharray='1 1';q.style.strokeDashoffset=(1-e).toFixed(4)});continue}
