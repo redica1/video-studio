@@ -128,7 +128,8 @@ h2{font-size:17px;margin:0 0 4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1}
 /* step 1 */
-#v1{grid-template-columns:minmax(0,400px) minmax(0,1fr)}
+#v1{grid-template-columns:minmax(0,270px) minmax(0,1fr)}
+#v1:not(.solo) .wt{font-size:20px}
 #v1.solo{grid-template-columns:minmax(0,760px);justify-content:center}#v1.solo>.card:last-child{display:none}
 .wscr{margin-top:14px}.wt{font-size:24px;font-weight:900;margin:8px 0 6px;letter-spacing:-.01em}.wd{color:var(--mute);font-size:14px;margin:0 0 14px;line-height:1.55}
 #v1.solo .wt{font-size:30px}
@@ -2452,7 +2453,7 @@ function wizProg(w){
   return `<div class="wz-prog">${WSTEPS.map((n,i)=>i<at?`<button class="ok" data-w="go" data-to="${go[i]}" title="이 단계로 돌아가기">${i+1}. ${n} ✓</button>`:`<span class="${i===at?'on':''}">${i+1}. ${n}</span>`).join('')}</div>`;
 }
 const navBar=(prev,next)=>`<div class="wnav">${prev?`<button class="btn ghost" data-w="go" data-to="${prev}">← 이전</button>`:'<span></span>'}${next||''}</div>`;
-const scr=(title,desc,body)=>`<div class="wscr"><h3 class="wt">${title}</h3>${desc?`<p class="wd">${desc}</p>`:''}${body}</div>`;
+const scr=(title,desc,body)=>`<div class="wscr"><h3 class="wt">${title}</h3>${body}</div>`; /* 설명 문구는 안 보여요 */
 function setCat(k){if(!CATS[k])return;P.cat=k;P.rules=catOf(P).rules.join('\n');const ok=catOf(P).tpls;P.scenes.forEach(s=>{if(!ok.includes(s.tpl)){s.tpl=ok[0];s.f={...TPL[s.tpl].d}}});applyPreset(0)}
 function applyChan(k){
   P.chan=k||''; const c=chGet(k); if(!c) return;
@@ -2535,7 +2536,6 @@ function renderWiz(){
     h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면을 골라 줘요. 효과음은 넣지 않아요. 문장은 바꾸지 않아요.',
       `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>
        ${(()=>{const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x)).length;return w.designed?`<div class="wq" style="margin-top:22px">그림이 들어갈 장면 ${ai.length}개${ai.length?` · ${left?`${left}장 남음`:'모두 만듦 ✓'}`:''}</div>
-       <p class="hint" style="margin:0 0 8px">사람·상황 장면은 제미나이가 그림을 그려요. 같은 그림체로 그려요.</p>
        <div class="chips">${ILLS.map(([k,n])=>`<button class="chip" data-w="ill" data-v="${k}" aria-pressed="${(P.ill||'line')===k}">${n}</button>`).join('')}</div>
        <button class="btn ${w.designed&&left?'pri ':''}wide" style="margin-top:10px" data-w="ills"${!ai.length?' disabled':''}>${left?`그림 ${left}장 만들기`:'그림 모두 다시 만들기'}</button>`:''})()}`)
       +navBar('review',`<button class="btn pri" data-w="ok">장면 꾸미기로 →</button>`);
