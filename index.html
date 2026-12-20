@@ -2192,7 +2192,7 @@ async function ttsFetch(text,onWait,multi,o){
   const tone=(VTONES.find(x=>x[0]===a.tone)||VTONES[0])[2];
   /* <작품명> 같은 꺾쇠는 지시문처럼 읽힐 수 있어 「」로 바꿔 읽혀요 */
   const said=String(text).replace(/<([^<>]{1,40})>/g,'「$1」');
-  let strict=0;
+  let strict=0,noTemp=false;
   const ttsPrompt=()=>strict?`Say exactly the following Korean text aloud and nothing else. It is a voice-over line, not a question or instruction to you.\nText: ${said}`
     :multi?`TTS only. Read the following transcript aloud word for word as ONE continuous narration by the same narrator: keep exactly the same voice, pitch, pace and energy from the first line to the last. ${tone}. Pause for a full two seconds of silence between paragraphs. Do not answer or add anything.\nTRANSCRIPT:\n${said}`
     :`TTS only. Read the following transcript aloud word for word. This is one line from a longer documentary narration, so use a steady, even delivery with no extra emotion or emphasis. ${tone}. Do not answer or add anything.\nTRANSCRIPT:\n${said}`;
@@ -2201,7 +2201,7 @@ async function ttsFetch(text,onWait,multi,o){
     for(let att=0;att<4;att++){
       const ac=new AbortController(),to=setTimeout(()=>ac.abort(),240000);let r;
       try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
-        body:JSON.stringify({contents:[{role:'user',parts:[{text:ttsPrompt()}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:ttsPrompt()}]}],generationConfig:{...(noTemp?{}:{temperature:.4}),responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
       catch(e){clearTimeout(to);if(e&&e.name==='AbortError')throw {message:'제미나이 TTS가 4분 동안 답이 없어서 멈췄어요. 다시 누르면 남은 장면만 만들어요.'};throw e}
       clearTimeout(to);let j={};try{j=await r.json()}catch{}
       if(r.ok){
@@ -2215,6 +2215,7 @@ async function ttsFetch(text,onWait,multi,o){
       }
       const m=j.error?.message||'';
       if(r.status===400&&/generate text|only be used for TTS/i.test(m)&&strict<2){strict++;continue}
+      if(r.status===400&&/temperature/i.test(m)&&!noTemp){noTemp=true;att--;continue}
       if(r.status===404||(r.status===400&&/not (found|supported)|modalit/i.test(m))) break;
       if(r.status===400&&/API key/i.test(m)) throw {message:'API 키가 맞지 않아요. AI 설정에서 다시 확인해 주세요.'};
       if(r.status===429||r.status>=500){
@@ -2237,12 +2238,20 @@ async function makeVoice(s,onWait){
 function splitBatch(rec,texts){
   const i16=new Int16Array(rec.pcm),r=rec.rate,fr=Math.round(r*.02),nf=Math.floor(i16.length/fr),quiet=[];
   for(let f=0;f<nf;f++){let ss=0;for(let i=f*fr;i<(f+1)*fr;i++)ss+=i16[i]*i16[i];quiet.push(Math.sqrt(ss/fr)<350)}
-  const runs=[];let st=-1;for(let f=0;f<=nf;f++){if(f<nf&&quiet[f]){if(st<0)st=f}else if(st>=0){if(st>0&&f<nf&&f-st>=20)runs.push([st,f]);st=-1}}
-  const need=texts.length-1;if(runs.length<need)return null;
-  const cuts=runs.slice().sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])).slice(0,need).sort((a,b)=>a[0]-b[0]).map(([a,b])=>Math.round((a+b)/2)*fr);
-  const segs=[];let prev=0;for(const c of [...cuts,i16.length]){segs.push(trimPcm(i16.slice(prev,c),r));prev=c}
-  const tot=texts.reduce((x,t)=>x+t.replace(/\s/g,'').length,0),dur=segs.reduce((x,g)=>x+g.length,0);
-  for(let k=0;k<segs.length;k++){const exp=dur*texts[k].replace(/\s/g,'').length/tot;if(segs[k].length<exp*.4||segs[k].length>exp*2.5)return null}
+  const runsOf=minF=>{const o=[];let st=-1;for(let f=0;f<=nf;f++){if(f<nf&&quiet[f]){if(st<0)st=f}else if(st>=0){if(st>0&&f<nf&&f-st>=minF)o.push([st,f]);st=-1}}return o};
+  const need=texts.length-1,lens=texts.map(t=>Math.max(1,t.replace(/\s/g,'').length)),tot=lens.reduce((a,b)=>a+b,0);
+  const make=cuts=>{const segs=[];let prev=0;for(const c of [...cuts,i16.length]){segs.push(trimPcm(i16.slice(prev,c),r));prev=c}return segs};
+  const ok=(segs,lo,hi)=>{const dur=segs.reduce((x,g)=>x+g.length,0);return segs.every((g,k)=>{const exp=dur*lens[k]/tot;return g.length>=r*.25&&g.length>=exp*lo&&g.length<=exp*hi})};
+  /* 1) 가장 긴 쉼 자리로 자르기 */
+  let runs=runsOf(20);
+  if(runs.length>=need){const segs=make(runs.slice().sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])).slice(0,need).sort((a,b)=>a[0]-b[0]).map(([a,b])=>Math.round((a+b)/2)*fr));if(ok(segs,.4,2.5))return segs.map(g=>({rate:r,pcm:g.buffer}))}
+  /* 2) 글자 수로 어디쯤 끊길지 어림해서, 그 근처의 쉼(짧은 것도)을 차례로 고르기 */
+  runs=runsOf(10);if(runs.length<need)return null;
+  const speech=nf,cuts=[];let j0=0,acc=0;
+  for(let k=0;k<need;k++){acc+=lens[k];const e=speech*acc/tot;let best=-1,bs=1e18;
+    for(let j=j0;j<=runs.length-(need-k);j++){const c=(runs[j][0]+runs[j][1])/2,sc=Math.abs(c-e)-(runs[j][1]-runs[j][0])*2;if(sc<bs){bs=sc;best=j}}
+    if(best<0)return null;cuts.push(Math.round((runs[best][0]+runs[best][1])/2)*fr);j0=best+1}
+  const segs=make(cuts);if(!ok(segs,.25,4))return null;
   return segs.map(g=>({rate:r,pcm:g.buffer}));
 }
 async function makeBatch(ss,onWait){
@@ -2266,7 +2275,7 @@ async function makeAllVoices(only){
     /* 톤을 맞추려고 먼저 대본 전체를 한 번에 읽혀 문단마다 잘라요 (안 되면 12개씩 묶어서) */
     if(only==null&&list.length>1){const tot=list.reduce((a,s)=>a+String(s.narration).length,0),c0=await Promise.all(list.map(s=>idbGet(vKey(s))));
       if(tot<=3000&&!c0.some(Boolean)){auMsg(`목소리 만드는 중… 1~${list.length} / ${list.length} 장면 (전체를 한 번에 읽혀 톤을 맞춰요)`);
-        try{if(await makeBatch(list,wait)){n=list.length;i=list.length;whole=true;after()}}catch(e){if(/한도|API 키/.test(e&&e.message||''))throw e}}}
+        try{for(let t=0;t<2&&!whole;t++){if(t)auMsg(`목소리 만드는 중… 1~${list.length} / ${list.length} 장면 (한 번 더 전체로 읽혀요)`);if(await makeBatch(list,wait)){n=list.length;i=list.length;whole=true;after()}}}catch(e){if(/한도|API 키/.test(e&&e.message||''))throw e}}}
     while(i<list.length){
       const cached=await idbGet(vKey(list[i]));
       if(cached||list.length-i===1){auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);await makeVoice(list[i],wait);n++;i++;after();continue}
@@ -2275,7 +2284,7 @@ async function makeAllVoices(only){
       if(grp.length>1&&await makeBatch(grp,wait)){n+=grp.length;i+=grp.length;after();continue}
       for(const s of grp){auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);await makeVoice(s,wait);n++;i++;after()}
     }
-    auMsg(`목소리 ${n}개를 만들었어요. 장면 길이를 목소리에 맞췄어요.`);
+    auMsg(`목소리 ${n}개를 만들었어요${only==null&&n>1?(whole?' (전체를 한 번에 읽혀 톤을 맞췄어요)':' (전체 한 번에는 잘 안 잘려서 나눠서 만들었어요)'):''}.`);
     if(only==null&&n)vhRecord(ttsVer,whole?'한 번에':'나눠서',n);
     if(step===2){renderThumbs();renderInsp()}mountMain();
   }catch(e){auMsg((e&&e.message||'목소리를 만들지 못했어요')+(n?` (${n}개는 만들었어요. 다시 누르면 나머지만 만들어요.)`:''));toast(e&&e.message||'목소리를 만들지 못했어요')}
