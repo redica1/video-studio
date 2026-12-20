@@ -469,8 +469,24 @@ const $=id=>document.getElementById(id);
 const claude=window.claude||{use:async()=>null};
 /* ---------- 제미나이 (API 키는 이 브라우저 localStorage에만) ---------- */
 const GK='longform-studio.gemini';
-const gGet=()=>{try{return JSON.parse(localStorage.getItem(GK)||'{}')}catch{return{}}};
-const gSet=o=>{try{localStorage.setItem(GK,JSON.stringify(o))}catch{}};
+/* 브라우저 큰 저장소(IndexedDB). localStorage는 5MB라 영상 프로젝트로 차면 키 저장이 조용히 실패했어요 → 키는 두 곳에 저장, 프로젝트는 IndexedDB로 옮김 */
+let kvP=null;
+const kvDb=()=>kvP||(kvP=new Promise((ok,no)=>{const r=indexedDB.open('longform-studio-kv',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+async function kvGet(k){try{const d=await kvDb();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null)})}catch{return null}}
+async function kvPut(k,v){try{const d=await kvDb();return await new Promise(ok=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>ok(true);tx.onerror=tx.onabort=()=>ok(false)})}catch{return false}}
+let G0=null; /* 키 설정 사본 (IndexedDB에서 읽어 둠) */
+const gLs=()=>{try{return JSON.parse(localStorage.getItem(GK)||'null')}catch{return null}};
+const gGet=()=>{const a=gLs(),b=G0;const o=!a?b:!b?a:((b.t||0)>(a.t||0)?b:a);return o?JSON.parse(JSON.stringify(o)):{}};
+const gSet=o=>{o={...o,t:Date.now()};G0=o;let ok=true;try{localStorage.setItem(GK,JSON.stringify(o))}catch{ok=false}kvPut('gemini',o);return ok};
+async function storeBoot(){
+  const g=await kvGet('gemini'),a=gLs();
+  if(g&&(!a||(g.t||0)>(a.t||0))){G0=g;try{localStorage.setItem(GK,JSON.stringify(g))}catch{}}
+  else if(a){G0=a;kvPut('gemini',a)}
+  let pr=await kvGet('projects');const old=(()=>{try{return JSON.parse(localStorage.getItem(LS)||'null')}catch{return null}})();
+  if(old){pr=pr||{};for(const k in old)if(!pr[k]||(old[k].updatedAt||0)>(pr[k].updatedAt||0))pr[k]=old[k]}
+  if(pr){if(await kvPut('projects',pr)){LSM=pr;if(old){const chk=await kvGet('projects');if(chk&&Object.keys(old).every(k=>chk[k])){try{localStorage.removeItem(LS)}catch{}try{if(G0)localStorage.setItem(GK,JSON.stringify(G0))}catch{}}}}}
+  else if(await kvPut('projects',{}))LSM={};
+}
 const GDEF=[['gemini-flash-latest','Gemini Flash 최신 (빠름·추천)'],['gemini-pro-latest','Gemini Pro 최신 (더 꼼꼼함)']];
 const GAPI='https://generativelanguage.googleapis.com/v1beta/';
 const CAPI='https://api.anthropic.com/v1/messages';
@@ -937,8 +953,9 @@ let projects=[]; // {id,title,updatedAt}
 /* ---------- 저장 (claude db → 없으면 이 브라우저) ---------- */
 let db=null, me=null, saveT=null, saving=false, again=false, undoBuf=null;
 const LS='longform-studio.v1';
-const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
-const lsSet=o=>{try{localStorage.setItem(LS,JSON.stringify(o))}catch{}};
+let LSM=null; /* 프로젝트 저장소 (IndexedDB 사본, storeBoot 뒤부터) */
+const lsGet=()=>{if(LSM)return LSM;try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
+const lsSet=o=>{if(LSM){LSM=o;kvPut('projects',o).then(ok=>{if(!ok)try{localStorage.setItem(LS,JSON.stringify(o))}catch{}})}else try{localStorage.setItem(LS,JSON.stringify(o))}catch{}};
 const setSave=m=>{$('saveState').textContent=m};
 const projCol=()=>db&&me?db.collection('data/users/'+me):null;
 function touch(){dirty=true;P.isSample=false;P.updatedAt=Date.now();setSave('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,1000);refreshPlist()}
@@ -2343,6 +2360,7 @@ $('resetAll').onclick=async()=>{
   clearTimeout(saveT);dirty=false;
   try{const c=projCol();if(c)for(const p of projects)try{await c.doc(p.id).delete()}catch{}}catch{}
   try{localStorage.removeItem(LS)}catch{}
+  LSM=LSM&&{};await kvPut('projects',{});
   try{if(idbP){(await idbP).close();idbP=null}await new Promise(ok=>{const r=indexedDB.deleteDatabase('longform-studio-audio');r.onsuccess=r.onerror=r.onblocked=()=>ok()})}catch{}
   for(const k in MEM)delete MEM[k];
   projects=[];openProject(sample());step=1;setStep(1);refreshPlist();b.disabled=false;b.textContent='모두 초기화';toast('모두 지웠어요. 처음부터 시작해요');
@@ -2399,6 +2417,7 @@ function start(data){
   connect(!!h);
 }
 async function connect(restored){
+  try{await storeBoot()}catch{}
   try{
     const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
     if(d&&u){const id=await u.id();if(id){db=d;me=id}}
