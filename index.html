@@ -686,7 +686,7 @@ const CH_BLANK={n:'',desc:'',cat:'',preset:'',voice:'',vtone:'',tone:'',ending:'
 const CH_DEF={
  rento:{n:'렌토',desc:''},
  geo_mkt:{n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',ending:'사장님 최고!',note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
- geo_biz:{n:'지오래빗 비즈',desc:'',ending:'사장님 최고!',note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'}};
+ geo_biz:{n:'지오래빗 비즈',desc:''}};
 const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
 const chAll=()=>{const sv=chSaved(),o={};for(const k of Object.keys(CH_DEF))if(!(sv[k]&&sv[k].gone))o[k]={...CH_BLANK,...CH_DEF[k],...(sv[k]||{})};for(const [k,v] of Object.entries(sv))if(!CH_DEF[k]&&v&&!v.gone)o[k]={...CH_BLANK,...v};return o};
 const chGet=k=>k?chAll()[k]||null:null;
