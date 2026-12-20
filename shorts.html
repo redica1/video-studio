@@ -89,6 +89,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px;di
 .cl{display:flex;flex-direction:column;gap:8px}
 .cl .vbox{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#0b0c0f;display:grid;place-items:center}
 .cl video,.cl .vbox>img{width:100%;height:100%;object-fit:cover;display:block}
+.sfxl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.sfxl label{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:var(--mute)}.sfxl select{flex:1;min-width:0;font-size:12px;padding:4px}
 .cl .imgrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .cl .imgrow img{width:34px;aspect-ratio:9/16;object-fit:cover;border-radius:5px;border:1px solid var(--line)}
 .cl .tag{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px}
@@ -254,6 +255,8 @@ dialog a{color:var(--ac)}
     <p class="hint">미리보기는 클립 위에 자막을 얹어 본 화면이에요. 마무리(목소리·음악·글자 디자인)는 캡컷이나 롱폼 스튜디오에서 해요.</p>
   </div>
   <div class="card">
+    <div id="auBox"></div>
+    <hr style="margin:16px 0">
     <h2>내려받기</h2>
     <div class="dlg" style="margin-top:10px">
       <button class="btn" id="dlClips">클립 모두 받기 (장면 순서대로 번호)</button>
@@ -627,6 +630,16 @@ async function imgGen(prompt,ref){
     if(r.status===429||r.status>=500){if(att<2){await sleep(15000);continue}throw {message:'제미나이가 붐벼요. 잠시 뒤 다시 눌러 주세요.'}}
     throw {message:`그림 만들기 오류 (${r.status}) ${m}`.trim()}}}
   throw {message:'이 키로 쓸 수 있는 그림 모델이 없어요.'}}
+/* 3단계에서 장면 추가: 앞뒤 장면에 맞춰 AI가 채워요 (키가 없으면 빈 장면) */
+async function addAfter(i,btn){
+  snap(`장면 ${i+2} 추가`);const ns=normScene({dur:4,narration:'',caption:'',labels:[],prompt:`${P.styleTx||styleOf(P).en} ${NOTXT} ${NOSND}`});P.scenes.splice(i+1,0,ns);touch();render3();
+  if(!provider()){toast(`장면 ${i+2}을 빈 장면으로 넣었어요. 2단계에서 내용을 채워 주세요`);return}
+  $('prog3').textContent=`장면 ${i+2} 내용을 AI가 채우는 중…`;
+  try{const prompt=`${brief()}\n\n[지금 쇼츠 전체] 제목: ${P.title}\n${JSON.stringify(scenesForAi())}\n\n${i+2}번은 방금 새로 넣은 빈 장면이야. 앞(${i+1}번)과 뒤(${i+3}번) 장면 사이에 자연스럽게 이어지는 장면 하나를 만들어. 길이는 4초 안팎, 내레이션은 1초당 공백 빼고 6~7자. 영상 프롬프트는 영어로, 같은 화풍.\n출력은 JSON 객체 하나만: {"scene":{"dur":4,"narration":"...","caption":"...","labels":[],"prompt":"..."}}`;
+    const o=parseJSON(await aiText(prompt,{onTick:sec=>$('prog3').textContent=`장면 ${i+2} 내용을 AI가 채우는 중… ${sec}초`}));
+    if(!o.scene)throw {message:'새 장면 내용을 받지 못했어요'};const k=P.scenes.indexOf(ns);if(k<0)return;P.scenes[k]=normScene(o.scene,ns);touch();toast(`장면 ${k+1}을 넣었어요. 그림을 만들고 클립을 만들면 돼요`,'되돌리기',()=>{undo();setStep(3)})}
+  catch(e){toast(`장면은 넣었지만 내용은 못 채웠어요: ${e&&e.message||''}`)}
+  finally{$('prog3').textContent='';if(step===3)render3()}}
 const refScene=s=>P.imgRef===false?null:P.scenes.find(x=>x!==s&&x.img&&x.img.k);
 async function makeImg(i){
   const s=P.scenes[i];if(IMGGEN[s.id]||GEN[s.id])return;IMGGEN[s.id]=1;render3();
@@ -642,7 +655,7 @@ function render3(){
   $('costLine').textContent=!empty.length?`모든 장면에 클립이 있어요. 마음에 안 드는 장면은 「새로 만들기」나 「이 클립 고치기」를 써요. 720p 기준 1초에 약 $${RATE[P.om.model]||.1}.`:`720p 기준 1초에 약 $${RATE[P.om.model]||.1}. 빈 장면 ${empty.length}개 = ${won(est(empty.reduce((a,s)=>a+Math.min(s.dur,maxDur()),0)))}${P.om.res!=='720p'?' · 이 화질은 대략적인 값이에요':''}. 클립 길이는 모델이 정해서 장면 길이와 조금 다를 수 있어요.`;
   $('genAll').disabled=!empty.length;
   $('clips').innerHTML=P.scenes.map((s,i)=>{const g=GEN[s.id];return `<div class="cl card" data-i="${i}" style="padding:12px">
-    <div class="row" style="justify-content:space-between"><b>장면 ${i+1} · ${s.dur}초</b>${s.stale?'<span class="stale">프롬프트가 바뀜</span>':''}</div>
+    <div class="row" style="justify-content:space-between"><b>장면 ${i+1} · ${s.dur}초</b><span class="row" style="gap:2px"><button class="btn sm ghost" data-a="mvL" aria-label="앞으로"${i?'':' disabled'}>←</button><button class="btn sm ghost" data-a="mvR" aria-label="뒤로"${i<P.scenes.length-1?'':' disabled'}>→</button></span>${s.stale?'<span class="stale">프롬프트가 바뀜</span>':''}</div>
     <div class="cap">${esc(s.caption)||'<span class="hint">자막 없음</span>'}</div>
     <div class="vbox">${pickClip(s)?`<video data-v="${i}" controls playsinline loop preload="metadata"></video>`:s.img?`<img data-im="${i}" alt="장면 ${i+1} 그림"><span class="tag">그림 · 클립 전</span>`:`<div class="empty">아직 그림도 클립도 없어요<br><br>${esc(s.prompt.slice(0,140))}${s.prompt.length>140?'…':''}</div>`}
       ${g?`<div class="wait" data-wait="${s.id}">${esc(g.msg)}</div>`:IMGGEN[s.id]?`<div class="wait">그림 그리는 중…</div>`:''}</div>
@@ -656,6 +669,7 @@ function render3(){
       ${pickClip(s)?`<button class="btn sm" data-a="fix" ${g?'disabled':''}>이 클립 고치기</button><button class="btn sm ghost" data-a="dl">받기</button>`:''}
       ${pickClip(s)?`<button class="btn sm ghost danger" data-a="rm" aria-label="이 버전 지우기">지우기</button>`:''}
     </div>
+    <div class="row"><button class="btn sm ghost grow" data-a="addAfter">+ 이 뒤에 장면 추가</button></div>
     <div class="fixbox" data-fix hidden><textarea rows="2" data-fixtx placeholder="예: 치수선을 더 굵고 선명하게, 카메라를 더 천천히, 물 높이를 더 높게"></textarea>
       <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm pri" data-a="fixgo">고쳐서 만들기</button></div></div>
   </div>`}).join('');
@@ -714,6 +728,8 @@ async function makeClip(i,mode,fixTx){
 $('clips').addEventListener('click',async e=>{const card=e.target.closest('.cl');if(!card)return;const i=+card.dataset.i,s=P.scenes[i];
   const vb=e.target.closest('[data-ver]');if(vb){s.pick=+vb.dataset.ver;touch();render3();return}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='mvL'||a==='mvR'){const j=a==='mvL'?i-1:i+1;if(j<0||j>=P.scenes.length)return;snap('장면 순서 바꾸기');[P.scenes[i],P.scenes[j]]=[P.scenes[j],P.scenes[i]];touch();render3();return}
+  if(a==='addAfter'){addAfter(i,b);return}
   if(a==='img'){makeImg(i);return}
   if(a==='imgrm'){if(s.img){s.imgPrev=s.img;s.img=null;touch();render3()}return}
   if(a==='imgback'){if(s.imgPrev){const x=s.img;s.img=s.imgPrev;s.imgPrev=x;touch();render3()}return}
@@ -759,12 +775,13 @@ function tick(ts){if(!pl.on)return;const dt=(ts-(pl.last||ts))/1000;pl.last=ts;p
   if(pl.t>=s.dur){if(pl.i>=P.scenes.length-1){stopPlay();showScene(0,0);return}pl.t=0;showScene(pl.i+1,0).then(()=>{const v=$('stV');if(!v.hidden)v.play().catch(()=>{})})}
   else{const v=$('stV');if(!v.hidden&&v.paused)v.play().catch(()=>{});drawSub(pl.t)}
   pl.raf=requestAnimationFrame(tick)}
-function startPlay(){if(!P.scenes.length)return;pl.on=true;pl.last=0;$('plBtn').textContent='일시정지';const v=$('stV');v.loop=true;if(!v.hidden)v.play().catch(()=>{});pl.raf=requestAnimationFrame(tick)}
-function stopPlay(){pl.on=false;cancelAnimationFrame(pl.raf);const v=$('stV');if(v){v.pause()}if($('plBtn'))$('plBtn').textContent='재생'}
-function render4(){stopPlay();pl.t=0;showScene(Math.min(pl.i,P.scenes.length-1),0)}
+function startPlay(){if(!P.scenes.length)return;pl.on=true;auStart(plAt());pl.last=0;$('plBtn').textContent='일시정지';const v=$('stV');v.loop=true;if(!v.hidden)v.play().catch(()=>{});pl.raf=requestAnimationFrame(tick)}
+function stopPlay(){pl.on=false;try{auStop()}catch{}cancelAnimationFrame(pl.raf);const v=$('stV');if(v){v.pause()}if($('plBtn'))$('plBtn').textContent='재생'}
+function render4(){stopPlay();pl.t=0;showScene(Math.min(pl.i,P.scenes.length-1),0);auRender()}
+const plAt=()=>P.scenes.slice(0,pl.i).reduce((a,x)=>a+x.dur,0)+pl.t;
 $('plBtn').onclick=()=>pl.on?stopPlay():startPlay();
-$('plPrev').onclick=()=>{pl.t=0;showScene(Math.max(0,pl.i-1),0)};
-$('plNext').onclick=()=>{pl.t=0;showScene(Math.min(P.scenes.length-1,pl.i+1),0)};
+$('plPrev').onclick=()=>{pl.t=0;showScene(Math.max(0,pl.i-1),0);if(pl.on)auStart(plAt())};
+$('plNext').onclick=()=>{pl.t=0;showScene(Math.min(P.scenes.length-1,pl.i+1),0);if(pl.on)auStart(plAt())};
 $('plVol').oninput=e=>{$('stV').volume=+e.target.value};
 ['ovCap','ovLab','ovSub'].forEach(id=>$(id).onchange=()=>showScene(pl.i,pl.t));
 const fname=s=>String(s||'').replace(/[\\/:*?"<>|#&'%]/g,'').replace(/\s+/g,' ').trim().slice(0,30)||'shorts';
@@ -778,6 +795,236 @@ $('dlUpload').onclick=()=>dlText(`제목\n${P.upload.title}\n\n설명\n${P.uploa
 $('dlJson').onclick=()=>dlText(JSON.stringify({app:'shorts-studio',v:1,project:P},null,2),`${fname(P.title)}.json`,'application/json');
 $('dlClips').onclick=async()=>{let n=0;for(let i=0;i<P.scenes.length;i++){const s=P.scenes[i],c=pickClip(s);if(!c)continue;const b=await idbGet(c.k);if(!b)continue;dl(b,`${String(i+1).padStart(2,'0')}_${fname(s.caption||'장면')}.mp4`);n++;await sleep(700)}toast(n?`클립 ${n}개를 받았어요${n<P.scenes.length?` · 클립 없는 장면 ${P.scenes.length-n}개`:''}`:'받을 클립이 없어요. 3단계에서 만들어 주세요')};
 $('upJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());const p=j.project||j;if(!Array.isArray(p.scenes))throw 0;p.id=uid();p.updatedAt=Date.now();p.scenes=p.scenes.map(s=>normScene({},s));openP(p);saveNow();toast('프로젝트를 불러왔어요 · 클립 파일은 따로 옮겨 오지 않아요')}catch{toast('쇼츠 스튜디오 프로젝트 파일이 아니에요')}};
+
+
+/* ---------- 소리: 목소리(제미나이 TTS)·배경음·효과음 — 롱폼 스튜디오와 같은 엔진 ---------- */
+const SR=44100,NAR_OFF=0.2;
+const VOICE_ALL=[
+  ['Charon','카론','m','Informative','차분하고 낮게, 또렷하게 정보를 전해요. 클래식 해설 같은 설명 영상에 가장 무난해요.',1],
+  ['Sadaltager','사달타게르','m','Knowledgeable','아는 게 많은 선생님처럼 지적이고 믿음직해요.',1],
+  ['Rasalgethi','라살게티','m','Informative','다큐 해설처럼 또박또박, 무게감 있게 전해요.',1],
+  ['Algieba','알기에바','m','Smooth','부드럽고 매끄럽게 흘러가서, 옆에서 조곤조곤 설명해 주는 말투에 잘 맞아요.',1],
+  ['Schedar','셰다르','m','Even','높낮이가 고르고 안정적이라 긴 영상도 편하게 들려요.',1],
+  ['Iapetus','이아페투스','m','Clear','맑고 깔끔한 남성 목소리예요.'],
+  ['Alnilam','알닐람','m','Firm','단단하고 자신감 있는 남성 목소리예요.'],
+  ['Orus','오루스','m','Firm','힘 있고 단호한 남성 목소리예요.'],
+  ['Umbriel','움브리엘','m','Easy-going','느긋하고 편안한 남성 목소리예요.'],
+  ['Achird','아키르드','m','Friendly','옆에서 말해 주듯 친근한 남성 목소리예요.'],
+  ['Zubenelgenubi','주벤엘게누비','m','Casual','수다 떨듯 가벼운 남성 목소리예요.'],
+  ['Enceladus','엔켈라두스','m','Breathy','숨결이 섞인 낮고 부드러운 남성 목소리예요.'],
+  ['Algenib','알게니브','m','Gravelly','살짝 거칠고 낮은 남성 목소리예요.'],
+  ['Puck','퍽','m','Upbeat','밝고 경쾌한 남성 목소리예요.'],
+  ['Sadachbia','사다크비아','m','Lively','생기 있고 활발한 남성 목소리예요.'],
+  ['Fenrir','펜리르','m','Excitable','들뜨고 신나는 남성 목소리예요.'],
+  ['Kore','코레','f','Firm','또렷하고 단단한 여성 목소리예요.'],
+  ['Erinome','에리노메','f','Clear','맑고 깔끔한 여성 목소리예요.'],
+  ['Gacrux','가크룩스','f','Mature','차분하고 성숙한 여성 목소리예요.'],
+  ['Despina','데스피나','f','Smooth','부드럽고 매끄러운 여성 목소리예요.'],
+  ['Vindemiatrix','빈데미아트릭스','f','Gentle','다정하고 순한 여성 목소리예요.'],
+  ['Sulafat','술라파트','f','Warm','따뜻하게 감싸 주는 여성 목소리예요.'],
+  ['Achernar','아케르나르','f','Soft','작고 부드러운 여성 목소리예요.'],
+  ['Callirrhoe','칼리로에','f','Easy-going','느긋하고 편안한 여성 목소리예요.'],
+  ['Aoede','아오이데','f','Breezy','산뜻하고 가벼운 여성 목소리예요.'],
+  ['Pulcherrima','풀케리마','f','Forward','앞으로 나서듯 적극적인 여성 목소리예요.'],
+  ['Leda','레다','f','Youthful','젊고 풋풋한 여성 목소리예요.'],
+  ['Zephyr','제퍼','f','Bright','밝고 산뜻한 여성 목소리예요.'],
+  ['Autonoe','아우토노에','f','Bright','밝고 또랑또랑한 여성 목소리예요.'],
+  ['Laomedeia','라오메데이아','f','Upbeat','경쾌하고 신나는 여성 목소리예요.']];
+const VTRAIT={Informative:'정보 전달',Knowledgeable:'박식한',Even:'고른',Clear:'맑은',Firm:'단단한',Smooth:'매끄러운','Easy-going':'느긋한',Friendly:'친근한',Casual:'편안한',Breathy:'숨결 섞인',Gravelly:'거친 저음',Upbeat:'경쾌한',Lively:'생기 있는',Excitable:'신나는',Mature:'성숙한',Gentle:'다정한',Warm:'따뜻한',Soft:'부드러운',Breezy:'산뜻한',Forward:'적극적인',Youthful:'젊은',Bright:'밝은'};
+const vInfo=k=>VOICE_ALL.find(v=>v[0]===k)||[k,k,'','','',0];
+const vLabel=k=>{const v=vInfo(k);return `${v[1]} · ${VTRAIT[v[3]]||v[3]} ${v[2]==='m'?'남성':v[2]==='f'?'여성':''}`.trim()};
+const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a calm, low, intelligent and conversational voice, like a classical music radio host gently explaining a story to one listener. Unhurried pace with natural short pauses, never dramatic. Read only the text after the colon'],
+  ['calm','차분·또렷','Read this aloud in Korean in a calm, clear and friendly voice, like a YouTube explainer narrator. Read only the text after the colon'],
+  ['bright','밝고 경쾌','Read this aloud in Korean in an upbeat, lively and energetic voice. Read only the text after the colon'],
+  ['news','뉴스 앵커','Read this aloud in Korean in a crisp, confident news-anchor voice. Read only the text after the colon'],
+  ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
+const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스']];
+const SFXS=[['','없음'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
+const AUD=()=>{P.audio=P.audio||{};const a=P.audio;a.voice=a.voice||'Charon';a.tone=a.tone||'calm';if(!a.bgm)a.bgm='none';if(a.bgmVol==null)a.bgmVol=.25;if(a.sfxVol==null)a.sfxVol=.7;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;return a};
+let actx=null;const AC=()=>actx||(actx=new (window.AudioContext||window.webkitAudioContext)());
+function trimPcm(i16,rate){const th=500,pad=Math.round(rate*.05);let a=0,b=i16.length-1;while(a<b&&Math.abs(i16[a])<th)a++;while(b>a&&Math.abs(i16[b])<th)b--;return i16.slice(Math.max(0,a-pad),Math.min(i16.length,b+pad))}
+async function ttsFetch(text,onWait,multi,o){
+  const g=gGet(),a={...AUD(),...(o||{})};
+  if(!g.key){openAi();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
+  const tried=[...new Set([g.ttsModel,'gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
+  const tone=(VTONES.find(x=>x[0]===a.tone)||VTONES[0])[2];
+  for(let mi=0;mi<tried.length;mi++){
+    const model=tried[mi];
+    for(let att=0;att<4;att++){
+      const ac=new AbortController(),to=setTimeout(()=>ac.abort(),240000);let r;
+      try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:multi?`${tone}. Pause for a full two seconds of silence between paragraphs:\n${text}`:`${tone}:\n${text}`}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
+      catch(e){clearTimeout(to);if(e&&e.name==='AbortError')throw {message:'제미나이 TTS가 4분 동안 답이 없어서 멈췄어요. 다시 누르면 남은 장면만 만들어요.'};throw e}
+      clearTimeout(to);let j={};try{j=await r.json()}catch{}
+      if(r.ok){
+        const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&x.inlineData.data);
+        if(!p){if(att<1)continue;throw {message:'목소리가 비어서 왔어요. 다시 눌러 주세요.'}}
+        const rate=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[])[1]||24000;
+        const bin=atob(p.inlineData.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+        const i16=trimPcm(new Int16Array(u8.buffer,0,u8.length>>1),rate);
+        if(g.ttsModel!==model){g.ttsModel=model;gSet(g)}
+        return {rate,pcm:i16.buffer};
+      }
+      const m=j.error?.message||'';
+      if(r.status===404||(r.status===400&&/not (found|supported)|modalit/i.test(m))) break;
+      if(r.status===400&&/API key/i.test(m)) throw {message:'API 키가 맞지 않아요. AI 설정에서 다시 확인해 주세요.'};
+      if(r.status===429||r.status>=500){
+        if(/per ?day|PerDay|daily/i.test(m)) throw {message:'오늘 쓸 수 있는 TTS 한도를 다 썼어요. 내일 다시 하거나, 구글 AI Studio에서 결제를 켜면 한도가 늘어요.'};
+        const ra=(j.error?.details||[]).map(d=>d.retryDelay).find(Boolean);const w=Math.min(65,(parseFloat(ra)||20)+2);
+        if(att<3){onWait&&onWait(w);await sleep(w*1000);continue}
+        throw {message:'제미나이 TTS가 바빠요. 잠시 뒤 다시 눌러 주세요.'};
+      }
+      throw {message:`제미나이 TTS 오류 (${r.status}) ${m}`.trim()};
+    }
+  }
+  throw {message:'이 키로 쓸 수 있는 TTS 모델을 찾지 못했어요. AI 설정에서 「키 확인·모델 불러오기」를 다시 눌러 주세요.'};
+}
+const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
+const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
+const ttsKey=s=>{const a=AUD();return 't'+hsh(a.voice+'|'+a.tone+'|'+narNorm(s))};
+const ttsOk=s=>!!(s.tts&&s.tts.k===ttsKey(s)&&s.tts.d>0&&narNorm(s));
+const MEM={};
+function pcmBuf(rec){const i16=new Int16Array(rec.pcm),b=AC().createBuffer(1,Math.max(1,i16.length),rec.rate),d=b.getChannelData(0);for(let i=0;i<i16.length;i++)d[i]=i16[i]/32768;return b}
+async function rawNar(s){if(!ttsOk(s))return null;const k=s.tts.k;if(!MEM[k]){const r=await idbGet(k);if(!r||!r.pcm)return null;MEM[k]=pcmBuf(r)}return MEM[k]}
+function wsola(x,sr,rate){
+  if(Math.abs(rate-1)<.005)return x;
+  const N=Math.round(sr*.03),Hs=Math.round(N/2),Ha=Hs*rate,tol=Math.round(sr*.012),L=Math.round(x.length/rate);
+  const y=new Float32Array(L+N),w=new Float32Array(L+N),win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
+  let prev=0;for(let k=0,o=0;;k++,o+=Hs){const nom=Math.round(k*Ha);if(nom+N+tol>=x.length||o+N>y.length)break;let best=nom;
+    if(k>0){const ref=prev+Hs;if(ref+N<x.length){let bc=-Infinity;for(let d=-tol;d<=tol;d+=2){const c0=nom+d;if(c0<0||c0+N>=x.length)continue;let c=0;for(let i=0;i<N;i+=4)c+=x[c0+i]*x[ref+i];if(c>bc){bc=c;best=c0}}}}
+    for(let i=0;i<N;i++){y[o+i]+=x[best+i]*win[i];w[o+i]+=win[i]}prev=best}
+  for(let i=0;i<y.length;i++)if(w[i]>1e-3)y[i]/=w[i];return y.subarray(0,L)}
+const NB={};
+async function narBuf(s){const raw=await rawNar(s);if(!raw)return null;const a=AUD(),r=a.rate,v=a.narVol;if(r===1&&v===1)return raw;const key=s.tts.k+'@'+r+'@'+v;if(NB[key])return NB[key];
+  const st=wsola(raw.getChannelData(0),raw.sampleRate,r),b=AC().createBuffer(1,Math.max(1,st.length),raw.sampleRate),d=b.getChannelData(0);for(let i=0;i<st.length;i++)d[i]=Math.max(-1,Math.min(1,st[i]*v));return NB[key]=b}
+const narLen=s=>ttsOk(s)?s.tts.d/AUD().rate:0;
+const mtof=m=>440*2**((m-69)/12);
+let noiseB=null;
+function noise(ctx){if(noiseB&&noiseB.sampleRate===ctx.sampleRate)return noiseB;const n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let s=12345;for(let i=0;i<n;i++){s=(s*1103515245+12345)&0x7fffffff;d[i]=s/0x3fffffff-1}return noiseB=b}
+function tone(ctx,out,f,t0,dur,o={}){
+  const os=ctx.createOscillator(),g=ctx.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t0);if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t0+(o.glide||dur));if(o.det)os.detune.value=o.det;
+  const v=o.v??.2,a=o.a??.005,r=o.r??.2;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+a);
+  if(o.hold) g.gain.setValueAtTime(v,t0+Math.max(a,dur-r)); else g.gain.exponentialRampToValueAtTime(Math.max(1e-4,v*(o.sus??.0001)),t0+Math.max(a+.001,dur-r));
+  g.gain.linearRampToValueAtTime(0,t0+dur);let n=os;
+  if(o.lp){const f2=ctx.createBiquadFilter();f2.type='lowpass';f2.frequency.value=o.lp;f2.Q.value=o.q||.7;os.connect(f2);n=f2}
+  n.connect(g);g.connect(out);os.start(t0);os.stop(t0+dur+.05);
+}
+function nz(ctx,out,t0,dur,o={}){
+  const s=ctx.createBufferSource();s.buffer=noise(ctx);const f=ctx.createBiquadFilter();f.type=o.ft||'highpass';f.frequency.setValueAtTime(o.f||7000,t0);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t0+(o.glide||dur));f.Q.value=o.q||.7;
+  const g=ctx.createGain(),v=o.v??.1;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+(o.a??.002));
+  if(o.peak){g.gain.linearRampToValueAtTime(v*.3,t0+o.peak*.5);g.gain.linearRampToValueAtTime(v,t0+o.peak)}
+  g.gain.exponentialRampToValueAtTime(1e-4,t0+dur);s.connect(f);f.connect(g);g.connect(out);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02);
+}
+const kick=(c,o,t,v=.55)=>tone(c,o,150,t,.35,{f2:42,glide:.12,v,a:.002,r:.05});
+const BGM_DEF={
+  lofi:{bpm:78,bars:4,fn(c,o,b){const ch=[[50,53,57,60],[55,59,62,65],[48,52,55,59],[57,60,64,67]];
+    ch.forEach((cd,i)=>{const t=i*4*b;cd.forEach((m,j)=>tone(c,o,mtof(m),t+j*.03,4*b,{type:'triangle',v:.035,a:.02,r:1.5,hold:1,lp:1100,det:j%2?8:-8}));
+      [0,1.5,2.5].forEach(p=>tone(c,o,mtof(cd[[1,2,3][Math.floor(p)%3]]+12),t+p*b,.9,{v:.03,a:.005,r:.7,sus:.08,lp:2400}));
+      tone(c,o,mtof(cd[0]-12),t,1.6*b,{v:.08,a:.02,r:.4,lp:300});tone(c,o,mtof(cd[0]-12),t+2.5*b,1.2*b,{v:.06,a:.02,r:.3,lp:300});
+      for(let k=0;k<4;k++){if(k%2===0)kick(c,o,t+k*b,.22);else nz(c,o,t+k*b,.16,{ft:'bandpass',f:1500,q:.7,v:.05});nz(c,o,t+k*b+b/2,.04,{v:.018,f:8000})}
+      for(let k=0;k<6;k++)nz(c,o,t+((k*0.37+i*.11)%4)*b,.012,{ft:'bandpass',f:3000,q:4,v:.03})})}},
+  ambient:{bpm:60,bars:4,fn(c,o,b){const ch=[[48,55,60,64],[45,52,57,60],[41,48,55,57],[43,50,55,59]];
+    ch.forEach((cd,i)=>{const t=i*4*b;cd.forEach((m,j)=>{tone(c,o,mtof(m),t,4*b+1.5,{type:'sine',v:.04,a:1.8,r:2,hold:1});tone(c,o,mtof(m+12),t+.5,4*b+1,{type:'triangle',v:.012,a:2,r:2,hold:1,lp:1800,det:j*4})});
+      [0,1.3,2.6].forEach((p,k)=>tone(c,o,mtof(cd[(k+1)%4]+24),t+p*b,2.4,{v:.018,a:.01,r:2,sus:.05}))})}},
+  calm:{bpm:72,bars:4,fn(c,o,b){const ch=[[48,52,55,59],[45,48,52,55],[41,45,48,52],[43,47,50,52]];
+    ch.forEach((cd,i)=>{const t=i*4*b;cd.forEach((m,j)=>{tone(c,o,mtof(m),t,4*b+.6,{type:'triangle',v:.05,a:.8,r:1.2,hold:1,lp:1400});tone(c,o,mtof(m+12),t,4*b+.6,{v:.018,a:1,r:1.2,hold:1,det:6})});
+      for(let k=0;k<8;k++){const m=cd[[0,2,3,1,2,3,1,2][k]]+24;tone(c,o,mtof(m),t+k*b/2,1.2,{v:.045,a:.005,r:.9,sus:.05})}
+      tone(c,o,mtof(cd[0]-12),t,4*b,{v:.07,a:.05,r:1,hold:1,lp:500})})}},
+  bright:{bpm:100,bars:4,fn(c,o,b){const ch=[[60,64,67],[55,59,62],[57,60,64],[53,57,60]];
+    ch.forEach((cd,i)=>{const t=i*4*b;for(let k=0;k<8;k++)tone(c,o,mtof(cd[k%3]+12),t+k*b/2,.28,{type:'square',v:.035,lp:2200,r:.2});
+      for(let k=0;k<4;k++){tone(c,o,mtof(cd[0]-24),t+k*b,b*.9,{type:'triangle',v:.12,r:.1,lp:700});if(k%2===0)kick(c,o,t+k*b,.45);else nz(c,o,t+k*b,.18,{ft:'bandpass',f:1800,q:.8,v:.12});nz(c,o,t+k*b+b/2,.05,{v:.05})}})}},
+  tech:{bpm:110,bars:4,fn(c,o,b){const ch=[[45,52,57,60],[41,48,53,57],[43,50,55,59],[40,47,52,55]];
+    ch.forEach((cd,i)=>{const t=i*4*b;cd.forEach(m=>tone(c,o,mtof(m),t,4*b+.5,{type:'sawtooth',v:.022,a:1.2,r:1.2,hold:1,lp:900,det:(m%2?7:-7)}));
+      for(let k=0;k<16;k++)tone(c,o,mtof(cd[0]-12),t+k*b/4,b/4,{type:'sawtooth',v:k%4===0?.07:.04,lp:k%4===0?900:500,r:.05});
+      for(let k=0;k<4;k++){kick(c,o,t+k*b,.4);nz(c,o,t+k*b+b/2,.04,{v:.035,f:9000})}})}},
+  news:{bpm:120,bars:4,fn(c,o,b){const ch=[[50,53,57],[46,50,53],[48,52,55],[45,49,52]];
+    ch.forEach((cd,i)=>{const t=i*4*b;[0,1.5,3].forEach(p=>cd.forEach(m=>tone(c,o,mtof(m+12),t+p*b,.22,{type:'sawtooth',v:.03,lp:2500,r:.1})));
+      for(let k=0;k<8;k++)tone(c,o,mtof(cd[0]-12),t+k*b/2,b/2*.8,{type:'square',v:.05,lp:400,r:.05});
+      tone(c,o,mtof(cd[0]-24),t,1.2,{f2:mtof(cd[0]-26),v:.25,r:.8,lp:300});kick(c,o,t+2*b,.35);
+      for(let k=0;k<16;k++)nz(c,o,t+k*b/4,.03,{v:k%4===2?.05:.025,f:8000})})}},
+};
+const SFX_DEF={
+  whoosh:[.9,(c,o)=>{nz(c,o,0,.85,{ft:'bandpass',f:300,f2:3500,glide:.45,q:1.2,v:.5,a:.35});}],
+  pop:[.25,(c,o)=>{tone(c,o,900,0,.16,{f2:250,glide:.1,v:.6,r:.08});nz(c,o,0,.05,{v:.15,f:3000})}],
+  ding:[1.6,(c,o)=>{tone(c,o,1318.5,0,1.5,{v:.35,r:1.2,sus:.01});tone(c,o,2637,0,1,{v:.12,r:.8,sus:.01});tone(c,o,3951,0,.6,{v:.05,r:.5})}],
+  click:[.12,(c,o)=>{nz(c,o,0,.03,{v:.6,f:2500});tone(c,o,2200,0,.04,{v:.3,r:.03})}],
+  rise:[1.3,(c,o)=>{nz(c,o,0,1.25,{ft:'bandpass',f:400,f2:6000,glide:1.2,q:2,v:.35,a:1.1});tone(c,o,200,0,1.25,{type:'sawtooth',f2:1200,glide:1.2,v:.06,a:1.1,lp:3000,hold:1,r:.1})}],
+  boom:[1.6,(c,o)=>{tone(c,o,90,0,1.5,{f2:35,glide:.8,v:.9,r:1});nz(c,o,0,1,{ft:'lowpass',f:500,v:.4})}],
+  tick:[.5,(c,o)=>{[0,.25].forEach(t=>{nz(c,o,t,.03,{v:.5,f:4000});tone(c,o,3000,t,.05,{v:.2,r:.04})})}],
+};
+const BUF={};
+async function bgmBuf(k){if(!BGM_DEF[k])return null;if(BUF['b'+k])return BUF['b'+k];
+  const d=BGM_DEF[k],b=60/d.bpm,len=d.bars*4*b,tail=3,ctx=new OfflineAudioContext(2,Math.ceil((len+tail)*SR),SR),m=ctx.createGain();m.gain.value=1;
+  const comp=ctx.createDynamicsCompressor();m.connect(comp);comp.connect(ctx.destination);d.fn(ctx,m,b);
+  const r=await ctx.startRendering(),n=Math.round(len*SR),out=AC().createBuffer(2,n,SR);
+  for(let ch=0;ch<2;ch++){const src=r.getChannelData(ch),dst=out.getChannelData(ch);dst.set(src.subarray(0,n));for(let i=n;i<src.length;i++)dst[i-n]+=src[i]}
+  /* 곡마다 크기를 비슷하게 맞추기 */
+  let ss=0,pk=0;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++){ss+=d[i]*d[i];const v=Math.abs(d[i]);if(v>pk)pk=v}}
+  const g=Math.min(.18/Math.sqrt(ss/(2*n)||1e-6),.95/(pk||1));for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=g}
+  return BUF['b'+k]=out}
+async function sfxBuf(k){if(!SFX_DEF[k])return null;if(BUF['s'+k])return BUF['s'+k];const [len,fn]=SFX_DEF[k],ctx=new OfflineAudioContext(1,Math.ceil(len*SR),SR);fn(ctx,ctx.destination);const r=await ctx.startRendering();return BUF['s'+k]=r}
+
+function wav(buf){
+  const ch=buf.numberOfChannels,n=buf.length,dv=new DataView(new ArrayBuffer(44+n*ch*2));let p=0;
+  const W=s=>{for(const c of s)dv.setUint8(p++,c.charCodeAt(0))},U32=v=>{dv.setUint32(p,v,true);p+=4},U16=v=>{dv.setUint16(p,v,true);p+=2};
+  W('RIFF');U32(36+n*ch*2);W('WAVE');W('fmt ');U32(16);U16(1);U16(ch);U32(buf.sampleRate);U32(buf.sampleRate*ch*2);U16(ch*2);U16(16);W('data');U32(n*ch*2);
+  const cs=[...Array(ch)].map((_,i)=>buf.getChannelData(i));
+  for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,cs[c][i]));dv.setInt16(p,v<0?v*32768:v*32767,true);p+=2}
+  return new Blob([dv],{type:'audio/wav'});
+}
+
+let auBusy=false;
+async function makeVoices(){if(auBusy)return;const list=P.scenes.filter(s=>narNorm(s)&&!ttsOk(s));if(!list.length){toast('모든 장면 목소리가 만들어져 있어요');return}
+  auBusy=true;let n=0;const msg=m=>{const e=$('auMsg');if(e)e.textContent=m};
+  try{for(const s of list){msg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);const k=ttsKey(s);let rec=await idbGet(k);
+      if(!rec||!rec.pcm){rec=await ttsFetch(narNorm(s),w=>msg(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중… (${n}/${list.length})`));await idbPut(k,rec)}
+      const b=pcmBuf(rec);MEM[k]=b;s.tts={k,d:+b.duration.toFixed(3)};n++;touch()}
+    msg(`목소리 ${n}개를 만들었어요.`);toast('목소리를 만들었어요')}
+  catch(e){msg((e&&e.message||'목소리를 만들지 못했어요')+(n?` (${n}개는 만들었어요. 다시 누르면 나머지만 만들어요)`:''));toast(e&&e.message||'목소리를 만들지 못했어요')}
+  finally{auBusy=false;mixCache=null;if(step===4)auRender()}}
+/* 전체 소리 섞기: 장면 시작 기준으로 목소리·효과음, 배경음은 처음부터 끝까지 (목소리 나올 때 작게) */
+let mixCache=null;
+const mixSig=kind=>JSON.stringify([kind,AUD(),P.scenes.map(s=>[s.dur,ttsOk(s)?s.tts.k:'',s.sfx||''])]);
+async function mixTrack(kind){const sig=mixSig(kind);if(mixCache&&mixCache.sig===sig)return mixCache.buf;
+  const a=AUD(),tot=total()+.3,ctx=new OfflineAudioContext(2,Math.ceil(tot*SR),SR);let off=0;const narSpans=[];
+  for(const s of P.scenes){if(kind!=='bgm'&&kind!=='sfx'){const b=await narBuf(s);if(b){const x=ctx.createBufferSource();x.buffer=b;x.connect(ctx.destination);x.start(off+NAR_OFF);narSpans.push([off+NAR_OFF,off+NAR_OFF+b.duration])}}
+    if(kind!=='nar'&&kind!=='bgm'&&s.sfx){const b=await sfxBuf(s.sfx);if(b){const g=ctx.createGain();g.gain.value=a.sfxVol;const x=ctx.createBufferSource();x.buffer=b;x.connect(g);g.connect(ctx.destination);x.start(off)}}
+    off+=s.dur}
+  if(kind!=='nar'&&kind!=='sfx'&&a.bgm!=='none'){const b=await bgmBuf(a.bgm);if(b){const g=ctx.createGain();g.gain.setValueAtTime(a.bgmVol,0);
+    if(kind==='all')for(const [s0,s1] of narSpans){g.gain.setTargetAtTime(a.bgmVol*.5,Math.max(0,s0-.2),.15);g.gain.setTargetAtTime(a.bgmVol,s1+.1,.3)}
+    g.connect(ctx.destination);for(let t=0;t<tot;t+=b.duration){const x=ctx.createBufferSource();x.buffer=b;x.connect(g);x.start(t)}}}
+  const buf=await ctx.startRendering();mixCache={sig,buf};return buf}
+let auSrc=null;
+function auStop(){if(auSrc){try{auSrc.stop()}catch{}auSrc=null}}
+async function auStart(at){auStop();if(!P.scenes.some(s=>ttsOk(s)||s.sfx)&&AUD().bgm==='none')return;try{const b=await mixTrack('all');if(!pl.on)return;const c=AC();if(c.state!=='running')await c.resume();auSrc=c.createBufferSource();auSrc.buffer=b;auSrc.connect(c.destination);auSrc.start(0,Math.max(0,at))}catch(e){}}
+function auRender(){const a=AUD(),box=$('auBox');if(!box)return;const withNar=P.scenes.filter(s=>narNorm(s)),done=withNar.filter(ttsOk).length;
+  const long=P.scenes.map((s,i)=>[i,narLen(s)+NAR_OFF-s.dur]).filter(x=>x[1]>.1);
+  box.innerHTML=`<h2 style="margin:0">소리</h2>
+  <label class="f" for="auVoice">목소리</label><select id="auVoice">${VOICE_ALL.map(v=>`<option value="${v[0]}"${a.voice===v[0]?' selected':''}>${esc(vLabel(v[0]))}${v[5]?' · 추천':''}</option>`).join('')}</select>
+  <label class="f" for="auTone">말투</label><select id="auTone">${VTONES.map(v=>`<option value="${v[0]}"${a.tone===v[0]?' selected':''}>${v[1]}</option>`).join('')}</select>
+  <div class="row" style="margin-top:8px"><button class="btn pri grow" id="auMake"${auBusy?' disabled':''}>${done&&done===withNar.length?'목소리 모두 만들어짐 ✓':done?`나머지 목소리 만들기 (${done}/${withNar.length})`:'목소리 만들기 (제미나이)'}</button></div>
+  <p class="hint" id="auMsg" style="margin:6px 0 0">${long.length?`<span style="color:#b45309;font-weight:700">목소리가 장면보다 긴 곳: ${long.map(x=>`${x[0]+1}번(+${x[1].toFixed(1)}초)`).join(', ')}. 빠르기를 올리거나 문장을 줄이거나 장면 길이를 늘려 주세요.</span>`:'장면마다 내레이션을 읽어요. 목소리·말투를 바꾸면 다시 만들어야 해요.'}</p>
+  <label class="f" for="auRate">말 빠르기 · <b id="auRateV">${a.rate.toFixed(2)}배</b></label><input type="range" id="auRate" min="0.8" max="1.3" step="0.05" value="${a.rate}" style="width:100%">
+  <label class="f" for="auNarVol">목소리 크기 · <b id="auNarVolV">${Math.round(a.narVol*100)}%</b></label><input type="range" id="auNarVol" min="0" max="1.5" step="0.05" value="${a.narVol}" style="width:100%">
+  <label class="f">배경음 <span class="hint" style="margin:0">· 앱이 직접 만든 음악, 저작권 걱정 없음</span></label><div class="chips">${BGMS.map(([k,n])=>`<button class="chip" data-bgm="${k}" aria-pressed="${a.bgm===k}">${n}</button>`).join('')}</div>
+  <label class="f" for="auBgmVol">배경음 크기 · 목소리 나올 때는 자동으로 작아져요</label><input type="range" id="auBgmVol" min="0" max="1" step="0.05" value="${a.bgmVol}" style="width:100%">
+  <label class="f">효과음 · 장면 시작에 나와요</label>
+  <div class="sfxl">${P.scenes.map((s,i)=>`<label>${i+1}<select data-sfx="${i}">${SFXS.map(([k,n])=>`<option value="${k}"${(s.sfx||'')===k?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
+  <label class="f" for="auSfxVol">효과음 크기</label><input type="range" id="auSfxVol" min="0" max="1" step="0.05" value="${a.sfxVol}" style="width:100%">
+  <p class="hint">미리보기 「재생」에서 클립 소리와 같이 들려요. 클립 자체 소리는 왼쪽 「클립 소리」로 줄여요.</p>
+  <div class="dlg" style="margin-top:6px"><button class="btn" data-mix="all">소리 합친 WAV 받기 <small>목소리+배경음+효과음 · 0초부터</small></button><button class="btn" data-mix="nar">목소리만 WAV</button><button class="btn" data-mix="bgm">배경음만 WAV</button><button class="btn" data-mix="sfx">효과음만 WAV</button></div>`}
+document.addEventListener('change',e=>{const el=e.target;if(!P||step!==4)return;const a=AUD();
+  if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;touch();mixCache=null;auRender()}
+  else if(el.dataset&&el.dataset.sfx!=null){P.scenes[+el.dataset.sfx].sfx=el.value;touch();mixCache=null;if(el.value)sfxBuf(el.value).then(b=>{const c=AC(),x=c.createBufferSource(),g=c.createGain();g.gain.value=a.sfxVol;x.buffer=b;x.connect(g);g.connect(c.destination);x.start()})}});
+document.addEventListener('input',e=>{const el=e.target;if(!P||step!==4)return;const a=AUD();
+  if(el.id==='auRate'){a.rate=Math.round(+el.value*100)/100;$('auRateV').textContent=a.rate.toFixed(2)+'배';touch();mixCache=null;clearTimeout(window._rt);window._rt=setTimeout(auRender,400)}
+  else if(el.id==='auNarVol'){a.narVol=+el.value;$('auNarVolV').textContent=Math.round(a.narVol*100)+'%';touch();mixCache=null}
+  else if(el.id==='auBgmVol'){a.bgmVol=+el.value;touch();mixCache=null}
+  else if(el.id==='auSfxVol'){a.sfxVol=+el.value;touch();mixCache=null}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!P||step!==4)return;const a=AUD();
+  if(b.id==='auMake'){b.disabled=true;await makeVoices()}
+  else if(b.dataset.bgm!=null&&b.closest('#auBox')){a.bgm=b.dataset.bgm;touch();mixCache=null;auRender();if(a.bgm!=='none'&&!pl.on){const bb=await bgmBuf(a.bgm),c=AC(),x=c.createBufferSource(),g=c.createGain();g.gain.value=a.bgmVol;x.buffer=bb;x.connect(g);g.connect(c.destination);x.start();setTimeout(()=>{try{x.stop()}catch{}},5000)}}
+  else if(b.dataset.mix){const k=b.dataset.mix,lbl=b.innerHTML;b.disabled=true;b.textContent='만드는 중…';try{const buf=await mixTrack(k);dl(wav(buf),`${fname(P.title)}_${{all:'소리합침',nar:'목소리',bgm:'배경음',sfx:'효과음'}[k]}.wav`)}catch(x){toast('소리 파일을 만들지 못했어요')}b.disabled=false;b.innerHTML=lbl}});
 
 /* ---------- AI 설정 ---------- */
 let provPick='claude';
