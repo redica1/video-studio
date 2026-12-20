@@ -1576,12 +1576,14 @@ function cutsInsp(s){
     ${c.kind==='youtube'?`<div id="cutYtBox"><div id="cutYt"></div></div>
     <div class="trim"><label class="hint" for="cut-start">시작</label><input type="number" id="cut-start" min="0" step="0.1" value="${(+c.start||0).toFixed(1)}"><button class="btn sm" data-cut="setStart">지금 위치</button>
     <label class="hint" for="cut-end">끝</label><input type="number" id="cut-end" min="0" step="0.1" value="${+c.end>0?(+c.end).toFixed(1):''}" placeholder="끝까지"><button class="btn sm" data-cut="setEnd">지금 위치</button></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm pri grow" data-cut="pvSeg">▶ 자른 구간 미리 보기</button></div>
     <p class="hint">위 유튜브를 돌려 보다가 쓰고 싶은 부분의 시작·끝에서 「지금 위치」를 눌러요. 장면에서는 그 구간만 반복해요. 완성 영상에는 들어가지 않으니, 마지막에 같은 구간 파일을 「내 파일 넣기」로 바꿔 넣거나 캡컷에서 넣어 주세요. 인용은 3~5초로 짧게 쓰는 게 안전해요.</p>
     <label class="f" for="cut-cap">출처 자막</label><input type="text" id="cut-cap" value="${esc(c.cap||'')}" placeholder="채널 이름">
     <p class="hint"><a href="${esc(c.link)}" target="_blank" rel="noopener">유튜브에서 열기</a></p>`:''}
     ${c.kind==='video'?`<video id="cutVid" src="${esc(cutSrc(c))}" controls muted playsinline preload="metadata"${cutThumb(c)?` poster="${esc(cutThumb(c))}"`:''}></video>
     <div class="trim"><label class="hint" for="cut-start">시작</label><input type="number" id="cut-start" min="0" step="0.1" value="${(+c.start||0).toFixed(1)}"><button class="btn sm" data-cut="setStart">지금 위치</button>
     <label class="hint" for="cut-end">끝</label><input type="number" id="cut-end" min="0" step="0.1" value="${+c.end>0?(+c.end).toFixed(1):''}" placeholder="${c.vd?(+c.vd).toFixed(1):'끝까지'}"><button class="btn sm" data-cut="setEnd">지금 위치</button></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm pri grow" data-cut="pvSeg">▶ 자른 구간 미리 보기</button></div>
     <p class="hint">위 영상을 돌려 보며 쓰고 싶은 부분의 시작·끝에서 「지금 위치」를 눌러요. 컷이 그 부분만 반복해요.</p>`:''}
     <label class="f" for="cut-len">화면에 보여줄 길이 (초) · 비우면 자동 ${plan[cutSel]?(plan[cutSel].t1-plan[cutSel].t0).toFixed(1):''}초</label>
     <div class="row"><input type="number" id="cut-len" min="0.3" max="120" step="0.1" value="${+c.len>0?c.len:''}" placeholder="자동" class="grow">${(c.kind==='video'||c.kind==='youtube')&&+c.end>(+c.start||0)?'<button class="btn sm" data-cut="fitLen">자른 길이로</button>':''}</div>
@@ -1621,6 +1623,10 @@ insp.addEventListener('click',e=>{
   else if(a==='right'&&cutSel<cs.length-1){[cs[cutSel+1],cs[cutSel]]=[cs[cutSel],cs[cutSel+1]];cutSel++;cutChanged(true)}
   else if(a==='setStart'||a==='setEnd'){const v=c.kind==='youtube'?(ytEd&&ytEd.getCurrentTime?{currentTime:ytEd.getCurrentTime()}:null):$('cutVid');if(!v){toast('플레이어를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요');return}const x=Math.round(v.currentTime*10)/10;if(a==='setStart'){c.start=x;if(+c.end>0&&c.end<=x)c.end=null}else{if(x<=(+c.start||0)){toast('끝은 시작보다 뒤여야 해요');return}c.end=x}
     $('cut-start').value=(+c.start||0).toFixed(1);$('cut-end').value=+c.end>0?(+c.end).toFixed(1):'';cutChanged(false);toast(a==='setStart'?`${x.toFixed(1)}초부터 써요`:`${x.toFixed(1)}초까지 써요`)}
+  else if(a==='pvSeg'){const st=+c.start||0,en=+c.end>st?+c.end:null;clearInterval(window._pvT);
+    if(c.kind==='youtube'){if(!ytEd||!ytEd.seekTo){toast('플레이어를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요');return}ytEd.seekTo(st,true);ytEd.playVideo();if(en)window._pvT=setInterval(()=>{try{if(ytEd.getCurrentTime()>=en){ytEd.pauseVideo();ytEd.seekTo(st,true);clearInterval(window._pvT)}}catch{clearInterval(window._pvT)}},100)}
+    else{const v=$('cutVid');if(!v)return;v.currentTime=st;v.play().catch(()=>{});if(en)window._pvT=setInterval(()=>{if(!v.isConnected){clearInterval(window._pvT);return}if(v.currentTime>=en){v.pause();v.currentTime=st;clearInterval(window._pvT)}},100)}
+    toast(`${st.toFixed(1)}초부터 ${en?en.toFixed(1)+'초까지':'끝까지'} 재생해요`)}
   else if(a==='fitLen'){c.len=Math.round((c.end-(+c.start||0))*10)/10;cutChanged(true)}
 });
 insp.addEventListener('input',e=>{const el=e.target,s=cur(),c=(s.cuts||[])[cutSel];
