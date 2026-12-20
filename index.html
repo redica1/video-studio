@@ -84,6 +84,19 @@ dialog#srcDlg a{color:var(--ac)}
 dialog#aiDlg h2{margin:0 0 8px}
 dialog#aiDlg ol{padding-left:20px;margin:8px 0;font-size:14px}
 dialog#aiDlg a{color:var(--ac)}
+dialog#vDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(760px,94vw);max-height:90vh;padding:20px}
+dialog#vDlg::backdrop{background:rgba(0,0,0,.45)}
+dialog#vDlg h2{margin:0 0 8px}
+dialog#vDlg a{color:var(--ac)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px}
+.vc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.vc[aria-current=true]{border-color:var(--ac);background:var(--acs)}
+.vc .vn{font-weight:800;font-size:15px}
+.vc .vn small{font-weight:600;color:var(--mute);margin-left:4px}
+.vc .vd{font-size:13px;color:var(--mute);line-height:1.45;flex:1}
+.vc .vs{font-size:12px;color:var(--mute)}
+.vc .row{gap:6px;margin-top:4px}
+.vsec{margin:14px 0 0;font-size:14px}
 label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 6px}
 main{padding:16px;max-width:1680px;margin:0 auto}
 .view{display:none;gap:16px;align-items:start}.view.on{display:grid}
@@ -294,6 +307,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
     <span id="saveState">저장 준비 중</span>
     <select id="plist" aria-label="내 영상 프로젝트"></select>
     <button class="btn sm" id="newP">+ 새 영상</button>
+    <button class="btn sm" id="vOpen">목소리</button>
     <button class="btn sm" id="aiSet">AI 설정</button>
     <a class="btn sm ghost" href="shorts.html" style="text-decoration:none;display:inline-flex;align-items:center">쇼츠 스튜디오</a>
   </div>
@@ -428,6 +442,22 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
   <div class="row" style="margin-top:8px"><button class="btn sm" id="srcMore" disabled>더 보기</button><span class="hint" style="margin:0">영상은 마우스를 올리면 미리 재생돼요.</span></div>
   <hr>
   <div class="row"><button class="btn" id="srcAuto">소재 없는 장면 모두 자동으로 채우기</button><span class="hint grow" id="srcAutoMsg" style="margin:0">AI가 장면마다 검색어를 만들고, 위에서 고른 곳에서 첫 결과를 넣어요.</span></div>
+</dialog>
+<dialog id="vDlg" aria-labelledby="vDlgT">
+  <h2 id="vDlgT">목소리 고르기</h2>
+  <p class="hint" style="margin-top:0">제미나이 TTS 목소리 30개예요. 들어 보고 마음에 드는 목소리를 <b>이 영상에 쓰기</b>로 고르면, 그 영상 프로젝트에 저장돼요. 영상마다 다른 목소리를 쓸 수 있어요.</p>
+  <div class="row" style="gap:10px;flex-wrap:wrap">
+    <div class="grow" style="min-width:200px"><label class="f" for="vProj" style="margin-top:0">어느 영상에 쓸까요</label><select id="vProj" style="width:100%"></select></div>
+    <div class="grow" style="min-width:180px"><label class="f" for="vTone" style="margin-top:0">읽는 말투</label><select id="vTone" style="width:100%"></select></div>
+  </div>
+  <p class="hint" id="vNow" style="margin:8px 0 0"></p>
+  <p class="hint" style="margin:4px 0 0">참고 영상(1분클래식 해설)은 낮은 남성 목소리로, 대화하듯 조곤조곤, 공백 빼고 초당 약 5.4자 빠르기예요. 말투는 「차분·지적 (해설)」을 고르면 가장 비슷해요.</p>
+  <label class="row" style="gap:8px;margin-top:8px;font-size:14px;cursor:pointer"><input type="checkbox" id="vSpd"> 장면 길이를 이 목소리 말 빠르기에 맞추기 <small class="hint" style="margin:0">(미리듣기로 잰 빠르기, 안 쟀으면 초당 6자)</small></label>
+  <div class="chips" style="margin-top:10px"><button class="chip" data-vg="" aria-pressed="true">전체</button><button class="chip" data-vg="m" aria-pressed="false">남성</button><button class="chip" data-vg="f" aria-pressed="false">여성</button></div>
+  <div id="vList"></div>
+  <p class="hint" id="vMsg" aria-live="polite"></p>
+  <p class="hint">미리듣기는 AI 설정의 제미나이 키로 만들어요(이 브라우저에 저장돼서 두 번째부터는 바로 나와요). 키가 없으면 <a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">구글 AI Studio 음성 생성</a>에서 같은 이름의 목소리를 직접 들어볼 수 있어요.</p>
+  <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" id="vClose">닫기</button></div>
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
@@ -689,7 +719,7 @@ function chunks(text,max){
   }
   return out.map(x=>x.replace(/\u00a0/g,' '));
 }
-const autoDur=s=>{const n=String(s.narration||'').replace(/\s/g,'').length;return Math.max(3,Math.ceil(n/6*2)/2+0.5)};
+const autoDur=s=>{const n=String(s.narration||'').replace(/\s/g,'').length;return Math.max(3,Math.ceil(n/CPS()*2)/2+0.5)};
 const baseDur=s=>Math.max(ttsOk(s)?Math.round((s.tts.d+NAR_OFF+NAR_TAIL)*10)/10:String(s.narration||'').trim()||!hasCuts(s)?autoDur(s):1,cutFixed(s));
 const D=s=>+s.dur>0?+s.dur:baseDur(s);
 function subs(s){
@@ -1476,8 +1506,51 @@ async function makeIlls(list,btn){
 }
 /* ---------- 소리: TTS 목소리 · 배경음 · 효과음 ---------- */
 const NAR_OFF=0.3, NAR_TAIL=0.4, SR=44100;
-const VOICES=[['Kore','코레 · 또렷한 여성'],['Aoede','아오이데 · 산뜻한 여성'],['Leda','레다 · 젊은 여성'],['Sulafat','술라파트 · 따뜻한 여성'],['Charon','카론 · 차분한 남성'],['Orus','오루스 · 단단한 남성'],['Puck','퍽 · 경쾌한 남성'],['Achird','아키르드 · 친근한 남성']];
-const VTONES=[['calm','차분·또렷','Read this aloud in Korean in a calm, clear and friendly voice, like a YouTube explainer narrator. Read only the text after the colon'],
+/* 제미나이 TTS 목소리 30개 (ai.google.dev/gemini-api/docs/speech-generation). [이름, 한글, 성별, 공식 특징, 설명, 추천] */
+const VOICE_ALL=[
+  ['Charon','카론','m','Informative','차분하고 낮게, 또렷하게 정보를 전해요. 클래식 해설 같은 설명 영상에 가장 무난해요.',1],
+  ['Sadaltager','사달타게르','m','Knowledgeable','아는 게 많은 선생님처럼 지적이고 믿음직해요.',1],
+  ['Rasalgethi','라살게티','m','Informative','다큐 해설처럼 또박또박, 무게감 있게 전해요.',1],
+  ['Algieba','알기에바','m','Smooth','부드럽고 매끄럽게 흘러가서, 옆에서 조곤조곤 설명해 주는 말투에 잘 맞아요.',1],
+  ['Schedar','셰다르','m','Even','높낮이가 고르고 안정적이라 긴 영상도 편하게 들려요.',1],
+  ['Iapetus','이아페투스','m','Clear','맑고 깔끔한 남성 목소리예요.'],
+  ['Alnilam','알닐람','m','Firm','단단하고 자신감 있는 남성 목소리예요.'],
+  ['Orus','오루스','m','Firm','힘 있고 단호한 남성 목소리예요.'],
+  ['Umbriel','움브리엘','m','Easy-going','느긋하고 편안한 남성 목소리예요.'],
+  ['Achird','아키르드','m','Friendly','옆에서 말해 주듯 친근한 남성 목소리예요.'],
+  ['Zubenelgenubi','주벤엘게누비','m','Casual','수다 떨듯 가벼운 남성 목소리예요.'],
+  ['Enceladus','엔켈라두스','m','Breathy','숨결이 섞인 낮고 부드러운 남성 목소리예요.'],
+  ['Algenib','알게니브','m','Gravelly','살짝 거칠고 낮은 남성 목소리예요.'],
+  ['Puck','퍽','m','Upbeat','밝고 경쾌한 남성 목소리예요.'],
+  ['Sadachbia','사다크비아','m','Lively','생기 있고 활발한 남성 목소리예요.'],
+  ['Fenrir','펜리르','m','Excitable','들뜨고 신나는 남성 목소리예요.'],
+  ['Kore','코레','f','Firm','또렷하고 단단한 여성 목소리예요.'],
+  ['Erinome','에리노메','f','Clear','맑고 깔끔한 여성 목소리예요.'],
+  ['Gacrux','가크룩스','f','Mature','차분하고 성숙한 여성 목소리예요.'],
+  ['Despina','데스피나','f','Smooth','부드럽고 매끄러운 여성 목소리예요.'],
+  ['Vindemiatrix','빈데미아트릭스','f','Gentle','다정하고 순한 여성 목소리예요.'],
+  ['Sulafat','술라파트','f','Warm','따뜻하게 감싸 주는 여성 목소리예요.'],
+  ['Achernar','아케르나르','f','Soft','작고 부드러운 여성 목소리예요.'],
+  ['Callirrhoe','칼리로에','f','Easy-going','느긋하고 편안한 여성 목소리예요.'],
+  ['Aoede','아오이데','f','Breezy','산뜻하고 가벼운 여성 목소리예요.'],
+  ['Pulcherrima','풀케리마','f','Forward','앞으로 나서듯 적극적인 여성 목소리예요.'],
+  ['Leda','레다','f','Youthful','젊고 풋풋한 여성 목소리예요.'],
+  ['Zephyr','제퍼','f','Bright','밝고 산뜻한 여성 목소리예요.'],
+  ['Autonoe','아우토노에','f','Bright','밝고 또랑또랑한 여성 목소리예요.'],
+  ['Laomedeia','라오메데이아','f','Upbeat','경쾌하고 신나는 여성 목소리예요.']];
+const VTRAIT={Informative:'정보 전달',Knowledgeable:'박식한',Even:'고른',Clear:'맑은',Firm:'단단한',Smooth:'매끄러운','Easy-going':'느긋한',Friendly:'친근한',Casual:'편안한',Breathy:'숨결 섞인',Gravelly:'거친 저음',Upbeat:'경쾌한',Lively:'생기 있는',Excitable:'신나는',Mature:'성숙한',Gentle:'다정한',Warm:'따뜻한',Soft:'부드러운',Breezy:'산뜻한',Forward:'적극적인',Youthful:'젊은',Bright:'밝은'};
+const vInfo=k=>VOICE_ALL.find(v=>v[0]===k)||[k,k,'','','',0];
+const vLabel=k=>{const v=vInfo(k);return `${v[1]} · ${VTRAIT[v[3]]||v[3]} ${v[2]==='m'?'남성':v[2]==='f'?'여성':''}`.trim()};
+const VOICES=VOICE_ALL.map(v=>[v[0],vLabel(v[0])]);
+/* 목소리별 말 빠르기 (공백 뺀 초당 글자수, 미리듣기로 잼) */
+const VSK='longform-studio.vspeed';
+const vSpeeds=()=>{try{return JSON.parse(localStorage.getItem(VSK)||'{}')}catch{return{}}};
+const vSpeed=(v,t)=>vSpeeds()[v+'|'+t]||null;
+const syncCps=a=>{const sp=a.useSpd&&vSpeed(a.voice,a.tone);if(sp)a.cps=sp;else delete a.cps};
+const REF_CPS=5.4; /* 사용자가 고른 참고 영상(1분클래식 해설) 말 빠르기: 공백 빼고 초당 약 5.4자 */
+const CPS=()=>{const c=P&&P.audio&&+P.audio.cps;return c>2&&c<15?c:6};
+const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a calm, low, intelligent and conversational voice, like a classical music radio host gently explaining a story to one listener. Unhurried pace with natural short pauses, never dramatic. Read only the text after the colon'],
+  ['calm','차분·또렷','Read this aloud in Korean in a calm, clear and friendly voice, like a YouTube explainer narrator. Read only the text after the colon'],
   ['bright','밝고 경쾌','Read this aloud in Korean in an upbeat, lively and energetic voice. Read only the text after the colon'],
   ['news','뉴스 앵커','Read this aloud in Korean in a crisp, confident news-anchor voice. Read only the text after the colon'],
   ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
@@ -1505,10 +1578,10 @@ async function auPreload(){for(const s of P.scenes)if(ttsOk(s)&&!MEM[s.tts.k])aw
 /* 제미나이 TTS */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function trimPcm(i16,rate){const th=500,pad=Math.round(rate*.05);let a=0,b=i16.length-1;while(a<b&&Math.abs(i16[a])<th)a++;while(b>a&&Math.abs(i16[b])<th)b--;return i16.slice(Math.max(0,a-pad),Math.min(i16.length,b+pad))}
-async function ttsFetch(text,onWait,multi){
-  const g=gGet(),a=AUD();
+async function ttsFetch(text,onWait,multi,o){
+  const g=gGet(),a={...AUD(),...(o||{})};
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
-  const tried=[...new Set([g.ttsModel,'gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
+  const tried=[...new Set([g.ttsModel,'gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
   const tone=(VTONES.find(x=>x[0]===a.tone)||VTONES[0])[2];
   for(let mi=0;mi<tried.length;mi++){
     const model=tried[mi];
@@ -1735,7 +1808,7 @@ function auRender(){
   const a=AUD(),box=$('auBox');if(!box)return;
   const withNar=P.scenes.filter(s=>String(s.narration||'').trim()),done=withNar.filter(ttsOk).length,nsfx=P.scenes.filter(s=>s.sfx).length;
   box.innerHTML=`<h3 style="margin:0 0 4px">소리</h3>
-  <label class="f" for="auVoice">TTS 목소리</label><select id="auVoice">${VOICES.map(([k,n])=>`<option value="${k}"${a.voice===k?' selected':''}>${n}</option>`).join('')}</select><div class="row" style="margin-top:6px"><select id="auTone" class="grow">${VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="auPv">미리듣기</button></div>
+  <label class="f" for="auVoice">TTS 목소리 <button class="btn sm ghost" id="vOpen2" style="margin-left:6px">30개 듣고 고르기</button></label><select id="auVoice">${vOpts(a.voice)}</select>${a.cps?`<p class="hint" style="margin:4px 0 0">장면 길이를 이 목소리 빠르기(초당 ${a.cps}자)로 계산해요.</p>`:''}<div class="row" style="margin-top:6px"><select id="auTone" class="grow">${VTONES.map(([k,n])=>`<option value="${k}"${a.tone===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="auPv">미리듣기</button></div>
   <div class="row" style="margin-top:8px"><button class="btn pri grow" id="auMake">${done&&done===withNar.length?'목소리 모두 만들어짐 ✓':done?`나머지 목소리 만들기 (${done}/${withNar.length})`:'TTS 목소리 만들기'}</button></div>
   <p class="hint" id="auMsg">${done===withNar.length&&done?'장면 길이와 자막 타이밍이 목소리에 맞춰져 있어요.':'장면마다 제미나이로 목소리를 만들어요. 여러 장면을 묶어서 한 번에 만들어요. 무료 키는 1분·하루 횟수 제한이 있어서, 걸리면 기다렸다가 이어서 만들어요.'}</p>
   <label class="f">배경음</label><div class="chips">${BGMS.map(([k,n])=>`<button class="chip" data-bgm="${k}" aria-pressed="${a.bgm===k}">${n}</button>`).join('')}</div>
@@ -1744,7 +1817,7 @@ function auRender(){
   <p class="hint">효과음은 1단계 「AI로 장면 화면 자동 채우기」를 누르면 AI가 장면마다 골라요. 2단계에서 장면별로 바꿀 수 있어요.</p>`;
 }
 document.addEventListener('change',e=>{const el=e.target,a=P&&AUD();if(!a)return;
-  if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;touch();renderStats();drawTL();auRender();mountMain()}
+  if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;syncCps(a);touch();renderStats();drawTL();auRender();mountMain()}
   else if(el.id==='fld-sfx'){cur().sfx=el.value;touch();drawThumb&&drawThumb(sel);if(el.value)sfxBuf(el.value).then(b=>{auStopScene();play1(b,0,0,a.sfxVol)})}});
 document.addEventListener('input',e=>{const el=e.target;if(!P)return;const a=AUD();
   if(el.id==='auBgmVol'){a.bgmVol=+el.value;if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(cur()),AC().currentTime,.1);touch()}
@@ -1752,7 +1825,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!P)return;const a=AUD
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!P)return;const a=AUD();
   if(b.id==='auMake')makeAllVoices();
   else if(b.id==='auPv'){if(auBusy)return;b.disabled=true;b.textContent='만드는 중…';
-    try{const k='pv|'+a.voice+'|'+a.tone;let r=await idbGet(k);if(!r){r=await ttsFetch('안녕하세요. 오늘은 영상 하나를 처음부터 끝까지 같이 만들어 볼게요.',w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중…`));await idbPut(k,r)}auStop();play1(pcmBuf(r),0,0,1)}
+    try{await voicePreview(a.voice,a.tone,w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중…`))}
     catch(x){toast(x&&x.message||'미리듣기를 만들지 못했어요')}finally{b.disabled=false;b.textContent='미리듣기'}}
   else if(b.dataset.bgm!=null&&b.closest('#auBox')){a.bgm=b.dataset.bgm;touch();auRender();auStop();if(a.bgm!=='none'){const bb=await bgmBuf(a.bgm);if(!playing){const s=play1(bb,0,0,a.bgmVol);setTimeout(()=>{try{s.stop()}catch{}},6000)}}}
   else if(b.id==='sfxPv'){const k=cur().sfx;if(k){const bb=await sfxBuf(k);play1(bb,0,0,a.sfxVol)}}
@@ -2015,7 +2088,7 @@ async function scriptFromUrl(){
   const w=W(), url=(w.url||'').trim();
   if(!/^https?:\/\/\S+$/i.test(url)){toast('https://로 시작하는 주소를 넣어 주세요');return}
   const yt=/(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/i.test(url);
-  const mins=w.mins||3, n=nScenes(mins), per=Math.round(mins*60*6/n);
+  const mins=w.mins||3, n=nScenes(mins), per=Math.round(mins*60*CPS()/n);
   const prompt=`${catOf(P).intro}\n\n${yt?'첨부한 유튜브 영상':'이 링크의 글: '+url}의 내용을 바탕으로 유튜브 롱폼 영상 내레이션 대본을 새로 써.\n- 원문 문장을 그대로 베끼지 말고 소리 내어 읽기 좋은 말로 다시 써.\n- 원문에 없는 사실이나 숫자는 지어내지 마.\n- 원문에 없는 다른 분야의 이야기를 섞지 마 (예: 원문이 가게 이야기가 아니면 가게·사장님 이야기를 넣지 마).\n- 영상 길이 약 ${mins}분, 장면 ${n}개 안팎, 장면당 공백 빼고 약 ${per}자, 1~2문장.\n- 말투: ${w.tone||TONES[0]}\n- 첫 장면은 시청자를 붙잡는 훅, 마지막 장면은 정리와 구독 권유.\n출력 형식: 첫 줄에 「제목: 영상 제목」, 빈 줄, 그다음 장면마다 내레이션만 쓰고 장면 사이는 빈 줄 하나로 띄워. 번호·머리표·설명·마크다운은 쓰지 마.${yt?'':'\n링크를 읽을 수 없으면 다른 말 없이 「읽을 수 없음」만 써.'}`;
   $('aiProg').textContent='링크를 읽고 대본을 쓰고 있어요…';
   let got=0;const onTick=sec=>{if(!got)$('aiProg').textContent=`${yt?'영상을 보고':'링크를 읽고'} 있어요… ${sec}초 (보통 30초~1분 걸려요)`};
@@ -2049,7 +2122,7 @@ async function getDirs(){
 }
 async function writeScript(){
   const w=W(), o=w.opts&&w.opts[w.pick]; if(!o){w.stage='pick';renderWiz();return}
-  const mins=w.mins||3, n=nScenes(mins), per=Math.round(mins*60*6/n);
+  const mins=w.mins||3, n=nScenes(mins), per=Math.round(mins*60*CPS()/n);
   const prompt=`${aiRule()}\n\n주제: ${w.topic}\n꼭 넣을 내용: ${w.extra||'없음'}\n고른 방향: 제목 "${o.title}", 관점 "${o.angle}", 첫마디 "${o.hook}", 흐름 ${JSON.stringify(o.outline)}\n영상 길이: 약 ${mins}분\n말투: ${w.tone||TONES[0]}\n장면 수: ${n}개 안팎\n장면당 내레이션: 공백 빼고 약 ${per}자, 1~2문장, 소리 내어 읽기 좋은 문장\n첫 장면은 고른 첫마디로 시작하는 훅, 마지막 장면은 정리와 구독 권유.\n\n출력 형식: {"title":"영상 제목","scenes":[{"narration":"...","media":"motion","tpl":"title","f":{...},"imgPrompt":"","sfx":"whoosh"}]}`;
   $('aiProg').textContent='대본을 쓰고 있어요…';
   const r=await ask(prompt,len=>{$('aiProg').textContent=`대본을 쓰고 있어요… ${len.toLocaleString()}자`});
@@ -2119,20 +2192,78 @@ $('rulesReset').onclick=()=>{P.rules=catOf(P).rules.join('\n');touch();renderBoa
 $('approve').onclick=()=>{P.approved={at:Date.now(),sig:sig()};touch();renderBoard();toast('스토리보드를 승인했어요');setStep(4)};
 $('toBoard').onclick=()=>setStep(3);
 
+/* ---------- 목소리 고르기 창 ---------- */
+function vOpts(cur){const g=(lab,arr)=>`<optgroup label="${lab}">${arr.map(v=>`<option value="${v[0]}"${cur===v[0]?' selected':''}>${esc(vLabel(v[0]))}</option>`).join('')}</optgroup>`;
+  return g('추천 · 차분하고 지적인 남성',VOICE_ALL.filter(v=>v[5]))+g('남성',VOICE_ALL.filter(v=>!v[5]&&v[2]==='m'))+g('여성',VOICE_ALL.filter(v=>v[2]==='f'))}
+const PV_TEXT='안녕하세요. 오늘은 우리가 매일 보면서도 잘 몰랐던 이야기 하나를 차분하게 따라가 볼게요. 처음엔 평범해 보여도, 알고 나면 완전히 다르게 보일 거예요.';
+async function voicePreview(voice,tone,onWait){
+  const k='pv2|'+voice+'|'+tone;let r=await idbGet(k);
+  if(!r){r=await ttsFetch(PV_TEXT,onWait,false,{voice,tone});await idbPut(k,r)}
+  const b=pcmBuf(r),sp=Math.round(PV_TEXT.replace(/\s/g,'').length/b.duration*10)/10;
+  const m=vSpeeds();m[voice+'|'+tone]=sp;try{localStorage.setItem(VSK,JSON.stringify(m))}catch{}
+  auStop();play1(b,0,0,1);return sp;
+}
+const auChanged=()=>{touch();renderStats();drawTL();auRender();mountMain()};
+let vG='',vBusy=false;
+const vTone=()=>$('vTone').value||AUD().tone;
+const toneName=k=>(VTONES.find(x=>x[0]===k)||VTONES[0])[1];
+function vRender(){
+  const a=AUD(),tn=vTone();
+  $('vNow').innerHTML=`지금 「${esc(P.title||'제목 없음')}」 목소리: <b>${esc(vLabel(a.voice))}</b> · 말투 ${esc(toneName(a.tone))}${a.cps?` · 장면 길이 초당 ${a.cps}자로 계산`:' · 장면 길이 초당 6자로 계산'}`;
+  $('vSpd').checked=!!a.useSpd;
+  document.querySelectorAll('#vDlg [data-vg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vg===vG));
+  const card=v=>{const [k,ko,gd,tr,ds,rec]=v,on=a.voice===k&&a.tone===tn,sp=vSpeed(k,tn);
+    return `<div class="vc" aria-current="${a.voice===k}"><div class="vn">${ko}<small>${k}</small>${rec?' <span class="badge">추천</span>':''}</div>
+    <div class="vs">${gd==='m'?'남성':'여성'} · ${VTRAIT[tr]||tr} (${tr})</div><div class="vd">${ds}</div>
+    <div class="vs">${sp?`말 빠르기: 초당 ${sp}자 · ${Math.abs(sp-REF_CPS)<=.5?'참고 영상과 비슷':sp>REF_CPS?'참고 영상보다 빠름':'참고 영상보다 느림'}`:'말 빠르기: 미리듣기하면 재요'}</div>
+    <div class="row"><button class="btn sm" data-vpv="${k}">▶ 미리듣기</button><button class="btn sm${on?'':' pri'}" data-vuse="${k}"${on?' disabled':''}>${on?'쓰는 중 ✓':a.voice===k?'이 말투로 쓰기':'이 영상에 쓰기'}</button></div></div>`};
+  const sec=(t,arr)=>arr.length?`<h3 class="vsec">${t}</h3><div class="vgrid">${arr.map(card).join('')}</div>`:'';
+  $('vList').innerHTML=(vG!=='f'?sec('추천 · 참고 영상처럼 낮고 차분한 남성 목소리',VOICE_ALL.filter(v=>v[5])):'')
+    +(vG!=='f'?sec('남성',VOICE_ALL.filter(v=>!v[5]&&v[2]==='m')):'')+(vG!=='m'?sec('여성',VOICE_ALL.filter(v=>v[2]==='f')):'');
+}
+function openVDlg(){
+  const arr=[...projects.filter(x=>x.id!==P.id),{id:P.id,title:P.title,updatedAt:P.updatedAt}].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  $('vProj').innerHTML=arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}</option>`).join('');
+  $('vTone').innerHTML=VTONES.map(([k,n])=>`<option value="${k}"${AUD().tone===k?' selected':''}>${n}</option>`).join('');
+  $('vMsg').textContent='';vRender();if(!$('vDlg').open)$('vDlg').showModal();
+}
+$('vOpen').onclick=openVDlg;
+$('vClose').onclick=()=>{auStop();$('vDlg').close()};
+$('vProj').onchange=async e=>{const ok=await switchTo(e.target.value);if(ok){openVDlg();$('vMsg').textContent=`「${P.title||'제목 없음'}」 영상을 열었어요. 고르는 목소리는 이 영상에 저장돼요.`}};
+$('vTone').onchange=vRender;
+$('vSpd').onchange=e=>{const a=AUD();
+  a.useSpd=e.target.checked;syncCps(a);auChanged();vRender();
+  $('vMsg').textContent=!a.useSpd?'장면 길이를 기본 빠르기(초당 6자)로 계산해요.':a.cps?`장면 길이를 초당 ${a.cps}자로 다시 계산했어요.`:`지금 목소리(${vInfo(a.voice)[1]} · ${toneName(a.tone)})를 미리듣기하면 빠르기를 재서 맞춰요.`};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!P)return;
+  if(b.id==='vOpen2'){e.preventDefault();openVDlg();return}
+  if(!b.closest('#vDlg'))return;
+  if(b.dataset.vg!=null){vG=b.dataset.vg;vRender()}
+  else if(b.dataset.vpv){if(vBusy)return;vBusy=true;const k=b.dataset.vpv,tn=vTone();b.disabled=true;b.textContent='만드는 중…';
+    try{const sp=await voicePreview(k,tn,w=>{$('vMsg').textContent=`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중…`});$('vMsg').textContent=`${vInfo(k)[1]} · ${toneName(tn)} — 공백 빼고 초당 ${sp}자 빠르기예요.`;
+      const a=AUD();if(a.useSpd&&a.voice===k&&a.tone===tn&&a.cps!==sp){syncCps(a);auChanged()}}
+    catch(x){$('vMsg').textContent=(x&&x.message)||'미리듣기를 만들지 못했어요';if(!gGet().key)$('vDlg').close()}
+    finally{vBusy=false;vRender()}}
+  else if(b.dataset.vuse){const k=b.dataset.vuse,a=AUD();a.voice=k;a.tone=vTone();
+    syncCps(a);
+    auChanged();vRender();$('vMsg').textContent=`「${P.title||'제목 없음'}」에 ${vInfo(k)[1]} 목소리(${toneName(a.tone)})를 넣었어요.${a.cps?` 장면 길이도 초당 ${a.cps}자로 다시 계산했어요.`:''}`}
+});
+
 /* ---------- 프로젝트 관리 ---------- */
 $('newP').onclick=()=>{
   projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt});
   const cat=P.cat||'explain';openProject({cat,preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'start'},id:uid(),title:'새 영상',topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
 };
-$('plist').onchange=async e=>{
-  const id=e.target.value; if(id===P.id) return;
+$('plist').onchange=e=>switchTo(e.target.value);
+async function switchTo(id){
+  if(!id||id===P.id) return true;
   if(dirty) await saveNow();
   projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt});
   let p=null; const c=projCol();
   if(c){try{const d=await c.doc(id).get();if(d.exists)p={...d.data()}}catch{}}
   if(!p){p=lsGet()[id]||null}
-  if(p){p=JSON.parse(JSON.stringify(p));p.id=id;projects=projects.filter(x=>x.id!==id);dirty=false;openProject(p)}else toast('이 영상을 불러오지 못했어요');
-};
+  if(p){p=JSON.parse(JSON.stringify(p));p.id=id;projects=projects.filter(x=>x.id!==id);dirty=false;openProject(p);refreshPlist();return true}
+  toast('이 영상을 불러오지 못했어요');return false;
+}
 let rstArm=0;
 $('resetAll').onclick=async()=>{
   const b=$('resetAll');
