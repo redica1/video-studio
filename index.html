@@ -352,7 +352,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     <button data-step="4"><b>4</b>내보내기</button>
   </nav>
   <div class="hdr-r">
-    <span id="saveState">저장 준비 중</span>
+    <span id="saveState"></span>
     <select id="plist" aria-label="내 프로젝트 목록" title="내 프로젝트 목록"></select>
     <button class="btn sm" id="newP">+ 새 영상</button>
     <div class="setm"><button class="btn sm" id="setBtn" aria-haspopup="menu" aria-expanded="false">설정 ▾</button>
@@ -1044,7 +1044,7 @@ const LS='longform-studio.v1';
 let LSM=null; /* 프로젝트 저장소 (IndexedDB 사본, storeBoot 뒤부터) */
 const lsGet=()=>{if(LSM)return LSM;try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
 const lsSet=o=>{if(LSM){LSM=o;kvPut('projects',o).then(ok=>{if(!ok)try{localStorage.setItem(LS,JSON.stringify(o))}catch{}})}else try{localStorage.setItem(LS,JSON.stringify(o))}catch{}};
-const setSave=m=>{$('saveState').textContent=m};
+const setSave=m=>{$('saveState').textContent=/꽉|임시/.test(m)?m:''}; /* 평소 저장 안내는 숨기고, 저장에 문제가 있을 때만 보여요 */
 const projCol=()=>db&&me?db.collection('data/users/'+me):null;
 function touch(){dirty=true;P.isSample=false;P.updatedAt=Date.now();setSave('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,1000);refreshPlist()}
 async function saveNow(){
