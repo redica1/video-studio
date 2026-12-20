@@ -12,7 +12,11 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 0 8px}
+.hbrand{padding:0 16px 4px}
+/* 단계 탭·톱니를 아래 내용(제목 줄·카드)과 같은 폭·같은 줄에 맞춰요 */
+.hgrid{max-width:1680px;margin:0 auto;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+body:has(#v1.solo.on) .hgrid{max-width:calc(760px + 32px)}
 .brand{color:inherit;text-decoration:none;cursor:pointer;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .brand i{width:20px;height:14px;border-radius:3px;background:var(--ac);display:inline-block;position:relative}
 .brand i::after{content:"";position:absolute;left:7px;top:3px;border:4px solid transparent;border-left:6px solid #fff;border-right:0}
@@ -21,7 +25,7 @@ header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1p
 #ptitle{flex:1;min-width:0;font-weight:800;font-size:18px;border:1px solid var(--line);background:var(--panel);padding:9px 14px;border-radius:10px}
 main:has(#v1.solo.on) .titlebar{max-width:760px;margin-inline:auto}main:has(#v1.solo.on) #ptitle{max-width:none}
 #ptitle:hover{border-color:var(--mute)}#ptitle:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
-nav.steps{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px;margin-inline:auto;overflow-x:auto}
+nav.steps{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px;overflow-x:auto}
 nav.steps button{border:0;background:transparent;color:var(--mute);font-weight:700;padding:6px 10px;border-radius:9px;min-height:40px;cursor:pointer;white-space:nowrap}
 nav.steps button[aria-current=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
 nav.steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font-size:12px;margin-right:6px}
@@ -255,7 +259,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 .ytov .tx{position:absolute;text-shadow:0 1px 3px rgba(0,0,0,.9);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.setmenu .btn{justify-content:flex-start;text-align:left;border:0;width:100%}.setmenu .btn:hover{background:var(--bg)}
 .gear{position:relative;width:38px;height:38px;border:1px solid var(--line);background:var(--panel);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.gear:hover,.gear[aria-expanded=true]{color:var(--ac);border-color:var(--ac)}
 .gear .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ef4444}
-.hdr-r{margin-left:auto}
+.hdr-r{margin-left:auto;flex:none}
 .artabs{display:flex;gap:2px;background:var(--bg);border-radius:10px;padding:3px;flex:none}.artabs button{border:0;background:transparent;border-radius:8px;min-height:32px;padding:0 12px;font:inherit;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}.artabs button[aria-selected=true]{background:var(--panel);color:var(--ac);box-shadow:0 1px 2px #0002}
 /* ===== 영상 화면 (1920x1080) ===== */
 .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--sbg);color:var(--sfg);font-family:var(--sf),Pretendard,'Noto Sans KR',sans-serif;--hl:color-mix(in srgb,var(--ac) 24%,transparent)}
@@ -360,7 +364,8 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 </style></head>
 <body>
 <header>
-  <a class="brand" href="#scenario" id="homeLink" title="처음 화면(시나리오)으로"><i></i>롱폼 영상 스튜디오</a>
+  <div class="hbrand"><a class="brand" href="#scenario" id="homeLink" title="처음 화면(시나리오)으로"><i></i>롱폼 영상 스튜디오</a></div>
+  <div class="hgrid">
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
     <button data-step="2"><b>2</b>장면 스타일</button>
@@ -372,15 +377,15 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
       <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
   </div>
+  </div>
 </header>
 
 <main>
-<div class="titlebar"><label for="ptitle">영상 제목</label><input id="ptitle" type="text" placeholder="영상 제목을 적어 주세요" autocomplete="off"><div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div><button class="btn" id="newP">+ 새 영상</button></div>
+<div class="titlebar"><input id="ptitle" type="text" aria-label="영상 제목" title="영상 제목" placeholder="영상 제목을 적어 주세요" autocomplete="off"><div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div><button class="btn" id="newP">+ 새 영상</button></div>
 <!-- 1. 시나리오 -->
 <section class="view" id="v1">
   <div class="card">
     <h2>대본 만들기</h2>
-    <p class="hint">질문에 하나씩 답하면 대본이 만들어져요.</p>
     <div id="wiz"></div>
     <div id="aiProg" aria-live="polite"></div>
     <button id="aiDesign" hidden>AI로 장면 화면 자동 채우기</button>
@@ -2411,7 +2416,7 @@ function renderWiz(){
       +navBar('', `<button class="btn pri" data-w="go" data-to="start">다음 →</button>`);
   }else if(st==='start'){
     const ch=chGet(P.chan);
-    h+=scr('어떤 영상을 만들까요?',`${ch?`채널: <b>${esc(ch.n)}</b> · `:''}영상 종류와 색 조합을 골라요. 나중에 바꿔도 돼요.`,
+    h+=scr('어떤 영상을 만들까요?',`${ch?`채널: <b>${esc(ch.n)}</b>`:''}`,
       `<div class="wq" style="margin-top:0">화면</div><div class="chips"><button class="chip" data-w="ar" data-v="16:9" aria-pressed="${!VERT()}">가로 16:9 · 유튜브 롱폼</button><button class="chip" data-w="ar" data-v="9:16" aria-pressed="${VERT()}">세로 9:16 · 쇼츠·릴스</button></div>
       <div class="wq">영상 종류</div><div class="optg">${Object.entries(CATS).map(([k,v])=>`<button class="opt" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}"><b>${esc(v.n)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
       <div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div>`)
