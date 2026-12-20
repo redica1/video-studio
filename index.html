@@ -242,6 +242,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pvc .pvn{grid-area:n}.pvc textarea{grid-area:t}.pvc .pvr{grid-area:r;flex-direction:row!important;justify-content:flex-start;gap:6px}.pvc .pvbt{grid-area:b;justify-content:flex-end}.pvc .pvn,.pvc .pvr,.pvc .pvbt{align-self:stretch;display:flex;align-items:center}
 .pvc .pvn b{min-width:24px!important;height:22px!important;font-size:12px!important;border-radius:6px!important;background:color-mix(in srgb,var(--ac) 14%,transparent)!important;color:var(--ac)!important}
 .pvc .pvsec{font-size:13px!important}
+.pvc .pvbt{gap:6px!important}.pvc .pvbt button{border:1px solid var(--line)!important;background:var(--panel)!important;color:var(--fg,#111)!important;border-radius:8px!important;padding:6px 12px!important;font-size:13px!important;font-weight:700!important;min-height:32px;box-shadow:0 1px 1px rgba(15,23,42,.04)}
+.pvc .pvbt button:hover{border-color:var(--ac)!important;color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 6%,var(--panel))!important}
+.pvc .pvbt button[data-pv=say]{border-color:color-mix(in srgb,var(--ac) 40%,var(--line))!important;color:var(--ac)!important}
+.pvc .pvbt button.pvdel{border-color:#fecaca!important;color:#dc2626!important}.pvc .pvbt button.pvdel:hover{background:#fef2f2!important;border-color:#dc2626!important;color:#dc2626!important}
+.pvc .pvbt button:disabled{opacity:.6;cursor:wait}
 .pvc textarea{font-size:24px!important;align-self:start;font-weight:800!important;line-height:1.4!important;color:#1d4ed8!important;background:#eef4ff!important;border:1px solid #d6e4ff!important;border-radius:10px!important;padding:12px 14px!important}
 .pvc textarea:hover{border-color:#b9d0ff!important}.pvc textarea:focus{background:#fff!important;border-color:var(--ac)!important}.pvc textarea::placeholder{color:#93b4f5}
 .pvc{align-content:start!important;padding:10px!important;box-shadow:0 1px 3px rgba(15,23,42,.06)}
