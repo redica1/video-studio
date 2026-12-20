@@ -1071,8 +1071,8 @@ async function listProjects(){
 function refreshPlist(){
   const arr=[...projects.filter(x=>x.id!==P.id),{id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar}].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   const sel=$('plist');
-  const md=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
-  sel.innerHTML=`<optgroup label="내 프로젝트 (${arr.length}개) · 고르면 그 영상으로 바뀌어요">`+arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${x.ar==='9:16'?'[세로]':'[가로]'} ${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}${x.updatedAt?' · '+md(x.updatedAt):''}</option>`).join('')+'</optgroup>';
+  const md=t=>{if(!t)return '';const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`};
+  sel.innerHTML=`<optgroup label="내 프로젝트 (${arr.length}개) · 고르면 그 영상으로 바뀌어요">`+arr.map(x=>`<option value="${esc(x.id)}"${x.id===P.id?' selected':''}>${x.ar==='9:16'?'[세로]':'[가로]'} ${esc(x.title||'제목 없음')}${x.id===P.id&&P.isSample?' (예시)':''}${x.updatedAt?' ('+md(x.updatedAt)+')':''}</option>`).join('')+'</optgroup>';
   sel.title='내 프로젝트 목록';
 }
 function openProject(p){
