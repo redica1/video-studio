@@ -2233,7 +2233,7 @@ function auRender(){
   <label class="f">배경음</label><div class="chips">${BGMS.map(([k,n])=>`<button class="chip" data-bgm="${k}" aria-pressed="${a.bgm===k}">${n}</button>`).join('')}</div>
   <label class="f" for="auBgmVol">배경음 크기 · 말할 때는 자동으로 작아져요</label><input type="range" id="auBgmVol" min="0" max="1" step="0.05" value="${a.bgmVol}">
   <label class="f" for="auSfxVol">효과음 크기 · 지금 ${nsfx}개 장면에 들어 있어요</label><input type="range" id="auSfxVol" min="0" max="1" step="0.05" value="${a.sfxVol}">
-  <p class="hint">효과음은 1단계 「AI로 장면 화면 자동 채우기」를 누르면 AI가 장면마다 골라요. 2단계에서 장면별로 바꿀 수 있어요.</p>`;
+  <p class="hint">효과음은 처음엔 모두 없어요. 2단계 장면 스타일에서 장면마다 「효과음」을 고르면 그 장면에만 들어가요.</p>`;
 }
 document.addEventListener('change',e=>{const el=e.target,a=P&&AUD();if(!a)return;
   if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;syncCps(a);touch();renderStats();drawTL();auRender();mountMain()}
@@ -2434,7 +2434,7 @@ function renderWiz(){
     h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'장면 문장은 스토리보드에서 그림과 같이 보며 고쳐요. 긴 장면은 거기서 나누고, 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 스토리보드의 화면이 바뀌어요.</p>':w.designed?'<p class="okline">✓ 장면마다 어울리는 화면을 AI가 맞춰 뒀어요.</p>':'')
       +navBar(w.src==='topic'?'len':w.src==='link'?'script':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
   }else if(st==='design'){
-    h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면과 효과음을 골라 줘요. 문장은 바꾸지 않아요.',
+    h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면을 골라 줘요. 효과음은 넣지 않아요. 문장은 바꾸지 않아요.',
       `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>
        ${(()=>{const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x)).length;return w.designed?`<div class="wq" style="margin-top:22px">그림이 들어갈 장면 ${ai.length}개${ai.length?` · ${left?`${left}장 남음`:'모두 만듦 ✓'}`:''}</div>
        <p class="hint" style="margin:0 0 8px">사람·상황 장면은 제미나이가 그림을 그려요. 같은 그림체로 그려요.</p>
@@ -2499,7 +2499,6 @@ ${c.tpls.map(k=>'- '+TPL[k].ai).join('\n')}
 사람·인물·상황이 나오는 장면은 media를 "ai"로 하고 imgPrompt에 그 장면을 보여주는 영어 그림 설명(누가, 어디서, 무엇을 하는지, 표정. 글자 없음)을 써. 전체의 20~30%는 이런 그림 장면으로. 화면이 계속 바뀌는 느낌이 나도록 나머지는 focus, iconrow, flow 같은 아이콘 화면을 많이 쓰고, title은 연달아 쓰지 마. 앞 장면의 항목을 다음 장면에서 이어 받아 보여주면 좋아(예: iconrow로 펼친 걸 flow로 잇기).
 반드시 지킬 스타일 규칙:
 ${(P.rules||c.rules.join('\n')).split('\n').filter(Boolean).map(x=>'- '+x).join('\n')}
-장면마다 효과음 sfx도 정해: "whoosh"(큰 화제 전환), "pop"(숫자·항목이 튀어나올 때), "ding"(핵심 포인트·정답), "click"(앱·버튼 조작), "rise"(기대감·반전 직전), "boom"(강한 주장·충격적인 숫자), "tick"(시간·마감 이야기), 없으면 "". 전체 장면의 절반 이하에만 넣고 같은 효과음을 연달아 쓰지 마. 첫 장면은 보통 whoosh나 boom.
 추가 규칙: ${c.tips} 같은 템플릿이 세 번 연속 나오지 않게 해.
 ${TOPIC_ONLY}${chRule()}
 JSON 하나만 출력하고 다른 말은 쓰지 마.`};
@@ -2515,7 +2514,7 @@ function normF(tpl,f){
 function fromAi(x,s){
   const media=['ai','real'].includes(x.media)?x.media:'motion';
   const tpl=media==='motion'?(TPL[x.tpl]&&x.tpl!=='image'?x.tpl:'title'):'image';
-  return {...s,media,tpl,f:normF(tpl,x.f),imgPrompt:media==='ai'?String(x.imgPrompt||''):(s.imgPrompt||''),sfx:'sfx' in x?(SFX_DEF[x.sfx]?x.sfx:''):(s.sfx||'')};
+  return {...s,media,tpl,f:normF(tpl,x.f),imgPrompt:media==='ai'?String(x.imgPrompt||''):(s.imgPrompt||''),sfx:s.sfx||''}; /* 효과음은 AI가 넣지 않고 사용자가 고를 때만 */
 }
 async function ask(prompt,onLen,opt){
   const r=await gemini(prompt,onLen,opt||{});
