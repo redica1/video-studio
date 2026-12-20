@@ -214,6 +214,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .revl{display:grid;gap:8px;margin-top:12px}.revi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}.revi b{color:var(--ac)}.revi .fx{margin-top:6px;padding:8px 10px;background:var(--bg);border-radius:8px}.sbc.flash{outline:3px solid var(--ac)}
 .sbc .sbacts button.dn:hover{color:#dc2626;border-color:#dc2626}
 .sumcard p{margin:6px 0 0}
+.pvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}body.vert .pvgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.pvc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}.pvc:hover{border-color:var(--ac)}
+.pvc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}body.vert .pvc .box{aspect-ratio:9/16}
+.pvc .t{padding:6px 8px;font-size:12px;line-height:1.35}.pvc .t b{color:var(--mute);font-weight:700}.pvc .t span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .warn{color:light-dark(#92400e,#fbbf24);background:light-dark(#fff7e6,#33270f);border-radius:8px;padding:4px 4px 4px 10px;margin-top:6px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-weight:600}
 .okline{color:light-dark(#15803d,#4ade80);font-weight:700;margin-top:6px;font-size:13px}
 .warnt{color:light-dark(#92400e,#fbbf24);font-weight:700;font-size:13px}
@@ -402,11 +406,9 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     </div>
   </div>
   <div class="card sumcard">
-    <h2>장면</h2>
-    <p class="hint" id="sumLine"></p>
-    <p id="sumLong"></p>
-    <p class="hint">장면 문장 고치기 · 나누기 · 합치기 · 순서 바꾸기 · 지우기는 스토리보드에서 그림과 같이 보며 해요.</p>
-    <div class="row" style="margin-top:14px"><button class="btn pri" id="toBoard">스토리보드에서 장면 고치기 →</button></div>
+    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div>
+    <p id="sumLong" style="margin:4px 0 0"></p>
+    <div class="pvgrid" id="pvGrid"></div>
   </div>
 </section>
 
@@ -1161,9 +1163,17 @@ function renderAll(){refreshPlist();setStep(step)}
 
 /* 1단계 요약 (장면 수정은 스토리보드에서) */
 const LONG=15;
+/* 1단계 오른쪽: 만들어진 장면을 작은 화면으로 보여 줘요 (누르면 그 장면 꾸미기) */
+let pvT=0;
+function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);
+  g.innerHTML=P.scenes.map((s,i)=>`<button class="pvc" data-i="${i}" title="눌러서 장면 ${i+1} 꾸미기"><div class="box"><div class="stage"></div></div><div class="t"><b>${i+1} · ${esc(label(s))} · ${D(s).toFixed(0)}초</b><span>${esc(s.narration)||'(문장 없음)'}</span></div></button>`).join('');
+  pvT=setTimeout(()=>g.querySelectorAll('.pvc').forEach(c=>{const s=P.scenes[+c.dataset.i];if(!s)return;const el=c.querySelector('.stage'),w=c.querySelector('.box').clientWidth;el.dataset.base=`transform:scale(${w/SW()});`;mount(el,s);anim(el,s,D(s),false)}),30)}
+let pvW=0;new ResizeObserver(()=>{const w=$('pvGrid').clientWidth;if(w&&w!==pvW){pvW=w;renderPv()}}).observe($('pvGrid'));
+$('pvGrid').addEventListener('click',e=>{const c=e.target.closest('.pvc');if(!c)return;sel=+c.dataset.i;cutSel=0;t=D(cur());setStep(2)});
 function renderList(){
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
+  renderPv();
   $('sumLong').innerHTML=long.length?`<span class="warnt">${LONG}초 넘는 긴 장면 ${long.length}개 · ${long.map(x=>`${x[0]+1}번(${x[1].toFixed(0)}초)`).join(', ')}</span>`:'<span class="okline">긴 장면 없음</span>';
 }
 
