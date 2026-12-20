@@ -129,6 +129,8 @@ h2{font-size:17px;margin:0 0 4px}
 .grow{flex:1}
 /* step 1 */
 #v1{grid-template-columns:minmax(0,270px) minmax(0,1fr)}
+#v1:not(.solo){align-items:start}#v1:not(.solo)>.card:first-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:860px){#v1:not(.solo)>.card:first-child{position:static;max-height:none}}
 #v1:not(.solo) .wt{font-size:20px}
 #v1.solo{grid-template-columns:minmax(0,760px);justify-content:center}#v1.solo>.card:last-child{display:none}
 .wscr{margin-top:14px}
