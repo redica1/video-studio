@@ -1157,6 +1157,15 @@ ${fix&&prev?`\n[지금 코드]\n${prev}\n\n[고칠 점] ${fix}\n지금 코드를
   });
 }
 /* ---------- 사진 → 짧은 영상 (Gemini Omni, Interactions API) ---------- */
+const I2V_PRE=[
+ ['살아 있는 그림','그림의 붓 터치와 물감 결이 살아 있는 듯 천천히 일렁이고, 카메라가 아주 천천히 다가가요','The brushstrokes and paint texture come alive and swirl gently and slowly, like a living painting. Very slow camera push-in. Keep the painted style.'],
+ ['시네마틱 다가가기','장면은 거의 그대로이고 카메라만 부드럽고 천천히 앞으로 다가가요. 얕은 심도','Cinematic slow dolly push-in toward the main subject, shallow depth of field, everything else stays almost still.'],
+ ['3D 깊이감','앞쪽과 뒤쪽이 분리되어 카메라가 옆으로 살짝 움직일 때 입체감이 생겨요','2.5D parallax: foreground, subject and background separate into depth layers while the camera slowly slides sideways, revealing depth.'],
+ ['바람','머리카락·옷자락·나뭇잎·풀이 바람에 살짝 흔들려요','A gentle breeze: hair, clothes, leaves and grass sway softly and naturally. Camera almost still.'],
+ ['물·구름 흐름','하늘의 구름과 물이 천천히 흐르고 나머지는 그대로예요','Clouds drift slowly across the sky and water flows and ripples gently; buildings and people stay still. Locked-off camera.'],
+ ['빛 변화','햇빛이 천천히 바뀌며 그림자와 빛줄기가 움직여요','Light slowly changes, warm sunlight shifts across the scene, shadows and light rays move gently, subtle dust particles in the air.'],
+ ['인물 숨결','인물이 숨 쉬고 눈을 천천히 깜빡이는 정도의 아주 작은 움직임','The person breathes subtly and blinks slowly, tiny natural micro-movements of the face, otherwise still. No talking.'],
+ ['옛날 필름','오래된 필름처럼 살짝 흔들리고 깜빡이며, 그레인이 보여요','Old film look: subtle frame jitter, light flicker, film grain and dust, very slow camera drift. Keep the image content unchanged.']];
 const I2V_MODEL='gemini-omni-1.2-flash',I2V_RATE=.07,KRW_RATE=1450;
 const won=usd=>`약 $${usd.toFixed(2)} (${Math.round(usd*KRW_RATE/10)*10}원)`;
 function i2vFind(o,dp=0){if(!o||typeof o!=='object'||dp>8)return null;if(o.type==='video'&&(o.data||o.uri))return o;if(Array.isArray(o)){for(const x of o){const r=i2vFind(x,dp+1);if(r)return r}return null}for(const k in o){const r=i2vFind(o[k],dp+1);if(r)return r}return null}
@@ -1169,7 +1178,7 @@ async function i2vMake(btn){
   if(!confirm(`이 사진으로 ${sec}초 영상을 만들까요?\n${I2V_MODEL} · 720p · ${won(I2V_RATE*sec)}\n보통 1~3분 걸려요.`))return;
   const lbl=btn.innerHTML;btn.disabled=true;const t0=Date.now(),tk=setInterval(()=>{if(btn.isConnected)btn.textContent=`만드는 중… ${Math.round((Date.now()-t0)/1000)}초`},1000);
   try{const im=await i2vImg(s);
-    const prompt=`Animate this exact image into a ${sec}-second 16:9 video. Keep the composition, colors and style of the image. ${tx?'Motion: '+tx:'Subtle natural motion only, gentle slow camera push-in.'} No text, no captions, no subtitles, no logos.`;
+    const prompt=`Animate this exact image into a ${sec}-second 16:9 video. Keep the composition, colors and style of the image. ${(()=>{const pr=I2V_PRE.find(x=>x[1]===tx);return pr?'Motion: '+pr[2]:tx?'Motion: '+tx:'Subtle natural motion only, gentle slow camera push-in.'})()} No text, no captions, no subtitles, no logos.`;
     const body={model:I2V_MODEL,input:[{type:'image',data:im.data,mime_type:im.mime},{type:'text',text:prompt}],response_format:{type:'video',aspect_ratio:'16:9',resolution:'720p'}};
     let r=await fetch(GAPI+'interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':g.key},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
     if(!r.ok)throw {message:i2vErr(r.status,j.error?.message||'')};
@@ -1201,6 +1210,7 @@ function renderInsp(){
   <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}
   <div class="catbox"><label class="f" style="margin-top:8px" for="i2vTx">AI로 사진을 살짝 움직이는 영상 만들기</label>
   <p class="hint" style="margin:0 0 6px">사진 속 사람·물·구름·나뭇잎 같은 것이 실제로 움직이는 짧은 영상을 제미나이(Gemini Omni)로 만들어요. 결제가 켜진 제미나이 키가 필요해요. 만든 영상은 이 장면의 「영상」으로 들어가요.</p>
+  <div class="chips">${I2V_PRE.map((x,i)=>`<button class="chip" data-i2vp="${i}" aria-pressed="${s.i2v===x[1]}" title="${esc(x[1])}">${x[0]}</button>`).join('')}</div>
   <textarea id="i2vTx" rows="2" placeholder="예: 그림 속 붓 터치가 살아 있는 듯 천천히 일렁이고, 카메라가 아주 천천히 다가가요">${esc(s.i2v||'')}</textarea>
   <div class="row" style="margin-top:6px"><select id="i2vSec" style="width:auto">${[4,6,8].map(n=>`<option value="${n}"${(s.i2vSec||4)===n?' selected':''}>${n}초</option>`).join('')}</select><button class="btn sm pri grow" id="i2vGo">영상 만들기 · ${won(I2V_RATE*(s.i2vSec||4))}</button></div></div>`:''}`}
   <hr>
@@ -1273,6 +1283,7 @@ insp.addEventListener('change',e=>{
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
   if(b.dataset.subbg||b.dataset.subfg){P.subSt={...subSt(),...(b.dataset.subbg?{bg:b.dataset.subbg}:{fg:b.dataset.subfg})};changed(true);renderThumbs();return}
+  if(b.dataset.i2vp!=null){const x=I2V_PRE[+b.dataset.i2vp];s.i2v=x[1];$('i2vTx').value=x[1];insp.querySelectorAll('[data-i2vp]').forEach(c=>c.setAttribute('aria-pressed',c===b));touch();return}
   if(b.id==='i2vGo'){i2vMake(b);return}
   if(b.id==='catGo'){catMake(b,'');return}
   if(b.id==='catRe'){const v=($('catFix')||{}).value||'';if(!v.trim()){toast('고칠 점을 적어 주세요');return}catMake(b,v.trim());return}
