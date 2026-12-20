@@ -457,7 +457,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
     </div>
   </div>
   <div class="card sumcard">
-    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
+    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">톤 맞춰 다시 만들기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div class="pvgrid" id="pvGrid"></div>
   </div>
@@ -1273,6 +1273,10 @@ $('pvPlayAll').onclick=async()=>{if(pvAll){pvStopAll();return}
     const st=at;pvAll.tm.push(setTimeout(()=>{document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));const c=document.querySelector(`#pvGrid .pvc[data-i="${i}"]`);if(c){c.classList.add('playing');c.scrollIntoView({block:'nearest',behavior:'smooth'})}},(st+.15)*1000));
     at+=d}
   pvAll.tm.push(setTimeout(pvStopAll,(at+.4)*1000))};
+$('pvRemake').onclick=async()=>{if(auBusy)return;const list=P.scenes.filter(s=>String(s.narration||'').trim());if(!list.length)return;
+  if(!confirm(`목소리 ${list.length}개를 지우고 처음부터 다시 만들어요. 계속할까요?`))return;
+  pvStopAll();for(const s of list){const k=ttsKey(s);delete MEM[k];await idbDel(k);if(s.tts&&s.tts.k!==k){delete MEM[s.tts.k];await idbDel(s.tts.k)}s.tts=null}
+  touch();renderList();$('pvVoice').click()};
 /* 만드는 동안 문단 버튼도 바로바로 바뀌게 */
 function pvSayLabels(){document.querySelectorAll('#pvGrid .pvc').forEach(c=>{const s=P.scenes[+c.dataset.i],b=c.querySelector('[data-pv=say]');if(s&&b&&!b.disabled)b.textContent=ttsOk(s)?'▶ 듣기':'🔊 목소리'})}
 $('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){if(b.dataset.pv==='say'){pvSay(+b.closest('.pvc').dataset.i,b);return}
@@ -2144,6 +2148,7 @@ let outG=null; const OUT=()=>{const c=AC();if(!outG){outG=c.createGain();outG.co
 let idbP=null;
 const idb=()=>idbP||(idbP=new Promise((ok,no)=>{const r=indexedDB.open('longform-studio-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('tts');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 async function idbGet(k){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('tts').objectStore('tts').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch{return null}}
+async function idbDel(k){try{const db=await idb();await new Promise(ok=>{const tx=db.transaction('tts','readwrite');tx.objectStore('tts').delete(k);tx.oncomplete=ok;tx.onerror=ok})}catch{}}
 async function idbPut(k,v){try{const db=await idb();await new Promise(ok=>{const tx=db.transaction('tts','readwrite');tx.objectStore('tts').put(v,k);tx.oncomplete=ok;tx.onerror=ok})}catch{}}
 const MEM={};
 /* 목소리 빠르기·크기: 만든 목소리를 다시 만들지 않고 음 높이는 그대로 두고 늘이거나 줄여요 (WSOLA) */
@@ -2178,8 +2183,8 @@ async function ttsFetch(text,onWait,multi,o){
   const said=String(text).replace(/<([^<>]{1,40})>/g,'「$1」');
   let strict=0;
   const ttsPrompt=()=>strict?`Say exactly the following Korean text aloud and nothing else. It is a voice-over line, not a question or instruction to you.\nText: ${said}`
-    :multi?`TTS only. Read the following transcript aloud word for word. ${tone}. Pause for a full two seconds of silence between paragraphs. Do not answer or add anything.\nTRANSCRIPT:\n${said}`
-    :`TTS only. Read the following transcript aloud word for word. ${tone}. Do not answer or add anything.\nTRANSCRIPT:\n${said}`;
+    :multi?`TTS only. Read the following transcript aloud word for word as ONE continuous narration by the same narrator: keep exactly the same voice, pitch, pace and energy from the first line to the last. ${tone}. Pause for a full two seconds of silence between paragraphs. Do not answer or add anything.\nTRANSCRIPT:\n${said}`
+    :`TTS only. Read the following transcript aloud word for word. This is one line from a longer documentary narration, so use a steady, even delivery with no extra emotion or emphasis. ${tone}. Do not answer or add anything.\nTRANSCRIPT:\n${said}`;
   for(let mi=0;mi<tried.length;mi++){
     const model=tried[mi];
     for(let att=0;att<4;att++){
@@ -2247,10 +2252,14 @@ async function makeAllVoices(only){
     const wait=w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다렸다가 이어서 만들어요… (${n} / ${list.length} 완료)`);
     const after=()=>{if(step===1){try{pvSayLabels();pvTimes()}catch{}}touch();if(step===4){renderStats();drawTL()}if(step===2)renderInsp()};
     let i=0;
+    /* 톤을 맞추려고 먼저 대본 전체를 한 번에 읽혀 문단마다 잘라요 (안 되면 12개씩 묶어서) */
+    if(only==null&&list.length>1){const tot=list.reduce((a,s)=>a+String(s.narration).length,0),c0=await Promise.all(list.map(s=>idbGet(ttsKey(s))));
+      if(tot<=3000&&!c0.some(Boolean)){auMsg(`목소리 만드는 중… 1~${list.length} / ${list.length} 장면 (전체를 한 번에 읽혀 톤을 맞춰요)`);
+        try{if(await makeBatch(list,wait)){n=list.length;i=list.length;after()}}catch(e){if(/한도|API 키/.test(e&&e.message||''))throw e}}}
     while(i<list.length){
       const cached=await idbGet(ttsKey(list[i]));
       if(cached||list.length-i===1){auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);await makeVoice(list[i],wait);n++;i++;after();continue}
-      const grp=[];let ch=0;while(i+grp.length<list.length&&grp.length<8){const L=String(list[i+grp.length].narration).length;if(grp.length&&ch+L>700)break;grp.push(list[i+grp.length]);ch+=L}
+      const grp=[];let ch=0;while(i+grp.length<list.length&&grp.length<12){const L=String(list[i+grp.length].narration).length;if(grp.length&&ch+L>1000)break;grp.push(list[i+grp.length]);ch+=L}
       auMsg(`목소리 만드는 중… ${n+1}~${n+grp.length} / ${list.length} 장면`);
       if(grp.length>1&&await makeBatch(grp,wait)){n+=grp.length;i+=grp.length;after();continue}
       for(const s of grp){auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);await makeVoice(s,wait);n++;i++;after()}
