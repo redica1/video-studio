@@ -1415,6 +1415,8 @@ function footAnim(stageEl,s,t){
     if(yw){const c=plan[i].c;
       if(!yw._mk){yw._mk=1;ytApi().then(()=>{if(!yw.isConnected)return;yw._p=new YT.Player(yw.firstElementChild,{videoId:c.yt,playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,start:Math.floor(+c.start||0),...YT_NOCC},events:{onReady:e=>{try{e.target.mute()}catch{}ytNoCC(e.target);yw._ok=1},onStateChange:e=>{if(e.data===1)ytNoCC(e.target)},onApiChange:e=>ytNoCC(e.target)}})}).catch(()=>{})}
       const p=yw._p;if(!yw._ok||!p)return;
+      /* 축소해서 그리면 크롬이 가운데에 이음새 줄을 그려요 → 플레이어를 실제 표시 크기로 만들고 거꾸로 늘려요 */
+      const fr=yw.querySelector('iframe');if(fr){const S=+(stageEl.getBoundingClientRect().width/1920).toFixed(4);if(S>0&&fr._s!==S){fr._s=S;fr.style.width=(1920*S)+'px';fr.style.height=(1080*S)+'px';fr.style.transformOrigin='0 0';fr.style.transform=`scale(${1/S})`}}
       try{if(on){const lt=cutLocal({c,t0:plan[i].t0},t),cur0=p.getCurrentTime(),stt=p.getPlayerState();
         if(running){if(Math.abs(cur0-lt)>.7)p.seekTo(lt,true);if(stt!==1)p.playVideo()}
         else{if(stt===1)p.pauseVideo();if(Math.abs(cur0-lt)>.15)p.seekTo(lt,true)}}
