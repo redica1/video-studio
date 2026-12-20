@@ -44,6 +44,9 @@ dialog#aiDlg::backdrop{background:rgba(0,0,0,.45)}
 .stage .foot .kb{position:absolute;inset:0;transform-origin:0 0}
 .stage .foot .fm,.stage .foot .bl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .stage .foot .ct.fit .fm{object-fit:contain}
+.stage .foot .ytw{position:absolute;inset:0}.stage .foot .ytw iframe,.stage .foot .ytw>div{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#cutYtBox{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;margin-top:8px}#cutYtBox iframe,#cutYtBox>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+#ytRow{margin-top:6px}#ytRow input{flex:1;min-width:0}
 .stage .foot .bl{filter:blur(40px) brightness(.5);transform:scale(1.15)}
 .stage .foot .nofoot{display:grid;place-items:center;color:#888;font-size:40px}
 .stage .fdim{position:absolute;inset:0;background:#000;pointer-events:none;opacity:0}
@@ -274,6 +277,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .stage .cc p{margin:18px 0 0;font-size:54px;font-weight:700;line-height:1.3}
 .stage .vs{align-self:center;font-size:110px;font-weight:900;color:var(--ac)}
 .stage .imgw{position:absolute;inset:0;background:var(--ssoft)}
+.stage .catw{position:absolute;inset:0;overflow:hidden}.stage .catw iframe{width:1920px;height:1080px;border:0;display:block;pointer-events:none}
+.stage .catph{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:18px;background:repeating-linear-gradient(45deg,#f4f4f5,#f4f4f5 40px,#eef0f3 40px,#eef0f3 80px);color:#3f3f46}.stage .catph b{font-size:64px}.stage .catph p{font-size:40px;margin:0 160px}
+.catbox{border:1px solid var(--line);border-radius:10px;padding:4px 12px 12px;margin-top:12px}.catbox summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
 .stage .imgw .imc{width:100%;height:100%;overflow:hidden}
 .stage .imgw img{width:100%;height:100%;object-fit:cover;display:block;transform-origin:0 0}
 .stage .imgw.real{padding:70px 120px 200px}.stage .imgw.real .imc{border-radius:24px}.stage .imgw.real img{object-fit:contain}
@@ -575,6 +581,7 @@ const icSvg=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" 
 const icItem=l=>{const i=l.indexOf('|');let ic=i>=0?l.slice(0,i).trim():'',lb=i>=0?l.slice(i+1).trim():l.trim();if(!ICONS[ic]){const g=ICON_NAMES.find(n=>n===lb.toLowerCase());ic=g||'sparkles'}return {ic,lb}};
 /* ---------- 템플릿 정의 ---------- */
 const TPL={
+ cat:{n:'카탈로그 스타일',fields:[],ai:'',d:{},ic:'<rect x="4" y="4" width="36" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 17l7-7 5 5 4-3 8 5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="31" cy="9" r="2" fill="currentColor"/>'},
  title:{n:'키워드 제목',fields:[['kicker','작은 머리말','text'],['headline','큰 제목 · 강조할 말은 {중괄호}','area'],['sub','보조 문장','text']],
   ai:'title (키워드 제목): f={"kicker":"10자 이내 머리말","headline":"18자 이내 큰 제목. 핵심어 1~2개를 {중괄호}로 감싸고 줄바꿈은 \\n","sub":"25자 이내 보조 문장"}',
   d:{kicker:'핵심 정리',headline:'오늘의 {핵심}',sub:'보조 설명을 적어요'},
@@ -816,6 +823,7 @@ function build(s){
     return `<div class="phone" data-d="0"><div class="ph">${esc(f.title||'채팅')}</div><div class="msgs">${it.map((x,i)=>`<div class="m${x.me?' me':''}" data-d="${(.4+i*gap).toFixed(2)}">${esc(x.t)}</div>`).join('')}</div></div>`}
   case 'compare':{const L=lines(f.li).slice(0,5),R=lines(f.ri).slice(0,5);
     return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
+  case 'cat':return `<div class="catw" data-d="0" data-m="cut"></div>`;
   case 'image':{const real=s.media==='real';
     if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="fade"><div class="imc"><img src="${esc(imgSrc(s))}" alt=""></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
     return `<div class="ph0" data-d="0"><b>${real?'실사·캡처':'AI 이미지'} 자리</b><p>${esc(real?'앱·사이트 화면 캡처나 사진을 올려 주세요':(s.imgPrompt||'이미지를 만들어 올려 주세요'))}</p></div>`}
@@ -867,7 +875,7 @@ function kinWords(root){
     walk(el);if(n>1)el.dataset.kin=n});
 }
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s);stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
-  stageEl.innerHTML=`${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${ft&&s.footOnly?'':build(s)}</div><div class="xov"></div><div class="sub"><span></span></div>`;
+  stageEl.innerHTML=`${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':build(s)}</div><div class="xov"></div><div class="sub"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
 function pace(layer,s){const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
@@ -909,6 +917,12 @@ function anim(stageEl,s,t,showSub){
   /* 사진 장면: 꽉 채운 사진을 정한 방향으로 움직여요 (레이어 카메라는 끄고 사진만 움직여 가장자리가 안 보이게) */
   const imv=layer.querySelector('.imgw img');
   if(imv){cam='';imv.style.transform=mvCss(mvT(imgMv(s),cl(t/dur)))}
+  const cw=layer.querySelector('.catw');
+  if(cw){cam='';
+    if(!cw.firstChild){const c=s.cat||{};
+      if((stageEl.id==='stage'||stageEl.id==='xstage')&&c.code){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.setAttribute('title','카탈로그 스타일 장면');f.srcdoc=catDoc(c.code);f.onload=()=>{f._ok=1;f._t=-1};cw.appendChild(f)}
+      else cw.innerHTML=`<div class="catph"><b>${c.code?'카탈로그 스타일':'카탈로그 스타일 · 아직 안 만듦'}${c.no?' · No.'+esc(c.no):''}</b><p>${esc(c.note||'오른쪽에서 카탈로그 코드를 붙여 넣고 만들어 주세요')}</p></div>`}
+    const f=cw.querySelector('iframe');if(f&&f._ok&&f.contentWindow&&f._t!==t){f._t=t;f.contentWindow.postMessage({t,dur},'*')}}
   /* 장면 전환 */
   const tr=stageEl.querySelector('.xov'),TI=.38,TO=.38;let lo=1,ltx='';
   if(tr){tr.style.transform='scaleX(0)';tr.style.opacity=1;tr.style.background='';}
@@ -1077,20 +1091,77 @@ function selectScene(i){
 function renderNarr(){const s=cur();$('narrBox').innerHTML=`<span class="hint" style="margin:0">장면 ${sel+1} 내레이션</span><div>${esc(s.narration)||'<span class="hint">내레이션이 비어 있어요</span>'}</div>`}
 
 /* 2단계 설정 패널 */
-function thLabel(){const e=document.querySelector(`#thumbs .th[data-i="${sel}"] span`);if(e)e.textContent=`${sel+1}. ${label(cur())}`}
+function thLabel(){const e=document.querySelector(`#thumbs .th[data-i="${sel}"] > span`);if(e)e.textContent=`${sel+1}. ${label(cur())}`}
+const tplPick=(s,c)=>`<div class="tpls">${[...(s.cat&&s.cat.code?['cat']:[]),...c.tpls.filter(k=>k!=='image')].map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`;
+/* ---------- 카탈로그 스타일 장면: motion-reference-catalog 의 분석 노트(MIT, GitHub)를 읽어 AI가 이 장면의 seek(t) 화면을 만들어요 ---------- */
+const CAT_RAW='https://raw.githubusercontent.com/byungjunjang/motion-graphic-video/main/references/';
+function catParse(v){v=String(v||'').trim();let j=null;try{const m=v.match(/\{[\s\S]*\}/);j=m?JSON.parse(m[0]):null}catch{}
+  if(!j){const m=v.match(/\b([a-z0-9]{2}:[\w.-]+)/);if(m)j={id:m[1]}}return j&&j.id?{id:String(j.id),no:String(j.no||''),tone:String(j.tone||''),note:String(j.note||''),subject:String(j.subject||''),memo:String(j.memo||'')}:null}
+function catNoteUrl(id){const [pre,...r]=id.split(':'),slug=r.join(':');if(pre==='pn')return CAT_RAW+'pinterest/'+slug+'.md';if(pre==='fa')return CAT_RAW+'atlas/'+slug+'.md';return CAT_RAW+'notes/'+pre+'-'+slug+'.md'}
+const CAT_NOTE={};
+async function catNote(id){if(CAT_NOTE[id]!=null)return CAT_NOTE[id];let t='';try{const r=await fetch(catNoteUrl(id));if(r.ok)t=await r.text()}catch{}CAT_NOTE[id]=t;return t}
+const catDoc=code=>`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fff}</style></head><body>${code}<script>addEventListener('message',function(e){var d=e.data||{};if(typeof window.seek==='function'){try{window.seek(+d.t||0,+d.dur||1)}catch(err){}}});<\/script></body></html>`;
+function catBox(s){const c=s.cat||{},has=!!c.code;
+  return `<details class="catbox"${s.tpl==='cat'||!has?'':''}${s.tpl==='cat'?' open':''}><summary>카탈로그 스타일로 만들기 (AI)</summary>
+  <p class="hint" style="margin:0 0 6px"><a href="https://motion-reference-catalog.vercel.app/" target="_blank" rel="noopener">모션 레퍼런스 카탈로그</a>에서 카드를 열고 「이 스타일로 만들기」를 누르면 복사되는 내용을 붙여 넣어요. 장면 문장으로 이 스타일의 화면을 AI가 새로 만들어요.</p>
+  <textarea id="catIn" rows="3" placeholder='{"id":"pm:…","no":"001", …}'>${c.id?esc(JSON.stringify({id:c.id,no:c.no,tone:c.tone,note:c.note,subject:c.subject,memo:c.memo})):''}</textarea>
+  <label class="f" for="catText">화면에 넣을 말 (선택 · 비우면 내레이션에서 골라요)</label><input type="text" id="catText" value="${esc(c.text||'')}" placeholder="예: 대본만 쓰면 끝">
+  <div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="catGo">${has?'이 스타일로 다시 만들기':'이 장면을 이 스타일로 만들기'}</button></div>
+  ${has?`<label class="f" for="catFix">이렇게 고쳐 줘</label><textarea id="catFix" rows="2" placeholder="예: 제목을 더 크게, 0.5초 늦게 나오게. 배경을 어둡게"></textarea>
+  <div class="row" style="margin-top:6px"><button class="btn sm pri grow" id="catRe">고쳐서 다시 만들기</button>${c.prev?'<button class="btn sm" id="catUndo">이전 버전</button>':''}</div>`:''}
+  </details>`}
+async function catMake(btn,fix){
+  const s=cur(),inp=$('catIn'),cin=catParse(inp?inp.value:'')||(s.cat&&s.cat.id?s.cat:null);
+  if(!cin){toast('카탈로그에서 복사한 내용을 붙여 넣어 주세요');return}
+  const txt=($('catText')||{}).value||'';
+  await runAi(btn,async()=>{
+    btn.textContent='스타일 노트 읽는 중…';const note=await catNote(cin.id);
+    if(!note)toast('이 스타일의 분석 노트를 찾지 못해 짧은 설명만 보고 만들어요');
+    const dur=D(s),prev=s.cat&&s.cat.code;
+    const prompt=`너는 모션그래픽 디자이너야. 유튜브 롱폼 영상의 장면 하나를 아래 레퍼런스 스타일로 만든다.
+
+[레퍼런스 스타일] No.${cin.no||'?'} · ${cin.note}${cin.tone?' · 톤 '+cin.tone:''}
+${note?'[스타일 분석 노트]\n'+note.slice(0,16000):''}
+
+[이 장면]
+- 영상 주제: ${cin.subject||P.title||''}${cin.memo?'\n- 덧붙일 말: '+cin.memo:''}
+- 내레이션(아래 자막으로 따로 나옴): ${s.narration||'(없음)'}
+- 화면에 넣을 말: ${txt||'내레이션에서 핵심어 2~6개를 골라 짧게'}
+- 장면 길이: ${dur.toFixed(1)}초
+${fix&&prev?`\n[지금 코드]\n${prev}\n\n[고칠 점] ${fix}\n지금 코드를 바탕으로 고칠 점만 반영해.`:''}
+
+[규칙]
+- 출력은 HTML 조각 하나: <style> + 화면 요소 + <script>. 전체 1920×1080 고정 화면이다.
+- <script> 안에 window.seek = function(t, dur){...} 를 만든다. t초의 화면을 계산해 요소의 style 을 정한다. 같은 t 에는 항상 같은 화면이어야 한다.
+- requestAnimationFrame, setTimeout, setInterval, CSS animation, CSS transition 을 쓰지 않는다. 난수는 고정 시드로만.
+- 0초에 빈 화면이 오래 있지 않게 0.3초 안에 무언가 보이고, 마지막 0.5초는 완성된 화면으로 멈춘다.
+- 아래 220px 은 자막 자리다. 중요한 글자를 두지 않는다.
+- 화면 글자는 짧게. 내레이션 문장을 통째로 쓰지 않는다. 한국어는 줄바꿈이 어색하지 않게.
+- 외부 이미지·영상 파일을 쓰지 않는다. 필요한 그림은 도형·SVG·CSS 로 그린다. 글꼴은 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"> 나 구글 글꼴만 쓴다.
+- 레퍼런스의 문장과 브랜드 이름은 옮기지 않는다. 색·배치·타이포 처리·움직임·전환 방식만 따른다.
+- 코드 블록(\`\`\`html … \`\`\`) 하나만 출력하고 설명은 쓰지 않는다.`;
+    const r=await gemini(prompt,n=>{if(btn.isConnected)btn.textContent=`AI가 화면 만드는 중… ${n}자`},{json:false});
+    let code=(r.text||'').match(/\`\`\`(?:html)?\s*([\s\S]*?)\`\`\`/);code=code?code[1]:(r.text||'');
+    if(!/seek\s*=|function\s+seek/.test(code))throw {message:'AI가 장면 코드를 제대로 주지 않았어요. 다시 눌러 주세요.'};
+    if(s.tpl!=='cat'){s._mtpl=s.tpl;s._mf=s.f}
+    s.cat={...cin,text:txt,code,prev:prev||null,at:Date.now()};s.tpl='cat';s.f={};
+    changed(true);thLabel();t=0;playing=true;toast(fix?'고쳐서 다시 만들었어요':'카탈로그 스타일로 만들었어요. 마음에 안 들면 「이렇게 고쳐 줘」에 적어 주세요');
+  });
+}
 function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
-  <label class="f">표현 방식</label><div class="chips">${MEDIA.map(([k,n])=>`<button class="chip" data-media="${k}" aria-pressed="${media===k}">${n}</button>`).join('')}</div>
-  ${media==='motion'?`<label class="f">화면 종류</label>
-  <div class="tpls">${c.tpls.filter(k=>k!=='image').map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`:`
-  <label class="f">이미지</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'이미지 바꾸기':'이미지 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div>
+  ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
+  ${tplPick(s,c)}`:`
+  <label class="f">사진 넣는 법</label><div class="chips"><button class="chip" data-media="real" aria-pressed="${media==='real'}">직접 올리기</button><button class="chip" data-media="ai" aria-pressed="${media==='ai'}">AI로 그리기</button></div>
+  <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${s.imgFit!=='card'}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button></div>
   <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}`:''}`}
-  <hr>${cutsInsp(s)}<hr>
-  ${s.footOnly&&hasCuts(s)?'':T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}
+  <hr>
+  ${s.footOnly&&(hasCuts(s)||modeOf(s)==='video')?'':T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}
   <label class="f" for="fld-nar">내레이션 · 자막</label><textarea id="fld-nar" rows="3">${esc(s.narration)}</textarea>
   <div class="subpv" id="subPv">${chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('')}</div>
   <p class="hint" style="margin:4px 0 0">자막이 위처럼 끊겨요. 원하는 곳에서 <b>Enter</b>를 누르면 거기서 끊겨요.</p>
@@ -1112,6 +1183,7 @@ function renderInsp(){
   <label class="chk"><input type="checkbox" id="fld-zoom"${st.zoom?' checked':''}> 장면 내내 천천히 확대 (이미지 장면에 어울려요)</label>
   <div class="row" style="margin-top:16px"><button class="btn grow" id="applyAll">이 장면 스타일을 모든 장면에</button></div>
   <p class="hint">배경·색·글꼴·효과만 복사해요. 화면 종류와 글자는 그대로예요.</p>`;
+  ytEdInit();
 }
 async function putImage(file){
   const s=cur(); if(!file) return;
@@ -1150,6 +1222,10 @@ insp.addEventListener('change',e=>{
 });
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
+  if(b.id==='catGo'){catMake(b,'');return}
+  if(b.id==='catRe'){const v=($('catFix')||{}).value||'';if(!v.trim()){toast('고칠 점을 적어 주세요');return}catMake(b,v.trim());return}
+  if(b.id==='catUndo'){const c=s.cat;if(c&&c.prev){s.cat={...c,code:c.prev,prev:c.code};changed(true);t=0;playing=true;toast('이전 버전으로 바꿨어요')}return}
+  if(b.dataset.mode){if(setMode(s,b.dataset.mode)){changed(true);thLabel();t=0;playing=true}return}
   if(b.dataset.media){const k=b.dataset.media,was=s.media||'motion';if(k===was)return;
     if(k==='motion'){s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
     else{if(was==='motion'){s._mtpl=s.tpl;s._mf=s.f}s.media=k;s.tpl='image';s.f={caption:s.f&&s.f.caption||''}}
@@ -1227,11 +1303,38 @@ const okUrl=u=>/^https:\/\//.test(String(u||''))?String(u):'';
 const cutSrc=c=>(c.k&&MURL[c.k])||okUrl(c.url)||'';
 const cutThumb=c=>{const t=String(c.thumb||'');return /^data:image\/(jpeg|png|webp);base64,/.test(t)?t:okUrl(t)||cutSrc(c)&&c.kind==='image'&&cutSrc(c)||''};
 /* 출처 자막: 직접 올린 인용 영상은 적어 준 출처를, 위키미디어는 작가·라이선스를 화면 구석에 */
-const cutCap=c=>c.capOff?'':c.cap?'출처: '+c.cap:c.from==='wikimedia'?String(c.credit||'').replace(/^위키미디어 · /,'')+' · Wikimedia Commons':'';
+const cutCap=c=>c.capOff?'':c.kind==='youtube'?'출처: '+(c.cap||'YouTube'):c.cap?'출처: '+c.cap:c.from==='wikimedia'?String(c.credit||'').replace(/^위키미디어 · /,'')+' · Wikimedia Commons':'';
 const QUOTE_MAX=5;
 const cutLen=(s,i)=>{const r=cutPlan(s)[i];return r?Math.min(D(s),r.t1)-r.t0:0};
-const quoteWarn=(s,i)=>{const c=s.cuts[i];return c&&c.from==='file'&&c.kind==='video'&&c.cap&&cutLen(s,i)>QUOTE_MAX+.05};
+const quoteWarn=(s,i)=>{const c=s.cuts[i];return c&&(c.kind==='youtube'||c.from==='file'&&c.kind==='video'&&c.cap)&&cutLen(s,i)>QUOTE_MAX+.05};
+/* ---------- 유튜브 링크 컷: 공식 플레이어로 미리 보며 구간만 골라요 (파일은 받지 않아요) ---------- */
+function ytParse(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);if(!m)return null;
+  let st=0;const q=u.match(/[?&#](?:t|start)=([\dhms.]+)/);if(q){const v=q[1];if(/^[\d.]+$/.test(v))st=+v;else{const g=v.match(/(?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/);st=(+g[1]||0)*3600+(+g[2]||0)*60+(+g[3]||0)}}return {id:m[1],start:st}}
+let ytP=null;
+function ytApi(){if(window.YT&&YT.Player)return Promise.resolve();if(ytP)return ytP;
+  ytP=new Promise((ok,no)=>{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();ok()};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytP=null;no()};document.head.appendChild(sc)});return ytP}
+async function ytAdd(url){
+  const s=cur(),y=ytParse(url);if(!y){toast('유튜브 주소를 읽지 못했어요. youtube.com/watch?v=… 이나 youtu.be/… 주소를 넣어 주세요');return}
+  const link=`https://www.youtube.com/watch?v=${y.id}`;let title='',ch='';
+  try{const r=await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(link)}&format=json`);if(r.ok){const j=await r.json();title=j.title||'';ch=j.author_name||''}}catch{}
+  s.cuts=s.cuts||[];s.cuts.push({id:uid(),kind:'youtube',yt:y.id,url:'',link,thumb:`https://i.ytimg.com/vi/${y.id}/hqdefault.jpg`,start:Math.round(y.start*10)/10,end:Math.round((y.start+4)*10)/10,len:4,kb:'none',fit:'cover',from:'youtube',nodl:true,cap:ch,credit:`YouTube · ${ch?ch+' · ':''}${title||y.id}`});
+  cutSel=s.cuts.length-1;cutChanged(true);thLabel();const pl=cutPlan(s)[cutSel];if(pl){t=pl.t0;playing=true}
+  toast('유튜브 구간을 넣었어요. 아래 플레이어로 시작·끝을 골라 주세요')}
+let ytEd=null;
+function ytEdInit(){const el=$('cutYt');if(!el)return;const c=(cur().cuts||[])[cutSel];if(!c||c.kind!=='youtube')return;
+  try{ytEd&&ytEd.destroy&&ytEd.destroy()}catch{}ytEd=null;
+  ytApi().then(()=>{if(!document.body.contains(el))return;ytEd=new YT.Player(el,{videoId:c.yt,playerVars:{start:Math.floor(+c.start||0),playsinline:1,rel:0,modestbranding:1}})}).catch(()=>{el.textContent='유튜브 플레이어를 불러오지 못했어요'})}
 const hasCuts=s=>!!(s&&s.cuts&&s.cuts.length);
+/* 장면 화면: 템플릿 · 사진 · 영상 중 하나 */
+const MODES=[['tpl','템플릿'],['photo','사진'],['video','영상']];
+const modeOf=s=>s.mode||(hasCuts(s)?'video':(s.media||'motion')==='motion'?'tpl':'photo');
+function setMode(s,k){
+  const was=modeOf(s);if(k===was)return false;
+  if(was==='video'){s._cuts=s.cuts||[];s.cuts=[]}
+  if(k==='video'){s.cuts=s._cuts&&s._cuts.length?s._cuts:(s.cuts||[]);delete s._cuts;if(!s.cuts.length)s.footOnly=true}
+  if(k==='photo'){if(s.media==='motion'||!s.media){s._mtpl=s.tpl;s._mf=s.f;s.media=s._pmedia||'real';s.tpl='image';s.f={caption:''}}}
+  else if((s.media||'motion')!=='motion'){s._pmedia=s.media;s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
+  s.mode=k;return true}
 const cutFixed=s=>hasCuts(s)?s.cuts.reduce((a,c)=>a+(+c.len>0?+c.len:0),0):0;
 function cutPlan(s){
   const cs=(s&&s.cuts)||[];if(!cs.length)return [];
@@ -1277,7 +1380,7 @@ function kbT(c,p){
 function footHtml(s,live){
   return `<div class="foot">${s.cuts.map((c,i)=>{const th=cutThumb(c),src=cutSrc(c),fit=c.fit==='contain';
     const bl=fit&&th?`<img class="bl" src="${esc(th)}" alt="">`:'';
-    const m=live&&c.kind==='video'&&src?`<video class="fm" src="${esc(src)}"${th?` poster="${esc(th)}"`:''} muted playsinline preload="auto"></video>`:(live&&c.kind==='image'&&src?`<img class="fm" src="${esc(src)}" alt="">`:th?`<img class="fm" src="${esc(th)}" alt="">`:'<div class="fm nofoot">소재를 불러오는 중</div>');
+    const m=c.kind==='youtube'?(live?`<img class="fm" src="${esc(th)}" alt=""><div class="ytw" data-yt="${esc(c.yt)}"><div></div></div>`:`<img class="fm" src="${esc(th)}" alt="">`):live&&c.kind==='video'&&src?`<video class="fm" src="${esc(src)}"${th?` poster="${esc(th)}"`:''} muted playsinline preload="auto"></video>`:(live&&c.kind==='image'&&src?`<img class="fm" src="${esc(src)}" alt="">`:th?`<img class="fm" src="${esc(th)}" alt="">`:'<div class="fm nofoot">소재를 불러오는 중</div>');
     return `<div class="ct${fit?' fit':''}" data-c="${i}"><div class="kb">${bl}${m}</div></div>`}).join('')}</div><div class="fdim"></div><div class="fcap"><span></span></div>`;
 }
 function footAnim(stageEl,s,t){
@@ -1288,6 +1391,15 @@ function footAnim(stageEl,s,t){
   const dim=stageEl.querySelector('.fdim');if(dim)dim.style.opacity=s.footOnly?0:(s.footDim??.35);
   ft.querySelectorAll('.ct').forEach(ct=>{const i=+ct.dataset.c,on=i===r.i,pr=plan[i];ct.classList.toggle('on',on);
     if(on){const L=Math.max(.1,r.t1-r.t0),[S,X,Y]=kbT(r.c,cl((t-r.t0)/L)),kb=ct.firstElementChild;kb.style.transform=`translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) scale(${S.toFixed(4)})`}
+    const yw=ct.querySelector('.ytw');
+    if(yw){const c=plan[i].c;
+      if(!yw._mk){yw._mk=1;ytApi().then(()=>{if(!yw.isConnected)return;yw._p=new YT.Player(yw.firstElementChild,{videoId:c.yt,playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0,start:Math.floor(+c.start||0)},events:{onReady:e=>{try{e.target.mute()}catch{}yw._ok=1}}})}).catch(()=>{})}
+      const p=yw._p;if(!yw._ok||!p)return;
+      try{if(on){const lt=cutLocal({c,t0:plan[i].t0},t),cur0=p.getCurrentTime(),stt=p.getPlayerState();
+        if(running){if(Math.abs(cur0-lt)>.7)p.seekTo(lt,true);if(stt!==1)p.playVideo()}
+        else{if(stt===1)p.pauseVideo();if(Math.abs(cur0-lt)>.15)p.seekTo(lt,true)}}
+      else if(p.getPlayerState()===1)p.pauseVideo()}catch{}
+      return}
     const v=ct.querySelector('video.fm');if(!v)return;
     if(on){const lt=cutLocal(r,t);
       if(running){if(Math.abs(v.currentTime-lt)>.35&&!v.seeking){try{v.currentTime=lt}catch{}}if(v.paused)v.play().catch(()=>{})}
@@ -1295,7 +1407,7 @@ function footAnim(stageEl,s,t){
     else{if(!v.paused)v.pause();if(pr&&i===r.i+1){const a=Math.max(0,+pr.c.start||0);if(Math.abs(v.currentTime-a)>.05&&!v.seeking){try{v.currentTime=a}catch{}}}}
   });
 }
-function footStop(stageEl){stageEl.querySelectorAll('video').forEach(v=>{try{v.pause();v.removeAttribute('src');v.load()}catch{}})}
+function footStop(stageEl){stageEl.querySelectorAll('.ytw').forEach(y=>{try{y._p&&y._p.destroy()}catch{}y._p=null});stageEl.querySelectorAll('video').forEach(v=>{try{v.pause();v.removeAttribute('src');v.load()}catch{}})}
 async function cutPreload(){
   if(!P)return;let n=0;
   for(const sc of P.scenes)for(const c of sc.cuts||[])if(c.k&&!MURL[c.k]){const r=await idbGet(c.k);if(r&&r.blob){MURL[c.k]=URL.createObjectURL(r.blob);n++}}
@@ -1443,13 +1555,19 @@ $('srcRes').addEventListener('mouseover',e=>{const b=e.target.closest('.sres');i
 function cutsInsp(s){
   const cs=s.cuts||[];cutSel=Math.max(0,Math.min(cutSel,cs.length-1));const c=cs[cutSel],plan=cutPlan(s);
   const ed=c?`<div class="cuted">
-    <div class="row" style="justify-content:space-between"><b>컷 ${cutSel+1} · ${c.kind==='video'?'영상':'사진'}</b><div class="row"><button class="btn sm" data-cut="left" aria-label="앞으로">←</button><button class="btn sm" data-cut="right" aria-label="뒤로">→</button><button class="btn sm ghost" data-cut="del">빼기</button></div></div>
+    <div class="row" style="justify-content:space-between"><b>컷 ${cutSel+1} · ${c.kind==='youtube'?'유튜브':c.kind==='video'?'영상':'사진'}</b><div class="row"><button class="btn sm" data-cut="left" aria-label="앞으로">←</button><button class="btn sm" data-cut="right" aria-label="뒤로">→</button><button class="btn sm ghost" data-cut="del">빼기</button></div></div>
+    ${c.kind==='youtube'?`<div id="cutYtBox"><div id="cutYt"></div></div>
+    <div class="trim"><label class="hint" for="cut-start">시작</label><input type="number" id="cut-start" min="0" step="0.1" value="${(+c.start||0).toFixed(1)}"><button class="btn sm" data-cut="setStart">지금 위치</button>
+    <label class="hint" for="cut-end">끝</label><input type="number" id="cut-end" min="0" step="0.1" value="${+c.end>0?(+c.end).toFixed(1):''}" placeholder="끝까지"><button class="btn sm" data-cut="setEnd">지금 위치</button></div>
+    <p class="hint">위 유튜브를 돌려 보다가 쓰고 싶은 부분의 시작·끝에서 「지금 위치」를 눌러요. 장면에서는 그 구간만 반복해요. 완성 영상에는 들어가지 않으니, 마지막에 같은 구간 파일을 「내 파일 넣기」로 바꿔 넣거나 캡컷에서 넣어 주세요. 인용은 3~5초로 짧게 쓰는 게 안전해요.</p>
+    <label class="f" for="cut-cap">출처 자막</label><input type="text" id="cut-cap" value="${esc(c.cap||'')}" placeholder="채널 이름">
+    <p class="hint"><a href="${esc(c.link)}" target="_blank" rel="noopener">유튜브에서 열기</a></p>`:''}
     ${c.kind==='video'?`<video id="cutVid" src="${esc(cutSrc(c))}" controls muted playsinline preload="metadata"${cutThumb(c)?` poster="${esc(cutThumb(c))}"`:''}></video>
     <div class="trim"><label class="hint" for="cut-start">시작</label><input type="number" id="cut-start" min="0" step="0.1" value="${(+c.start||0).toFixed(1)}"><button class="btn sm" data-cut="setStart">지금 위치</button>
     <label class="hint" for="cut-end">끝</label><input type="number" id="cut-end" min="0" step="0.1" value="${+c.end>0?(+c.end).toFixed(1):''}" placeholder="${c.vd?(+c.vd).toFixed(1):'끝까지'}"><button class="btn sm" data-cut="setEnd">지금 위치</button></div>
     <p class="hint">위 영상을 돌려 보며 쓰고 싶은 부분의 시작·끝에서 「지금 위치」를 눌러요. 컷이 그 부분만 반복해요.</p>`:''}
     <label class="f" for="cut-len">화면에 보여줄 길이 (초) · 비우면 자동 ${plan[cutSel]?(plan[cutSel].t1-plan[cutSel].t0).toFixed(1):''}초</label>
-    <div class="row"><input type="number" id="cut-len" min="0.3" max="120" step="0.1" value="${+c.len>0?c.len:''}" placeholder="자동" class="grow">${c.kind==='video'&&+c.end>(+c.start||0)?'<button class="btn sm" data-cut="fitLen">자른 길이로</button>':''}</div>
+    <div class="row"><input type="number" id="cut-len" min="0.3" max="120" step="0.1" value="${+c.len>0?c.len:''}" placeholder="자동" class="grow">${(c.kind==='video'||c.kind==='youtube')&&+c.end>(+c.start||0)?'<button class="btn sm" data-cut="fitLen">자른 길이로</button>':''}</div>
     <label class="f">움직임</label><div class="chips">${KBS.map(([k,n])=>`<button class="chip" data-kb="${k}" aria-pressed="${(c.kb||'none')===k}">${n}</button>`).join('')}</div>
     ${c.kb==='custom'?mvUI(c.mv||MV_DEF,'cut',cutThumb(c)||cutSrc(c)):''}
     ${c.kb==='focus'?`<p class="hint">아래 화면에서 크게 보여줄 곳을 누르세요. 처음엔 전체가 보이다가 그곳으로 다가가요.</p>
@@ -1461,9 +1579,10 @@ function cutsInsp(s){
     ${c.from==='file'||cutCap({...c,capOff:0})?`<label class="chk"><input type="checkbox" id="cut-capon"${c.capOff?'':' checked'}> 화면에 출처 자막 보이기</label>`:''}
     <p class="hint">출처: ${c.link?`<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.credit||'원본')}</a>`:esc(c.credit||'')}${c.from==='wikimedia'?' · 위키미디어는 작품마다 라이선스가 달라요. 링크에서 확인해 주세요':''}</p>
   </div>`:'';
-  return `<label class="f">영상·사진 컷 · 장면 뒤에 깔려요</label>
-  ${cs.length?`<div class="cutstrip">${cs.map((x,i)=>`<button class="cutth" data-ci="${i}" aria-pressed="${i===cutSel}"><img src="${esc(cutThumb(x))}" alt=""><span>${i+1}${x.kind==='video'?' ▶':''} · ${plan[i]?(plan[i].t1-plan[i].t0).toFixed(1):''}초${quoteWarn(s,i)?' ⚠':''}</span></button>`).join('')}</div>`:''}
-  <div class="row" style="margin-top:6px"><button class="btn sm pri" id="cutFind">소재 찾기</button><label class="btn sm" for="cut-file" style="cursor:pointer">내 파일 넣기</label><input type="file" id="cut-file" accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp,image/gif" multiple hidden></div>
+  return `<label class="f">영상 · 여러 개 넣으면 장면 안에서 차례로 바뀌어요</label>
+  ${cs.length?`<div class="cutstrip">${cs.map((x,i)=>`<button class="cutth" data-ci="${i}" aria-pressed="${i===cutSel}"><img src="${esc(cutThumb(x))}" alt=""><span>${i+1}${x.kind==='youtube'?' YT':x.kind==='video'?' ▶':''} · ${plan[i]?(plan[i].t1-plan[i].t0).toFixed(1):''}초${quoteWarn(s,i)?' ⚠':''}</span></button>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:6px"><button class="btn sm pri" id="cutFind">소재 찾기</button><label class="btn sm" for="cut-file" style="cursor:pointer">내 파일 넣기</label><input type="file" id="cut-file" accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp,image/gif" multiple hidden><button class="btn sm" id="ytOpen">유튜브 링크</button></div>
+  <div class="row" id="ytRow" hidden><input type="url" id="ytUrl" placeholder="유튜브 주소 붙여넣기 (youtu.be/… · youtube.com/watch?v=…)" aria-label="유튜브 주소"><button class="btn sm pri" id="ytGo">넣기</button></div>
   ${cs.length?`<label class="f">화면 글자</label><div class="chips"><button class="chip" data-fo="0" aria-pressed="${!s.footOnly}">소재 위에 글자 얹기</button><button class="chip" data-fo="1" aria-pressed="${!!s.footOnly}">소재만 보이기</button></div>
   ${s.footOnly?'':`<label class="f" for="cut-dim">소재 어둡게 · 글자가 잘 보이게 ${Math.round((s.footDim??.35)*100)}%</label><input type="range" id="cut-dim" min="0" max="0.8" step="0.05" value="${s.footDim??.35}">`}
   ${ed}`:'<p class="hint">Pexels·Pixabay의 무료 영상·사진이나 위키미디어의 명화를 찾아 넣거나, 내 영상·사진을 넣어요. 컷을 여러 개 넣으면 장면 안에서 차례로 바뀌어요.</p>'}`;
@@ -1472,6 +1591,8 @@ function cutChanged(full){const s=cur();if(full)renderInsp();t=Math.min(t,D(s));
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const s=cur(),cs=s.cuts||[],c=cs[cutSel];
   if(b.id==='cutFind'){openSrc();return}
+  if(b.id==='ytOpen'){const r=$('ytRow');r.hidden=!r.hidden;if(!r.hidden)$('ytUrl').focus();return}
+  if(b.id==='ytGo'){const u=$('ytUrl').value;ytAdd(u);return}
   if(b.dataset.ci!=null){cutSel=+b.dataset.ci;renderInsp();const pl=cutPlan(s)[cutSel];if(pl){t=Math.min(D(s),pl.t0+.05);playing=false;drawMain()}return}
   if(b.dataset.fo!=null){s.footOnly=b.dataset.fo==='1';cutChanged(true);return}
   if(!c)return;
@@ -1481,7 +1602,7 @@ insp.addEventListener('click',e=>{
   if(a==='del'){const [x]=cs.splice(cutSel,1);cutSel=Math.max(0,cutSel-1);cutChanged(true);thLabel();toast('컷을 뺐어요','되돌리기',()=>{cs.splice(cutSel+1,0,x);cutSel++;cutChanged(true);thLabel()})}
   else if(a==='left'&&cutSel>0){[cs[cutSel-1],cs[cutSel]]=[cs[cutSel],cs[cutSel-1]];cutSel--;cutChanged(true)}
   else if(a==='right'&&cutSel<cs.length-1){[cs[cutSel+1],cs[cutSel]]=[cs[cutSel],cs[cutSel+1]];cutSel++;cutChanged(true)}
-  else if(a==='setStart'||a==='setEnd'){const v=$('cutVid');if(!v)return;const x=Math.round(v.currentTime*10)/10;if(a==='setStart'){c.start=x;if(+c.end>0&&c.end<=x)c.end=null}else{if(x<=(+c.start||0)){toast('끝은 시작보다 뒤여야 해요');return}c.end=x}
+  else if(a==='setStart'||a==='setEnd'){const v=c.kind==='youtube'?(ytEd&&ytEd.getCurrentTime?{currentTime:ytEd.getCurrentTime()}:null):$('cutVid');if(!v){toast('플레이어를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요');return}const x=Math.round(v.currentTime*10)/10;if(a==='setStart'){c.start=x;if(+c.end>0&&c.end<=x)c.end=null}else{if(x<=(+c.start||0)){toast('끝은 시작보다 뒤여야 해요');return}c.end=x}
     $('cut-start').value=(+c.start||0).toFixed(1);$('cut-end').value=+c.end>0?(+c.end).toFixed(1):'';cutChanged(false);toast(a==='setStart'?`${x.toFixed(1)}초부터 써요`:`${x.toFixed(1)}초까지 써요`)}
   else if(a==='fitLen'){c.len=Math.round((c.end-(+c.start||0))*10)/10;cutChanged(true)}
 });
@@ -1508,6 +1629,7 @@ function mvSet(key,v,full){const s=cur();
     insp.querySelectorAll(`[data-mvk="${key}"][data-mvp]`).forEach(b=>{const q=MV_PRE[+b.dataset.mvp][1];b.setAttribute('aria-pressed',Math.abs(q.z-v.z)<.01&&Math.abs(q.x-v.x)<.01&&Math.abs(q.y-v.y)<.01)})}
   mvPlay(key)}
 function mvPlay(key){const s=cur();if(key==='img'){t=0}else{const pl=cutPlan(s)[cutSel];t=pl?pl.t0:0}playing=true}
+insp.addEventListener('keydown',e=>{if(e.target.id==='ytUrl'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();ytAdd(e.target.value)}});
 insp.addEventListener('pointerdown',e=>{const pad=e.target.closest('.mvpad');if(!pad)return;e.preventDefault();const key=pad.dataset.mvk;
   const put=ev=>{const r=pad.getBoundingClientRect();let x=((ev.clientX-r.left)/r.width-.5)/.45,y=((ev.clientY-r.top)/r.height-.5)/.45;x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));if(Math.hypot(x,y)<.12){x=0;y=0}
     const v=mvGet(key);if(!v)return;v.x=Math.round(x*100)/100;v.y=Math.round(y*100)/100;mvSet(key,v,false)};
@@ -1524,9 +1646,9 @@ const tc=x=>{const m=Math.floor(x/60),s=x-m*60;return `${m}:${s.toFixed(1).padSt
 function cutList(){
   let off=0;const out=[`${P.title||'영상'} · 컷 목록`,'위치는 전체 영상 기준이고, 원본 구간은 소재 파일 안에서 쓴 부분이에요.',''];
   P.scenes.forEach((s,i)=>{const pl=cutPlan(s);if(pl.length){out.push(`[장면 ${i+1}] ${tc(off)} ~ ${tc(off+D(s))}  ${String(s.narration||'').slice(0,40)}`);
-    pl.forEach(r=>{const c=r.c;out.push(`  컷 ${r.i+1}: 영상 ${tc(off+r.t0)} ~ ${tc(off+Math.min(D(s),r.t1))} · ${c.kind==='video'?`원본 ${(+c.start||0).toFixed(1)}초 ~ ${+c.end>0?(+c.end).toFixed(1)+'초':'끝'}`:'사진'} · 움직임 ${KBS.find(k=>k[0]===(c.kb||'none'))[1]} · 파일 ${cutName(i,r.i,c)}`);
+    pl.forEach(r=>{const c=r.c;out.push(`  컷 ${r.i+1}: 영상 ${tc(off+r.t0)} ~ ${tc(off+Math.min(D(s),r.t1))} · ${c.kind==='youtube'?`유튜브 ${tc(+c.start||0)} ~ ${+c.end>0?tc(+c.end):'끝'} (파일 없음 · 캡컷에서 직접 넣기)`:c.kind==='video'?`원본 ${(+c.start||0).toFixed(1)}초 ~ ${+c.end>0?(+c.end).toFixed(1)+'초':'끝'}`:'사진'} · 움직임 ${KBS.find(k=>k[0]===(c.kb||'none'))[1]} · 파일 ${cutName(i,r.i,c)}`);
       out.push(`    출처: ${c.cap||c.credit||''}${c.link?' · '+c.link:''}`)})}off+=D(s)});
-  const cr=[...new Set(P.scenes.flatMap(s=>(s.cuts||[]).filter(c=>c.from!=='file'||c.cap).map(c=>c.from==='file'?c.cap:`${c.credit}${c.link?' · '+c.link:''}`)))];
+  const cr=[...new Set(P.scenes.flatMap(s=>(s.cuts||[]).filter(c=>c.from!=='file'||c.cap).map(c=>c.from==='file'?c.cap:c.kind==='youtube'?`${c.credit}${c.link?' · '+c.link:''}`:`${c.credit}${c.link?' · '+c.link:''}`)))];
   if(cr.length)out.push('','영상 설명란에 넣을 출처',...cr.map(x=>'- '+x.replace(/^위키미디어/,'Wikimedia Commons')));
   return out.join('\n');
 }
@@ -1534,7 +1656,7 @@ const cutName=(i,j,c)=>`${String(i+1).padStart(2,'0')}-${j+1}_${c.from||'file'}.
 async function cutsExport(btn){
   if(!P.scenes.some(hasCuts)){toast('아직 넣은 영상·사진 컷이 없어요');return}
   const lbl=btn.innerHTML;btn.disabled=true;const fs=[],miss=[];let n=0;const tot=P.scenes.reduce((a,s)=>a+(s.cuts||[]).length,0);
-  try{for(let i=0;i<P.scenes.length;i++)for(const [j,c] of (P.scenes[i].cuts||[]).entries()){btn.textContent=`소재 모으는 중… ${++n}/${tot}`;const b=await cutBlob(c);if(b)fs.push({name:cutName(i,j,c),blob:b});else miss.push(`${cutName(i,j,c)} · ${c.url||''}`)}
+  try{for(let i=0;i<P.scenes.length;i++)for(const [j,c] of (P.scenes[i].cuts||[]).entries()){btn.textContent=`소재 모으는 중… ${++n}/${tot}`;if(c.kind==='youtube')continue;const b=await cutBlob(c);if(b)fs.push({name:cutName(i,j,c),blob:b});else miss.push(`${cutName(i,j,c)} · ${c.url||''}`)}
     let txt=cutList();if(miss.length)txt+='\n\n바로 받지 못한 파일 (주소에서 직접 받아 주세요)\n'+miss.map(x=>'- '+x).join('\n');
     fs.push({name:'00_컷목록.txt',blob:new Blob([txt],{type:'text/plain'})});
     btn.textContent='묶는 중…';dlBlob(await zip(fs),`${safeName()}_소재.zip`);toast(miss.length?`받았어요. ${miss.length}개는 사이트가 막아서 목록에 주소만 넣었어요`:'소재 파일과 컷 목록을 받았어요')}
@@ -2288,7 +2410,7 @@ function checks(s,i,el){
   const S=P.scenes; if(i>=2&&media==='motion'&&S[i-1].tpl===s.tpl&&S[i-2].tpl===s.tpl) out.push(['같은 화면 종류가 3번 연속이에요','edit']);
   return out;
 }
-const label=s=>(hasCuts(s)?`컷 ${s.cuts.length}${s.footOnly?'':' + '}`:'')+(hasCuts(s)&&s.footOnly?'':(s.media||'motion')==='motion'?TPL[s.tpl].n:MEDIA.find(m=>m[0]===s.media)[1]);
+const label=s=>{const m=modeOf(s);if(m==='video')return `영상${hasCuts(s)?` ${s.cuts.length}개`:' (비어 있음)'}${!s.footOnly&&(s.media||'motion')==='motion'?' + '+TPL[s.tpl].n:''}`;if(m==='photo')return s.media==='ai'?'AI 그림':'사진';return TPL[s.tpl].n};
 function renderBoard(){
   const ap=P.approved, ok=ap&&ap.sig===sig();
   $('sbState').innerHTML=ok?`<span class="okline">승인됨 · ${new Date(ap.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>`:ap?'<span class="warnt">승인한 뒤에 바뀐 곳이 있어요</span>':'<span class="hint" style="margin:0">아직 승인 전이에요</span>';
