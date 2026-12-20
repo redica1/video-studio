@@ -942,7 +942,10 @@ function subs(s){
   const ch=chunks(s.narration), dur=D(s);
   const w=ch.map(c=>c.replace(/\s/g,'').length+2), tot=w.reduce((a,b)=>a+b,0)||1;
   const v=ttsOk(s)&&!(+s.dur>0); let t=v?NAR_OFF:0.15; const span=v?ttsD(s):dur-0.35;
-  return ch.map((c,i)=>{const len=span*w[i]/tot,o={text:c,s:t,e:t+len};t+=len;return o});
+  const r=ch.map((c,i)=>{const len=span*w[i]/tot,o={text:c,s:t,e:t+len};t+=len;return o});
+  /* 장면 시작(0초)부터 첫 자막이 보이고, 마지막 자막은 장면 끝까지 남아요 */
+  if(r.length){r[0].s=0;r[r.length-1].e=Math.max(r[r.length-1].e,dur)}
+  return r;
 }
 
 /* ---------- 장면 화면 만들기 ---------- */
