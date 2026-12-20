@@ -228,15 +228,16 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pvs .pvm{flex:1 1 auto;min-height:30px;background:#1a1c21}
 .pvc .pvs textarea{flex:0 0 auto;min-height:20%;background:var(--pfb,#000);color:var(--pfs,#fff);text-align:center;font-weight:800;font-size:13px;line-height:1.45;border:0;padding:10px 8px;caret-color:#fff}
 .pvc .pvs textarea::placeholder{color:#fff8}
-.pvgrid{display:flex!important;flex-direction:column;align-items:stretch!important;gap:8px}
-.pvc{display:grid!important;grid-template-columns:44px minmax(0,1fr) 120px auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.pvgrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;gap:10px}
+.pvc{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'n r' 't t' 'b b';align-items:center;gap:6px 8px;padding:10px 10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .pvc .pvn b{display:inline-grid;place-items:center;min-width:32px;height:32px;border-radius:8px;background:var(--ac);color:#fff;font-size:15px;font-weight:800;padding:0 6px}
 .pvc textarea{width:100%!important;field-sizing:fixed!important;border:1px solid transparent!important;border-radius:8px!important;font-size:15px!important;font-weight:600;line-height:1.5!important;padding:6px 8px!important;min-height:0!important;background:transparent}
 .pvc textarea:hover{border-color:var(--line)!important}.pvc textarea:focus{border-color:var(--ac)!important;background:var(--bg,#fff)}
 .pvc .pvr{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3}.pvc .pvsec{font-size:16px;font-weight:800}.pvc .pvsec i{font-style:normal}.pvc .pvc0{text-decoration:none;font-size:12px;color:var(--mute);font-weight:600;margin:0}
 .pvc .pvbt{display:flex;gap:2px}.pvc .pvbt button{border:0;background:none;color:var(--ac);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:4px 8px;border-radius:6px;white-space:nowrap}.pvc .pvbt button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}.pvc .pvbt button.pvdel{color:#dc2626}
-@media(max-width:900px){.pvc{grid-template-columns:36px minmax(0,1fr) auto}.pvc .pvbt{grid-column:2/-1}}
-.pvadd{width:100%;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:48px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
+.pvc .pvn{grid-area:n}.pvc textarea{grid-area:t}.pvc .pvr{grid-area:r;flex-direction:row!important;align-items:baseline!important;justify-content:flex-end;gap:8px}.pvc .pvbt{grid-area:b;justify-content:flex-end;border-top:1px solid var(--line);padding-top:4px}
+@media(max-width:1100px){.pvgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:700px){.pvgrid{grid-template-columns:minmax(0,1fr)!important}}
+.pvadd{width:100%;min-height:120px!important;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font:inherit;font-weight:700;cursor:pointer;min-height:48px}.pvadd:hover{border-color:var(--ac);color:var(--ac)}
 .pvc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}body.vert .pvc .box{aspect-ratio:9/16}
 
 .warn{color:light-dark(#92400e,#fbbf24);background:light-dark(#fff7e6,#33270f);border-radius:8px;padding:4px 4px 4px 10px;margin-top:6px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-weight:600}
