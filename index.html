@@ -1505,7 +1505,7 @@ function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
-  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
   <label class="f">배경 사진</label><div class="row"><label class="btn sm" for="fld-bgimg" style="cursor:pointer">${s.bgImg?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-bgimg" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="bgDrive">드라이브에서 찾기</button>${s.bgImg?'<button class="btn sm ghost" id="bgDel">빼기</button>':''}</div>
@@ -1653,6 +1653,7 @@ insp.addEventListener('click',e=>{
   if(b.id==='catRe'){const v=($('catFix')||{}).value||'';if(!v.trim()){toast('고칠 점을 적어 주세요');return}catMake(b,v.trim());return}
   if(b.id==='catUndo'){const c=s.cat;if(c&&c.prev){s.cat={...c,code:c.prev,prev:c.code};changed(true);t=0;playing=true;toast('이전 버전으로 바꿨어요')}return}
   if(b.dataset.mode){if(setMode(s,b.dataset.mode)){changed(true);thLabel();t=0;playing=true}return}
+  if(b.id==='wkGo'){wkFind($('wkQ').value);return}
   if(b.id==='modeAll'){const k=modeOf(s),nm=(MODES.find(x=>x[0]===k)||[])[1],old=JSON.parse(JSON.stringify(P.scenes));let n=0;P.scenes.forEach(x=>{if(setMode(x,k))n++});if(!n){toast(`모든 장면이 이미 「${nm}」이에요`);return}changed(true);renderThumbs();renderInsp();thLabel();toast(`장면 ${n}개를 「${nm}」으로 바꿨어요`,'되돌리기',()=>{P.scenes.splice(0,P.scenes.length,...old);changed(true);renderThumbs();renderInsp();thLabel()});return}
   if(b.dataset.media){const k=b.dataset.media,was=s.media||'motion';if(k===was)return;
     if(k==='motion'){s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
@@ -1957,6 +1958,13 @@ async function provSearch(p,q,page){
 }
 const SRC={p:'pxv',q:'',page:1,res:[],busy:false,sug:[]};
 let cutSel=0;
+/* 명화 찾기: 위키미디어 커먼즈에서 그림을 찾아 소재 찾기 창으로 보여 줘요 (한글이면 영어 작품명으로 바꿔 찾아요) */
+async function wkFind(q){q=String(q||'').trim();if(!q){toast('찾을 그림 이름을 적어 주세요');return}
+  if(/[ㄱ-ㅎ가-힣]/.test(q)&&gGet().key){const btn=$('wkGo');if(btn){btn.disabled=true;btn.textContent='바꾸는 중…'}
+    try{const o=await ask(`위키미디어 커먼즈에서 그림·사진을 찾을 영어 검색어 하나만 만들어 줘. 작품이면 영어 정식 작품명과 작가 이름(예: "The Starry Night Van Gogh"). 찾는 것: ${q}\nJSON 하나만 출력: {"q":"..."}`);if(o&&o.q)q=String(o.q).trim()}catch{}
+    if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='찾기'}}
+  const s=cur();if(modeOf(s)!=='video'){setMode(s,'video');changed(true);thLabel()}
+  SRC.p='wki';SRC.touched=1;s.q=q;openSrc()}
 function openSrc(){
   const s=cur(),g=gGet();SRC.p=SRC.p||'pxv';if(!g.pexels&&!g.pixabay&&!SRC.touched)SRC.p='wki';
   $('srcTitle').textContent=`소재 찾기 · 장면 ${sel+1}`;$('srcQ').value=s.q||SRC.q||'';SRC.res=[];SRC.sug=s.qs||[];srcRender();$('srcRes').innerHTML='<p class="hint">검색어를 넣고 검색을 누르거나, 「AI 검색어 추천」을 눌러 보세요. 영어로 찾으면 훨씬 많이 나와요.</p>';
@@ -2124,6 +2132,7 @@ function mvSet(key,v,full){const s=cur();
     insp.querySelectorAll(`[data-mvk="${key}"][data-mvp]`).forEach(b=>{const q=MV_PRE[+b.dataset.mvp][1];b.setAttribute('aria-pressed',Math.abs(q.z-v.z)<.01&&Math.abs(q.x-v.x)<.01&&Math.abs(q.y-v.y)<.01)})}
   mvPlay(key)}
 function mvPlay(key){const s=cur();if(key==='img'){t=0}else{const pl=cutPlan(s)[cutSel];t=pl?pl.t0:0}playing=true}
+insp.addEventListener('keydown',e=>{if(e.target.id==='wkQ'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();wkFind(e.target.value)}});
 insp.addEventListener('keydown',e=>{if(e.target.id==='ytUrl'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();ytAdd(e.target.value)}});
 insp.addEventListener('pointerdown',e=>{const pad=e.target.closest('.mvpad');if(!pad)return;e.preventDefault();const key=pad.dataset.mvk;
   const put=ev=>{const r=pad.getBoundingClientRect();let x=((ev.clientX-r.left)/r.width-.5)/.45,y=((ev.clientY-r.top)/r.height-.5)/.45;x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));if(Math.hypot(x,y)<.12){x=0;y=0}
