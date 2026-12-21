@@ -145,12 +145,12 @@ async function syncSettings(){
   }
   if(got.includes(GK)){try{await iput('longform-studio-kv','kv','gemini',JSON.parse(out[GK]))}catch{}}
   if(dirty){const meta={name:'settings.json',mimeType:'application/json'};if(!fid)meta.parents=['appDataFolder'];fid=await upload(fid,meta,new Blob([JSON.stringify({vals:out,t:Date.now()})],{type:'application/json'}))}
-  ls(LK.set,{fid,sv:out});
+  ls(LK.set,{fid,sv:out,at:Date.now(),keys:!!(out[GK]&&/"(key|ckey)":"[^"]/.test(out[GK]))});
   return got;
 }
 
 /* ---------- 맞추기 ---------- */
-let busy=false,again=false,state='off',msg='',errMsg='',prog='';
+let busy=false,again=false,state='off',msg='',errMsg='',prog='',setErr='';
 const on=()=>!!lj(LK.on,0);
 async function sync(){
   if(!on())return;
@@ -159,7 +159,7 @@ async function sync(){
   busy=true;setState('sync');errMsg='';
   try{
     const d=await dirs();
-    let got=[];try{got=await syncSettings()}catch(e){if(e.auth)throw e;console.warn('설정 동기화 실패',e)}
+    let got=[];setErr='';try{got=await syncSettings()}catch(e){if(e.auth)throw e;setErr=e&&e.message||'설정을 드라이브에 보관하지 못했어요';console.warn('설정 동기화 실패',e)}
     if(got.length&&H.settings)try{H.settings(got)}catch{}
     const rem=await remoteProjects(d),map=lj(LK.map,{}),rk={};
     for(const r of rem){const k=r.kind+':'+r.id;if(!rk[k]||rk[k].upd<r.upd)rk[k]=r}
@@ -243,6 +243,7 @@ function mountUi(){
 }
 let remCache=null,listQ='';
 async function openDlg(note){fillDlg(true,note);if(!dlg.open)dlg.showModal();if(on()&&live()){try{remCache=await remoteProjects(await dirs())}catch{}}fillList()}
+function setTxt(){if(lj(LK.noset,0))return '설정은 이 브라우저에만 있어요.';if(setErr)return '설정 보관 오류: '+esc(setErr);const st=lj(LK.set,null);if(!st||!st.at)return on()?'설정은 다음 저장 때 드라이브에 보관돼요.':'드라이브 저장을 켜면 AI 키도 드라이브에 보관돼요.';return `설정 보관됨 ${md(st.at)} · AI 키 ${st.keys?'들어 있음 ✓':'없음 (AI 설정에서 키를 넣고 저장하세요)'}`}
 function fillDlg(full,note){
   const d=lj(LK.dir,null),last=lj(LK.last,0),c=on(),lv=live();
   const stTxt=!c?'꺼져 있어요. 지금은 이 브라우저에만 저장돼요.':state==='need'?'구글 로그인이 끝났어요(1시간마다). 「다시 연결」을 누르면 이어서 저장해요.':state==='err'?'오류: '+esc(errMsg):state==='sync'?esc(prog||'저장 중…'):`켜져 있어요. 마지막 저장 ${md(last)}`;
@@ -251,7 +252,8 @@ function fillDlg(full,note){
   <p id="gdsSt" style="margin:10px 0 0;font-weight:700">${note?esc(note)+'<br>':''}${stTxt}</p>
   <div class="gr">${!c?'<button class="btn sm pri" data-g="on">구글로 로그인하고 켜기</button>':(!lv?'<button class="btn sm pri" data-g="re">다시 연결</button>':'<button class="btn sm" data-g="now">지금 저장·가져오기</button>')}
   ${d?`<a class="btn sm" href="https://drive.google.com/drive/folders/${esc(d.p)}" target="_blank" rel="noopener">드라이브 폴더 열기</a>`:''}${c?'<button class="btn sm ghost" data-g="off">끄기</button>':''}</div>
-  <label class="gr" style="font-size:13px;cursor:pointer"><input type="checkbox" id="gdsSet"${lj(LK.noset,0)?'':' checked'}> AI 키·채널·템플릿 설정도 드라이브에 보관 <span class="hint" style="margin:0">(폴더에 안 보이는 앱 전용 공간, 나만 읽을 수 있어요)</span></label>`;
+  <label class="gr" style="font-size:13px;cursor:pointer"><input type="checkbox" id="gdsSet"${lj(LK.noset,0)?'':' checked'}> AI 키·채널·템플릿 설정도 드라이브에 보관 <span class="hint" style="margin:0">(폴더에 안 보이는 앱 전용 공간, 나만 읽을 수 있어요)</span></label>
+  <p class="hint" id="gdsSetSt" style="margin:2px 0 0">${setTxt()}</p>`;
   if(full||!dlg.querySelector('#gdsHead')){dlg.innerHTML=`<div id="gdsHead">${head}</div>`+`<h3>프로젝트 찾기</h3>
   <p class="hint" style="margin:0">이 브라우저에 있는 롱폼·쇼츠와 드라이브에 있는 것을 모두 보여 줘요. 예전 작업이 안 보이면, 그 작업을 했던 브라우저(또는 주소)에서 이 창을 열고 드라이브 저장을 켜 주세요. 그 브라우저의 프로젝트가 모두 드라이브로 올라가요.</p>
   <div class="gr"><input type="search" id="gdsQ" placeholder="제목으로 찾기 (예: 고흐)" value="${esc(listQ)}"></div>
@@ -293,6 +295,18 @@ async function importFile(f){if(!f)return;let n=0;
     fillDlg(false,`프로젝트 ${n}개를 불러왔어요${n?'':' (이미 같은 것이나 더 새것이 있어요)'}`);fillList();poke()}
   catch{fillDlg(false,'백업 파일을 읽지 못했어요')}}
 
+/* 시작할 때: 드라이브가 꺼져 있거나 로그인이 끝났으면 먼저 로그인부터 권해요 (클라우드가 기본) */
+function gate(){
+  if(!dlg||dlg.open)return;const re=on();
+  dlg.innerHTML=`<h2 id="gdsT">${re?'구글 드라이브에 다시 연결할까요?':'구글 드라이브로 시작할까요?'}</h2>
+  <p style="margin:6px 0 0">${re?'구글 로그인이 끝났어요(1시간마다). 다시 연결하면 드라이브의 최신 작업을 가져오고, 고치는 대로 드라이브에 저장해요.':'구글로 로그인하면 작업·소재·AI 키가 내 드라이브(동영상프로젝트 › '+DIRN+')에 저장돼요. 어느 브라우저·컴퓨터에서든 로그인만 하면 그대로 이어서 할 수 있어요.'}</p>
+  <div class="gr" style="margin-top:14px"><button class="btn pri" data-g="${re?'re':'on'}">구글로 ${re?'다시 연결':'로그인하고 시작'}</button><button class="btn sm ghost" data-g="close">이 브라우저에서만 하기</button></div>
+  <p class="hint" id="gdsSt"></p>`;
+  dlg.showModal();
+  const h=async e=>{const b=e.target.closest('[data-g=on],[data-g=re]');if(!b)return;e.stopImmediatePropagation();b.disabled=true;
+    try{await token(true);ls(LK.on,1);dirOk=false;dlg.close();setState('sync');await sync()}catch(er){b.disabled=false;const st=dlg.querySelector('#gdsSt');if(st)st.textContent=er.message}};
+  dlg.addEventListener('click',h,{capture:true,once:false});dlg.addEventListener('close',()=>dlg.removeEventListener('click',h,{capture:true}),{once:true});
+}
 /* 로그인이 끝났을 때: 화면을 누르는 순간 조용히 다시 이어요(구글 창이 잠깐 떴다 닫혀요) */
 let lastAuto=0;
 document.addEventListener('pointerdown',e=>{
@@ -303,6 +317,7 @@ window.GDS={
   hook(o){Object.assign(H,o||{})},
   start(){mountUi();setState(on()?(live()?'ok':'need'):'off');if(on())loadJs(GSI).catch(()=>{});else setTimeout(()=>loadJs(GSI).catch(()=>{}),3000);
     if(on()&&live())setTimeout(sync,1500);
+    else if(!sessionStorage.getItem('vs.gd.ask'))setTimeout(()=>{try{sessionStorage.setItem('vs.gd.ask','1')}catch{}gate()},800);
     setInterval(()=>{if(on()&&live()&&!document.hidden)sync()},120e3);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&live())sync()})},
   poke,sync,open:()=>openDlg(),

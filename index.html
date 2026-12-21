@@ -640,7 +640,7 @@ async function kvPut(k,v){try{const d=await kvDb();return await new Promise(ok=>
 let G0=null; /* 키 설정 사본 (IndexedDB에서 읽어 둠) */
 const gLs=()=>{try{return JSON.parse(localStorage.getItem(GK)||'null')}catch{return null}};
 const gGet=()=>{const a=gLs(),b=G0;const o=!a?b:!b?a:((b.t||0)>(a.t||0)?b:a);return o?JSON.parse(JSON.stringify(o)):{}};
-const gSet=o=>{o={...o,t:Date.now()};G0=o;let ok=true;try{localStorage.setItem(GK,JSON.stringify(o))}catch{ok=false}kvPut('gemini',o);return ok};
+const gSet=o=>{o={...o,t:Date.now()};G0=o;let ok=true;try{localStorage.setItem(GK,JSON.stringify(o))}catch{ok=false}kvPut('gemini',o);window.GDS&&GDS.poke(1);return ok};
 async function storeBoot(){
   const g=await kvGet('gemini'),a=gLs();
   if(g&&(!a||(g.t||0)>(a.t||0))){G0=g;try{localStorage.setItem(GK,JSON.stringify(g))}catch{}}
@@ -877,7 +877,7 @@ const CH_DEF={
 const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
 const chAll=()=>{const sv=chSaved(),o={};for(const k of Object.keys(CH_DEF))if(!(sv[k]&&sv[k].gone))o[k]={...CH_BLANK,...CH_DEF[k],...(sv[k]||{})};for(const [k,v] of Object.entries(sv))if(!CH_DEF[k]&&v&&!v.gone)o[k]={...CH_BLANK,...v};return o};
 const chGet=k=>k?chAll()[k]||null:null;
-const chSave=(k,v)=>{const sv=chSaved();sv[k]=v;try{localStorage.setItem(CHK,JSON.stringify(sv))}catch{}};
+const chSave=(k,v)=>{const sv=chSaved();sv[k]=v;try{localStorage.setItem(CHK,JSON.stringify(sv))}catch{}window.GDS&&GDS.poke(1)};
 const chRule=()=>{const c=chGet(P&&P.chan);if(!c)return '';const t=[c.desc&&`채널 소개: ${c.desc}`,c.note,c.ending&&`마지막 장면 내레이션은 반드시 「${c.ending}」로 끝내.`].filter(Boolean);
   return t.length?`\n\n[채널 「${c.n}」 지침 — 이 채널 영상에만 해당하고, 다른 규칙과 겹치면 이 지침을 따라]\n${t.map(x=>'- '+x).join('\n')}`:''};
 const introOf=()=>catOf(P).intro+chRule();
@@ -3086,7 +3086,7 @@ $('sbgrid').addEventListener('click',e=>{
 /* 내 템플릿: 만든 영상의 구성(장면마다 화면 종류·색·글꼴·전환, 자막 모양, 목소리·배경음, 가로/세로, 영상 종류)을 저장해 다음 영상을 그 모양으로 시작해요. 글·사진·영상은 저장하지 않아요 */
 const TPLK='vs.mytemplates';
 const tplList=()=>{try{const a=JSON.parse(localStorage.getItem(TPLK)||'[]');return Array.isArray(a)?a:[]}catch{return[]}};
-const tplSet=a=>{try{localStorage.setItem(TPLK,JSON.stringify(a));return true}catch{toast('템플릿을 저장할 공간이 없어요');return false}};
+const tplSet=a=>{try{localStorage.setItem(TPLK,JSON.stringify(a));window.GDS&&GDS.poke(1);return true}catch{toast('템플릿을 저장할 공간이 없어요');return false}};
 $('tplSave').onclick=()=>{
   const name=(prompt('템플릿 이름을 적어 주세요',`${P.title||'내 영상'} 스타일`)||'').trim();if(!name)return;
   const strip=x=>{const c={tpl:x.tpl,media:x.media||'motion',mode:x.mode,style:JSON.parse(JSON.stringify(x.style||{})),footOnly:x.footOnly,footDim:x.footDim,imgFit:x.imgFit,imgMv:x.imgMv?{...x.imgMv}:undefined,sfx:x.sfx||''};
