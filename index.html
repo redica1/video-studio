@@ -1505,7 +1505,7 @@ function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
-  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">영화 장면 찾기</button></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
   <label class="f">배경 사진</label><div class="row"><label class="btn sm" for="fld-bgimg" style="cursor:pointer">${s.bgImg?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-bgimg" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="bgDrive">드라이브에서 찾기</button>${s.bgImg?'<button class="btn sm ghost" id="bgDel">빼기</button>':''}</div>
@@ -1654,6 +1654,7 @@ insp.addEventListener('click',e=>{
   if(b.id==='catUndo'){const c=s.cat;if(c&&c.prev){s.cat={...c,code:c.prev,prev:c.code};changed(true);t=0;playing=true;toast('이전 버전으로 바꿨어요')}return}
   if(b.dataset.mode){if(setMode(s,b.dataset.mode)){changed(true);thLabel();t=0;playing=true}return}
   if(b.id==='wkGo'){wkFind($('wkQ').value);return}
+  if(b.id==='filmOpen'){if(window.filmOpen)filmOpen();return}
   if(b.id==='modeAll'){const k=modeOf(s),nm=(MODES.find(x=>x[0]===k)||[])[1],old=JSON.parse(JSON.stringify(P.scenes));let n=0;P.scenes.forEach(x=>{if(setMode(x,k))n++});if(!n){toast(`모든 장면이 이미 「${nm}」이에요`);return}changed(true);renderThumbs();renderInsp();thLabel();toast(`장면 ${n}개를 「${nm}」으로 바꿨어요`,'되돌리기',()=>{P.scenes.splice(0,P.scenes.length,...old);changed(true);renderThumbs();renderInsp();thLabel()});return}
   if(b.dataset.media){const k=b.dataset.media,was=s.media||'motion';if(k===was)return;
     if(k==='motion'){s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
@@ -3363,4 +3364,5 @@ hot?.snapshot?.(()=>({P,sel,step}));
 if(hot?.ready) hot.ready(start); else start(hot?.data??{});
 }
 </script>
+<script src="film.js"></script>
 </body></html>
