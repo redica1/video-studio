@@ -295,6 +295,18 @@ async function importFile(f){if(!f)return;let n=0;
     fillDlg(false,`프로젝트 ${n}개를 불러왔어요${n?'':' (이미 같은 것이나 더 새것이 있어요)'}`);fillList();poke()}
   catch{fillDlg(false,'백업 파일을 읽지 못했어요')}}
 
+/* 시작할 때: 드라이브가 꺼져 있거나 로그인이 끝났으면 먼저 로그인부터 권해요 (클라우드가 기본) */
+function gate(){
+  if(!dlg||dlg.open)return;const re=on();
+  dlg.innerHTML=`<h2 id="gdsT">${re?'구글 드라이브에 다시 연결할까요?':'구글 드라이브로 시작할까요?'}</h2>
+  <p style="margin:6px 0 0">${re?'구글 로그인이 끝났어요(1시간마다). 다시 연결하면 드라이브의 최신 작업을 가져오고, 고치는 대로 드라이브에 저장해요.':'구글로 로그인하면 작업·소재·AI 키가 내 드라이브(동영상프로젝트 › '+DIRN+')에 저장돼요. 어느 브라우저·컴퓨터에서든 로그인만 하면 그대로 이어서 할 수 있어요.'}</p>
+  <div class="gr" style="margin-top:14px"><button class="btn pri" data-g="${re?'re':'on'}">구글로 ${re?'다시 연결':'로그인하고 시작'}</button><button class="btn sm ghost" data-g="close">이 브라우저에서만 하기</button></div>
+  <p class="hint" id="gdsSt"></p>`;
+  dlg.showModal();
+  const h=async e=>{const b=e.target.closest('[data-g=on],[data-g=re]');if(!b)return;e.stopImmediatePropagation();b.disabled=true;
+    try{await token(true);ls(LK.on,1);dirOk=false;dlg.close();setState('sync');await sync()}catch(er){b.disabled=false;const st=dlg.querySelector('#gdsSt');if(st)st.textContent=er.message}};
+  dlg.addEventListener('click',h,{capture:true,once:false});dlg.addEventListener('close',()=>dlg.removeEventListener('click',h,{capture:true}),{once:true});
+}
 /* 로그인이 끝났을 때: 화면을 누르는 순간 조용히 다시 이어요(구글 창이 잠깐 떴다 닫혀요) */
 let lastAuto=0;
 document.addEventListener('pointerdown',e=>{
@@ -305,6 +317,7 @@ window.GDS={
   hook(o){Object.assign(H,o||{})},
   start(){mountUi();setState(on()?(live()?'ok':'need'):'off');if(on())loadJs(GSI).catch(()=>{});else setTimeout(()=>loadJs(GSI).catch(()=>{}),3000);
     if(on()&&live())setTimeout(sync,1500);
+    else if(!sessionStorage.getItem('vs.gd.ask'))setTimeout(()=>{try{sessionStorage.setItem('vs.gd.ask','1')}catch{}gate()},800);
     setInterval(()=>{if(on()&&live()&&!document.hidden)sync()},120e3);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&live())sync()})},
   poke,sync,open:()=>openDlg(),
