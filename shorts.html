@@ -331,7 +331,7 @@ const KRW=1400;
 /* ---------- 키 (롱폼 스튜디오와 공유) ---------- */
 const GK='longform-studio.gemini';
 const gGet=()=>{try{return JSON.parse(localStorage.getItem(GK)||'{}')}catch{return{}}};
-const gSet=o=>{try{localStorage.setItem(GK,JSON.stringify(o))}catch{}};
+const gSet=o=>{o={...o,t:Date.now()};try{localStorage.setItem(GK,JSON.stringify(o))}catch{}window.GDS&&GDS.poke(1)};
 const GAPI='https://generativelanguage.googleapis.com/v1beta/';
 const CAPI='https://api.anthropic.com/v1/messages';
 const cHead=key=>({'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
@@ -356,7 +356,7 @@ const STYLES=[
 const NOTXT='No text, no letters, no numbers, no captions, no subtitles, no logos, no watermarks anywhere in the frame.';
 const NOSND='Sound: natural ambient sound effects only, no dialogue, no narration, no music.';
 const chGet=()=>{try{const a=JSON.parse(localStorage.getItem(LSCH)||'null');return Array.isArray(a)&&a.length?a:clone(DEF_CH)}catch{return clone(DEF_CH)}};
-const chSet=a=>{try{localStorage.setItem(LSCH,JSON.stringify(a))}catch{}};
+const chSet=a=>{try{localStorage.setItem(LSCH,JSON.stringify(a))}catch{}window.GDS&&GDS.poke(1)};
 const chOf=p=>chGet().find(c=>c.id===p.ch)||chGet()[0];
 const styleOf=p=>STYLES.find(s=>s.id===p.style)||STYLES[0];
 
