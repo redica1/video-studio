@@ -661,7 +661,7 @@ async function claudeText(prompt,onLen,opt){
   const t0=Date.now(),tick=opt.onTick&&setInterval(()=>opt.onTick(Math.round((Date.now()-t0)/1000)),1000);
   try{for(let att=0;;att++){
     const ac=new AbortController();let to=setTimeout(()=>ac.abort(),240000);
-    const body={model:g.cmodel||'claude-sonnet-5-5',max_tokens:16000,stream:true,messages:[{role:'user',content:prompt+(opt.json===false?'':'\n\n반드시 JSON 객체 하나만 출력하고, 앞뒤에 설명이나 ```를 붙이지 마.')}]};
+    const txt=prompt+(opt.json===false?'':'\n\n반드시 JSON 객체 하나만 출력하고, 앞뒤에 설명이나 ```를 붙이지 마.');const body={model:opt.cmodel||g.cmodel||'claude-sonnet-5-5',max_tokens:16000,stream:true,messages:[{role:'user',content:opt.img&&opt.img.length?[...opt.img.map(x=>({type:'image',source:{type:'base64',media_type:x.mimeType,data:x.data}})),{type:'text',text:txt}]:txt}]};
     if(opt.tools)body.tools=[{type:'web_fetch_20250910',name:'web_fetch',max_uses:3}];
     const r=await fetch(CAPI,{method:'POST',signal:ac.signal,headers:cHead(g.ckey),body:JSON.stringify(body)});
     if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch{}clearTimeout(to);if((r.status===529||r.status>=500)&&att<2){await new Promise(z=>setTimeout(z,3000));continue}throw {message:cErr(r.status,m)}}
@@ -681,7 +681,7 @@ async function claudeText(prompt,onLen,opt){
 }
 async function gemini(prompt,onLen,opt={}){
   const g=gGet();
-  if(g.provider==='claude'&&!opt.parts) return claudeText(prompt,onLen,opt);
+  if(g.provider==='claude'&&(!opt.parts||opt.parts.every(p=>p.inlineData))) return claudeText(prompt,onLen,{...opt,img:(opt.parts||[]).map(p=>p.inlineData)});
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
   const first=g.model||GDEF[0][0],alts=[first,...['gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-pro'].filter(m=>m!==first)];
   for(let k=0;;k++){
@@ -3433,7 +3433,7 @@ async function tag(F){const th=await thLoad(F.id);if(!th.length)throw {message:'
 장면마다 한국어 검색 태그 6~12개와 한 줄 설명을 붙여.
 태그에 넣을 것: 장소, 사물, 인물의 겉모습(고흐, 남자, 여자, 노인, 아이 등), 행동, 시간대, 날씨, 색감, 그리고 인물의 감정·분위기(괴로움, 절망, 고독, 분노, 슬픔, 평온, 기쁨, 긴장 등).
 영화 속 인물 이름은 확실할 때만 써.
-JSON 하나만 출력: {"items":[{"i":0,"tags":"쉼표로 구분","desc":"30자 이내 한 줄"}]}`,null,{parts,timeout:120});
+JSON 하나만 출력: {"items":[{"i":0,"tags":"쉼표로 구분","desc":"30자 이내 한 줄"}]}`,null,{parts,timeout:120,cmodel:'claude-haiku-5-5'});
     for(const it of (o&&o.items)||[]){const i=ids[+it.i];if(i==null)continue;F.shots[i][2]=String(it.tags||'').slice(0,200);F.shots[i][3]=String(it.desc||'').slice(0,80)}
     n+=ids.length;fPut(F);JOB&&JOB.onP&&JOB.onP(n/todo.length)}
   return n}
