@@ -1963,7 +1963,7 @@ async function wkFind(q){q=String(q||'').trim();if(!q){toast('찾을 그림 이�
   if(/[ㄱ-ㅎ가-힣]/.test(q)&&gGet().key){const btn=$('wkGo');if(btn){btn.disabled=true;btn.textContent='바꾸는 중…'}
     try{const o=await ask(`위키미디어 커먼즈에서 그림·사진을 찾을 영어 검색어 하나만 만들어 줘. 작품이면 영어 정식 작품명과 작가 이름(예: "The Starry Night Van Gogh"). 찾는 것: ${q}\nJSON 하나만 출력: {"q":"..."}`);if(o&&o.q)q=String(o.q).trim()}catch{}
     if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='찾기'}}
-  const s=cur();if(modeOf(s)!=='video'){setMode(s,'video');changed(true);thLabel()}
+  const s=cur();if(modeOf(s)==='tpl'){setMode(s,'photo');changed(true);thLabel()}
   SRC.p='wki';SRC.touched=1;s.q=q;openSrc()}
 function openSrc(){
   const s=cur(),g=gGet();SRC.p=SRC.p||'pxv';if(!g.pexels&&!g.pixabay&&!SRC.touched)SRC.p='wki';
@@ -2037,6 +2037,7 @@ $('srcDlg').addEventListener('click',async e=>{
   if(b.id==='srcAi'){srcAi(b);return}
   if(b.id==='srcAuto'){srcAuto(b);return}
   if(b.id==='srcKeySave'){const v=$('srcKeyIn').value.trim();if(!v){toast('키를 붙여넣어 주세요');return}const g=gGet();g[b.dataset.kk]=v;gSet(g);srcRender();toast('키를 저장했어요');if($('srcQ').value.trim())srcGo(1);return}
+  if(b.dataset.ri!=null&&modeOf(cur())==='photo'&&(SRC.res[+b.dataset.ri]||{}).kind==='image'){const x=SRC.res[+b.dataset.ri];toast('사진을 가져오는 중이에요…');try{const r=await fetch(x.url);if(!r.ok)throw 0;const bl=await r.blob();await putImage(new File([bl],'wiki.jpg',{type:bl.type||'image/jpeg'}),'img');renderInsp();thLabel();$('srcDlg').close()}catch{toast('사진을 가져오지 못했어요. 다른 그림을 골라 주세요')}return}
   if(b.dataset.ri!=null){const x=SRC.res[+b.dataset.ri];if(!x)return;const s=cur();addCut(x,s);cutSel=s.cuts.length-1;srcGrid();changed(true);thLabel();toast(`장면 ${sel+1}에 컷 ${s.cuts.length}로 넣었어요`,'창 닫기',()=>$('srcDlg').close())}
 });
 $('srcQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();srcGo(1)}});
