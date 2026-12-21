@@ -434,8 +434,8 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   <div class="hgrid">
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
-    <button data-step="2"><b>2</b>장면 스타일</button>
-    <button data-step="3"><b>3</b>스토리보드</button>
+    <button data-step="3"><b>2</b>스토리보드</button>
+    <button data-step="2"><b>3</b>장면 스타일</button>
     <button data-step="4"><b>4</b>내보내기</button>
   </nav>
   <input id="ptitle" type="text" aria-label="영상 제목" title="영상 제목" placeholder="영상 제목을 적어 주세요" autocomplete="off">
@@ -484,7 +484,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 <section class="view" id="v3">
   <div class="card">
     <div class="listhead"><div><h2>스토리보드 확인</h2><p class="hint" id="sbSum"></p></div>
-    <div class="row"><span id="sbState"></span><button class="btn" id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button class="btn" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" id="addScene">+ 장면 추가</button><button class="btn pri" id="approve">스토리보드 승인</button></div></div>
+    <div class="row"><span id="sbState"></span><button class="btn" id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button class="btn" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" id="addScene">+ 장면 추가</button><button class="btn pri" id="approve">장면 꾸미기로 →</button></div></div>
     <div id="sbAud"><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate"><span>배경음악</span><select id="pvBgm" aria-label="배경음악"></select></div></div>
     <div id="aiRev"></div>
     <details class="rulesbox"><summary>스타일 규칙 · AI가 장면을 만들 때 지키고, 아래에서 장면마다 확인해요</summary>
@@ -1679,7 +1679,7 @@ insp.addEventListener('click',e=>{
 });
 
 /* 3단계 */
-function renderBanner(){const ap=P.approved,ok=ap&&ap.sig===sig();$('apBanner').innerHTML=ok?'':`<div class="banner"><span>${ap?'스토리보드 승인 뒤에 바뀐 곳이 있어요.':'스토리보드를 아직 승인하지 않았어요.'} 내보내기 전에 한 번 훑어보세요.</span><button class="btn sm" id="toBoard2">스토리보드 보기</button></div>`;const b=$('toBoard2');if(b)b.onclick=()=>setStep(3)}
+function renderBanner(){$('apBanner').innerHTML=''}
 function renderStats(){
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), nsub=P.scenes.reduce((a,s)=>a+chunks(s.narration).length,0);
   $('stats').innerHTML=`<div><strong>${Math.floor(tot/60)}:${String(Math.round(tot%60)).padStart(2,'0')}</strong>예상 길이</div><div><strong>${P.scenes.length}</strong>장면</div><div><strong>${nsub}</strong>자막 줄</div><div><strong>${P.scenes.filter(ttsOk).length}/${P.scenes.filter(s=>String(s.narration||'').trim()).length}</strong>목소리</div>`;
@@ -2795,10 +2795,10 @@ function renderWiz(){
        ${(()=>{const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x)).length;return w.designed?`<div class="wq" style="margin-top:22px">그림이 들어갈 장면 ${ai.length}개${ai.length?` · ${left?`${left}장 남음`:'모두 만듦 ✓'}`:''}</div>
        <div class="chips">${ILLS.map(([k,n])=>`<button class="chip" data-w="ill" data-v="${k}" aria-pressed="${(P.ill||'line')===k}">${n}</button>`).join('')}</div>
        <button class="btn ${w.designed&&left?'pri ':''}wide" style="margin-top:10px" data-w="ills"${!ai.length?' disabled':''}>${left?`그림 ${left}장 만들기`:'그림 모두 다시 만들기'}</button>`:''})()}`)
-      +navBar('review',`<button class="btn pri" data-w="ok">장면 꾸미기로 →</button>`);
+      +navBar('review',`<button class="btn pri" data-w="ok">스토리보드로 →</button>`);
   }else{
     h+=scr(w.confirmed?'대본을 확정했어요 ✓':'준비가 끝났어요',`장면 ${P.scenes.length}개 · 예상 ${Math.floor(P.scenes.reduce((a,x)=>a+D(x),0)/60)}분 ${Math.round(P.scenes.reduce((a,x)=>a+D(x),0)%60)}초. 다음은 장면마다 화면을 보며 글자·색·움직임을 고르는 단계예요.`,
-      `<button class="btn pri wide" data-w="ok">대본 확정하고 장면 꾸미기로 →</button>
+      `<button class="btn pri wide" data-w="ok">대본 확정하고 스토리보드로 →</button>
        <div class="row" style="margin-top:12px">${w.src==='topic'&&w.opts?`<button class="btn sm grow" data-w="write">같은 방향으로 다시 쓰기</button>`:''}<button class="btn sm ghost grow" data-w="go" data-to="start">처음부터 다시</button></div>`)
       +navBar('design','');
   }
@@ -2831,7 +2831,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='rmsec'){w.rmSec=+b.dataset.v;renderWiz()}
   else if(a==='remake') runAi(b,remakeScript);
   else if(a==='write') runAi(b,writeScript);
-  else if(a==='ok'){w.confirmed=Date.now();touch();setStep(2)}
+  else if(a==='ok'){w.confirmed=Date.now();touch();setStep(3)}
 });
 function splitScript(){
   const w=W(), raw=(w.paste||'').trim(); if(!raw){toast('대본을 먼저 붙여넣어 주세요');return}
@@ -3029,7 +3029,7 @@ function checks(s,i,el){
 const label=s=>{const m=modeOf(s);if(m==='video')return `영상${hasCuts(s)?` ${s.cuts.length}개`:' (비어 있음)'}${!s.footOnly&&(s.media||'motion')==='motion'?' + '+TPL[s.tpl].n:''}`;if(m==='photo')return s.media==='ai'?'AI 그림':'사진';return TPL[s.tpl].n};
 function renderBoard(){
   const ap=P.approved, ok=ap&&ap.sig===sig();
-  $('sbState').innerHTML=ok?`<span class="okline">승인됨 · ${new Date(ap.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>`:ap?'<span class="warnt">승인한 뒤에 바뀐 곳이 있어요</span>':'<span class="hint" style="margin:0">아직 승인 전이에요</span>';
+  $('sbState').innerHTML='';
   $('rules').value=P.rules||catOf(P).rules.join('\n');
   const g=$('sbgrid'), N=P.scenes.length;
   g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc" data-i="${i}"><div class="box" title="눌러서 꾸미기"><div class="stage"></div></div><div class="bd">
@@ -3052,7 +3052,7 @@ function paintCard(card){
 }
 function sbCount(){const n=[...document.querySelectorAll('#sbgrid .sbc')].reduce((a,c)=>a+(c._n||0),0);
   const tot=P.scenes.reduce((a,s)=>a+D(s),0),long=P.scenes.filter(s=>D(s)>LONG).length;
-  $('sbSum').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${long?` · ${LONG}초 넘는 장면 ${long}개`:''} · `+(n?`확인할 곳 ${n}개 · 규칙은 권장이라 그대로 승인해도 돼요`:'모든 장면이 스타일 규칙을 지켜요')}
+  $('sbSum').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${long?` · ${LONG}초 넘는 장면 ${long}개`:''} · `+(n?`확인할 곳 ${n}개 · 규칙은 권장이라 그대로 넘어가도 돼요`:'모든 장면이 스타일 규칙을 지켜요')}
 const sbRO=new ResizeObserver(()=>{if(step!==3)return;document.querySelectorAll('#sbgrid .sbc').forEach(c=>{const el=c.querySelector('.stage');const sc=`transform:scale(${c.querySelector('.box').clientWidth/SW()});`;el.dataset.base=sc;el.style.transform=sc.slice(10,-1)})});
 sbRO.observe($('sbgrid'));
 function splitText(txt,pos){
@@ -3167,7 +3167,7 @@ $('aiRev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('addScene').onclick=()=>{P.scenes.push(blankScene());touch();renderBoard();const ta=document.querySelector('#sbgrid .sbc:last-child textarea');if(ta){ta.scrollIntoView({block:'center'});ta.focus()}};
 $('rules').addEventListener('input',e=>{P.rules=e.target.value;touch();clearTimeout(window._rt);window._rt=setTimeout(renderBoard,800)});
 $('rulesReset').onclick=()=>{P.rules=catOf(P).rules.join('\n');touch();renderBoard()};
-$('approve').onclick=()=>{P.approved={at:Date.now(),sig:sig()};touch();renderBoard();toast('스토리보드를 승인했어요');setStep(4)};
+$('approve').onclick=()=>{sel=Math.min(sel,P.scenes.length-1);setStep(2)};
 $('toBoard').onclick=()=>setStep(3);
 
 /* ---------- 목소리 고르기 창 ---------- */
