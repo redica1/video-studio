@@ -441,7 +441,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
   <div class="hdr-r">
     <span id="saveState"></span>
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
-      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
+      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" title="드라이브 자동 저장, 다른 브라우저의 예전 프로젝트 찾기, 파일 백업">드라이브 저장 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
   </div>
   </div>
 </header>
@@ -625,6 +625,7 @@ body.vert .mvpad,body.vert .fpick,body.vert #cutYtBox{max-width:220px;margin-lef
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
+<script src="gdsync.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1199,7 +1200,7 @@ async function saveNow(){
   try{
     const c=projCol();
     if(c){await c.doc(P.id).set(body);setSave('저장됨')}
-    else{const o=lsGet();o[P.id]=body;lsSet(o);setSave('이 브라우저에 저장됨')}
+    else{const o=lsGet();o[P.id]=body;lsSet(o);setSave('이 브라우저에 저장됨');window.GDS&&GDS.poke()}
   }catch(e){
     const o=lsGet();o[P.id]=body;lsSet(o);
     setSave(e&&e.code==='quota_exceeded'?'저장 공간이 꽉 찼어요':'이 브라우저에 임시 저장');
@@ -1558,7 +1559,7 @@ function renderInsp(){
 /* 구글 드라이브에서 사진 찾기 (Google Picker, 검색 칸 있음) */
 const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)){ok();return}const e=document.createElement('script');e.src=src;e.async=true;e.onload=ok;e.onerror=()=>no({message:'구글 스크립트를 불러오지 못했어요'});document.head.appendChild(e)});
 let gdTok=null,gdTokAt=0;
-async function driveToken(cid){if(gdTok&&Date.now()-gdTokAt<50*60e3)return gdTok;await loadJs('https://accounts.google.com/gsi/client');
+async function driveToken(cid){if(window.GDS)return GDS.token(true);if(gdTok&&Date.now()-gdTokAt<50*60e3)return gdTok;await loadJs('https://accounts.google.com/gsi/client');
   return new Promise((ok,no)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive.readonly',callback:r=>{if(r.error){no({message:'구글 로그인을 하지 못했어요 ('+r.error+')'});return}gdTok=r.access_token;gdTokAt=Date.now();ok(gdTok)},error_callback:e=>no({message:'구글 로그인 창이 닫혔어요'})});tc.requestAccessToken({prompt:gdTok?'':'consent'})})}
 const GD_CID_DEF='603964053161-40bauc23v0dk5q8cbh0fvelrr82rvp05.apps.googleusercontent.com';
 async function driveOpen(slot='img'){const g=gGet(),cid=g.gdCid||GD_CID_DEF,key=g.gdKey||g.key;
@@ -3264,6 +3265,7 @@ function toast(msg,act,fn){
 
 /* ---------- AI 설정 창 ---------- */
 $('aiSet').onclick=openAiDlg;
+$('gdsOpen').onclick=()=>{if(window.GDS&&!db)GDS.open();else toast('드라이브 저장은 깃허브 페이지 주소(redica1.github.io/video-studio)에서 쓸 수 있어요')};
 $('gClose').onclick=()=>$('aiDlg').close();
 $('gExport').onclick=async()=>{const g=gGet(),o={k:g.key||'',m:g.model||'',ck:g.ckey||'',cm:g.cmodel||'',p:g.provider||'',gc:g.gdCid||'',gk:g.gdKey||''};
   const code='VS1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));try{await navigator.clipboard.writeText(code);toast('설정 코드를 복사했어요. 다른 브라우저의 AI 설정에서 「설정 코드 붙여넣기」를 누르세요')}catch{prompt('아래 코드를 복사하세요',code)}};
@@ -3309,8 +3311,25 @@ async function connect(restored){
     if(first){projects=projects.filter(x=>x.id!==first.id);openProject(JSON.parse(JSON.stringify(first)))}
   }
   refreshPlist();
+  gdsInit();
+  try{const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'',location.pathname+location.hash);await switchTo(q)}}catch{}
   try{const q=new URLSearchParams(location.search).get('importShorts');if(q){history.replaceState(null,'',location.pathname);await importShorts(q)}}catch{}
   aiState();const g0=gGet();if(!(g0.provider==='claude'?g0.ckey:g0.key))$('aiProg').textContent='AI 기능을 쓰려면 오른쪽 위 AI 설정에 API 키를 넣어 주세요. 대본 붙여넣기는 키 없이도 돼요.';
+}
+/* 구글 드라이브 자동 저장 (gdsync.js): 이 브라우저 저장은 그대로, 드라이브에 사본을 맞춰 둬요 */
+function gdsInit(){
+  if(!window.GDS||db)return; /* claude.ai 아티팩트(계정 저장)에서는 쓰지 않아요 */
+  const summ=()=>listProjects().then(a=>{projects=a.filter(x=>x.id!==P.id).map(x=>({id:x.id,title:x.title,updatedAt:x.updatedAt,ar:x.ar}));refreshPlist()});
+  GDS.hook({
+    lf:{all:async()=>lsGet(),put:async p=>{const o=lsGet();o[p.id]=p;lsSet(o)}},
+    changed:async(kind,ids)=>{if(kind!=='lf')return;const np=ids.includes(P.id)&&lsGet()[P.id];if(np&&(+np.updatedAt||0)>(+P.updatedAt||0)){const p=np;{const s0=sel,st0=step;openProject(JSON.parse(JSON.stringify(p)));sel=Math.min(s0,P.scenes.length-1);setStep(st0)}}
+      else if(P.isSample&&!projects.length){const a=await listProjects();if(a[0]){openProject(JSON.parse(JSON.stringify(a[0])))}}
+      await summ();toast('드라이브에서 프로젝트를 가져왔어요')},
+    media:kind=>{if(kind!=='lf')return;try{imgPreload();cutPreload();auPreload()}catch{}},
+    settings:()=>{try{G0=null;aiState()}catch{}},
+    open:(kind,id)=>{if(kind==='lf')switchTo(id);else location.href='shorts.html?open='+encodeURIComponent(id)}
+  });
+  GDS.start();
 }
 /* 영상 렌더러 연결용: motion-graphic-video 방식처럼 같은 t면 늘 같은 화면 (전체 영상 기준 초) */
 window.seek=T=>{playing=false;window.__capture=true;let acc=0;for(let i=0;i<P.scenes.length;i++){const d=D(P.scenes[i]);if(T<acc+d||i===P.scenes.length-1){if(sel!==i){sel=i;mount(stage,cur())}t=Math.min(d,Math.max(0,T-acc));anim(stage,cur(),t,showSub);return}acc+=d}};
