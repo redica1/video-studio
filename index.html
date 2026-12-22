@@ -923,7 +923,7 @@ const MOTIONS=[['cut','없음 (바로 나타나기)'],['pop','톡 튀어나오�
 const ENERGY=[['high','강하게 · 계속 움직임'],['mid','보통'],['low','차분하게']];
 const BGFX=[['shapes','날아다니는 도형'],['orbs','떠다니는 빛 방울'],['grid','흐르는 격자'],['rays','도는 빛줄기'],['dots','반짝이는 점'],['none','없음']];
 const TRANS=[['dissolve','서서히 겹쳐 넘어가기'],['wipe','색 막이 쓸고 지나가기'],['slide','옆으로 밀어내기'],['zoom','확대하며 넘어가기'],['fade','어둡게 넘어가기'],['cut','바로 넘어가기']];
-const DSTYLE={bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false,kin:false,bgfx:'none',trans:'cut',float:false,energy:'mid'};
+const DSTYLE={bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false,kin:false,bgfx:'none',trans:'dissolve',float:false,energy:'mid'};
 
 /* ---------- 자막 ---------- */
 /* 자막 나누기: Enter(줄바꿈)를 넣은 곳은 꼭 거기서 끊고, 나머지는 한 줄 최대 글자 수 안에서 쉼표·띄어쓰기 자리로 끊어요 */
@@ -1750,7 +1750,7 @@ insp.addEventListener('click',e=>{
   else if(b.id==='fxOffAll'){const old=JSON.parse(JSON.stringify(P.scenes.map(x=>({style:x.style,imgMv:x.imgMv,sfx:x.sfx,cuts:(x.cuts||[]).map(c=>c.kb)}))));
     P.scenes.forEach(x=>{x.style={...x.style,motion:'cut',energy:'low',bgfx:'none',trans:'cut',kin:false,float:false,zoom:false};if(x.imgMv)x.imgMv={z:0,x:0,y:0};(x.cuts||[]).forEach(c=>{c.kb='none'})});
     changed(true);renderThumbs();toast('모든 장면의 등장·움직임·배경 움직임·전환 효과를 없앴어요','되돌리기',()=>{P.scenes.forEach((x,i)=>{x.style=old[i].style;x.imgMv=old[i].imgMv;(x.cuts||[]).forEach((c,j)=>c.kb=old[i].cuts[j])});changed(true);renderThumbs()});return}
-  else if(b.id==='transAll'||b.id==='transOff'){const v=b.id==='transOff'?'cut':(s.style.trans&&s.style.trans!=='cut'?s.style.trans:'slide'),old=P.scenes.map(x=>x.style.trans);P.scenes.forEach(x=>x.style={...x.style,trans:v});if(b.id==='transOff')renderInsp();touch();toast(b.id==='transOff'?'모든 장면 전환을 껐어요 (바로 넘어가기)':`모든 장면 전환을 「${TRANS.find(x=>x[0]===v)[1]}」로 맞췄어요`,'되돌리기',()=>{P.scenes.forEach((x,i)=>x.style={...x.style,trans:old[i]});renderInsp();touch()})}
+  else if(b.id==='transAll'||b.id==='transOff'){const v=b.id==='transOff'?'cut':(s.style.trans&&s.style.trans!=='cut'?s.style.trans:'dissolve'),old=P.scenes.map(x=>x.style.trans);P.scenes.forEach(x=>x.style={...x.style,trans:v});if(b.id==='transOff')renderInsp();touch();toast(b.id==='transOff'?'모든 장면 전환을 껐어요 (바로 넘어가기)':`모든 장면 전환을 「${TRANS.find(x=>x[0]===v)[1]}」로 맞췄어요`,'되돌리기',()=>{P.scenes.forEach((x,i)=>x.style={...x.style,trans:old[i]});renderInsp();touch()})}
   else if(b.id==='applyAll'){P.scenes.forEach(x=>x.style={...s.style});renderThumbs();touch();toast(`${P.scenes.length}개 장면에 같은 스타일을 적용했어요`)}
   else if(b.id==='prevS') selectScene(sel-1);
   else if(b.id==='nextS') selectScene(sel+1);
@@ -1847,7 +1847,7 @@ async function importShorts(pid){
   if(dirty)await saveNow();projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
   const cat=P.cat||'explain',pre=CATS[cat].presets[0].style,scenes=[];let n=0;
   for(const x of sp.scenes||[]){
-    const sc={...blankScene(),style:{...DSTYLE,...pre,trans:'cut'},narration:String(x.narration||''),dur:+x.dur||null};
+    const sc={...blankScene(),style:{...DSTYLE,...pre,trans:'dissolve'},narration:String(x.narration||''),dur:+x.dur||null};
     const c=(x.clips||[])[x.pick>=0?x.pick:(x.clips||[]).length-1];
     if(c){const b=await shGet(c.k);if(b){const k='c'+uid();await idbPut(k,{blob:b});MURL[k]=URL.createObjectURL(b);const m=await vidThumb(MURL[k])||{};
       sc.cuts=[{id:uid(),kind:'video',k,thumb:m.thumb||'',vd:m.vd||0,start:0,end:null,kb:'none',fit:'cover',from:'shorts',ext:'mp4',credit:'쇼츠 · '+(sp.title||'')}];sc.mode='video';n++;
@@ -3334,7 +3334,7 @@ ${memo?'원하는 방향: '+memo:''}
     if(dirty)await saveNow();const made=[];
     for(const [k,x] of list.entries()){
       const scenes=x.scenes.map(y=>{const from=src.scenes[Math.max(0,Math.min(src.scenes.length-1,(+y.from||1)-1))];const c=JSON.parse(JSON.stringify(from));
-        c.id=uid();c.narration=String(y.narration||'');c.dur=null;delete c.tts;delete c.req;delete c.was;c.style={...c.style,trans:'cut'};
+        c.id=uid();c.narration=String(y.narration||'');c.dur=null;delete c.tts;delete c.req;delete c.was;c.style={...c.style,trans:'dissolve'};
         (c.cuts||[]).forEach(q=>{q.id=uid();delete q.len});return c});
       const np={...JSON.parse(JSON.stringify({cat:src.cat,chan:src.chan||'',preset:src.preset||0,rules:src.rules,audio:src.audio,subSt:src.subSt,subMax:src.subMax})),wiz:{stage:'done'},id:uid(),title:String(x.title||`${src.title||'영상'} · 쇼츠 ${k+1}`),topic:src.topic||'',ar:'9:16',fromLong:src.id,updatedAt:Date.now(),scenes};
       projects=projects.filter(q=>q.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
