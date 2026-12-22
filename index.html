@@ -210,6 +210,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .sbc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;cursor:pointer}
 .sbc .box:hover::after{content:'눌러서 꾸미기';position:absolute;right:8px;bottom:8px;background:#000b;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px}
 .sbc .bd{padding:10px 12px;font-size:13px}
+.sbgrid.pcp .sbc:not(.src) .box{cursor:copy}.sbgrid.pcp .sbc:not(.src) .box::after,.sbgrid.pcp .sbc:not(.src) .box:hover::after{content:'여기에 넣기';position:absolute;left:50%;top:12px;right:auto;bottom:auto;transform:translateX(-50%);background:var(--ac);color:#fff;font-size:14px;font-weight:700;border-radius:8px;padding:6px 14px;white-space:nowrap}
+.sbgrid.pcp .sbc.src{outline:3px solid var(--ac);outline-offset:-1px}.sbc .sbacts button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .sbc.dropto{outline:3px solid var(--ac);outline-offset:-1px}
 .sbc textarea{margin-top:8px;font-size:14px;width:100%}
 .sbc .sbmeta{color:var(--mute);margin-top:4px}
@@ -1275,7 +1277,9 @@ function pushRoute(replace){if(routeLock||!P)return;const h=routeOf();if(locatio
 function readRoute(){const m=String(location.hash||'').match(/^#(scenario|style|storyboard|export)(?:\/(\d+))?$/);if(!m)return null;return {step:ROUTES.indexOf(m[1])+1,sel:m[2]?+m[2]-1:null}}
 function goRoute(){const r=readRoute();if(!r||!P)return;routeLock=true;try{if(r.sel!=null&&r.sel>=0&&r.sel<P.scenes.length&&r.sel!==sel){sel=r.sel;cutSel=0;t=D(cur())}if(r.step!==step||r.step===2)setStep(r.step)}finally{routeLock=false}}
 addEventListener('popstate',goRoute);
+let phFrom=null; /* 사진 복제 중인 장면 */
 function setStep(n){
+  if(n!==3)phFrom=null;
   step=n; playing=false;setTimeout(pushRoute,0);
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===n));
   ['v1','v2','v3','v4'].forEach((v,i)=>$(v).classList.toggle('on',i+1===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
@@ -3095,11 +3099,12 @@ function renderBoard(){
   $('sbState').innerHTML='';
   $('rules').value=P.rules||catOf(P).rules.join('\n');
   const g=$('sbgrid'), N=P.scenes.length;
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc" data-i="${i}"><div class="box" title="눌러서 꾸미기" draggable="true"><div class="stage"></div></div><div class="bd">
+  if(phFrom&&!P.scenes.includes(phFrom))phFrom=null;g.classList.toggle("pcp",!!phFrom);
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc${phFrom===s?" src":""}" data-i="${i}"><div class="box" title="눌러서 꾸미기" draggable="true"><div class="stage"></div></div><div class="bd">
    <div class="row" style="justify-content:space-between"><b>${i+1}. ${esc(label(s))}</b><span class="hint" style="margin:0" data-k="dur"></span></div>
    <textarea rows="3" data-k="nar" aria-label="장면 ${i+1} 내레이션" placeholder="이 장면에서 말할 내용">${esc(s.narration)}</textarea>
    <div class="sbmeta" data-k="meta"></div>
-   <div class="sbacts"><button data-a="find">사진 찾기</button><button data-a="up" aria-label="앞으로"${i?'':' disabled'}>↑</button><button data-a="down" aria-label="뒤로"${i<N-1?'':' disabled'}>↓</button><button data-a="split" title="글 칸에서 커서를 둔 곳에서 나눠요. 커서가 없으면 문장 기준으로 반으로 나눠요">나누기</button><button data-a="merge"${i<N-1?'':' disabled'}>다음과 합치기</button><button data-a="dup">복제</button><button data-a="edit">꾸미기</button><button data-a="del" class="dn">삭제</button></div>
+   <div class="sbacts"><button data-a="find">사진 찾기</button>${s.img||hasCuts(s)?`<button data-a="pcopy"${phFrom===s?' class="on"':''}>${phFrom===s?'복제 끝내기':'사진 복제'}</button>`:''}<button data-a="up" aria-label="앞으로"${i?'':' disabled'}>↑</button><button data-a="down" aria-label="뒤로"${i<N-1?'':' disabled'}>↓</button><button data-a="split" title="글 칸에서 커서를 둔 곳에서 나눠요. 커서가 없으면 문장 기준으로 반으로 나눠요">나누기</button><button data-a="merge"${i<N-1?'':' disabled'}>다음과 합치기</button><button data-a="dup">장면 복제</button><button data-a="edit">꾸미기</button><button data-a="del" class="dn">삭제</button></div>
    <div class="cks"></div></div></div>`).join('');
   g.querySelectorAll('.sbc').forEach(card=>{const el=card.querySelector('.stage');el.dataset.base=`transform:scale(${card.querySelector('.box').clientWidth/SW()});`;paintCard(card)});
   sbCount();
@@ -3175,6 +3180,15 @@ async function phMany(files){
 }
 $('phMany').onchange=e=>{const f=[...e.target.files];e.target.value='';phMany(f)};
 /* 카드에 사진 파일을 끌어다 놓으면 그 장면에, 카드 그림을 다른 카드로 끌면 서로 바꿔요 */
+/* 사진 복제: 사진·영상만 다른 장면에 넣어요 (문장·목소리는 그대로) */
+async function phPaste(to){
+  const o=phFrom;if(!o||o===to)return;
+  if(o.img&&!o.img.k&&/^data:/.test(o.img.url||'')){try{o.img={k:await phStore(await (await fetch(o.img.url)).blob())}}catch{}} /* 프로젝트에 같은 사진이 여러 번 들어가 커지지 않게 */
+  if(!P.scenes.includes(to))return;
+  for(const k of ['img','imgFit','imgPos','imgMv','cuts','mode','media','tpl','f','cat','footOnly','footDim'])if(o[k]===undefined)delete to[k];else to[k]=JSON.parse(JSON.stringify(o[k]));
+  (to.cuts||[]).forEach(c=>c.id=uid());delete to._cuts;touch();renderThumbs();const y=scrollY;renderBoard();scrollTo(0,y)}
+$('sbgrid').addEventListener('click',e=>{if(!phFrom||!e.target.closest('.box'))return;e.stopImmediatePropagation();const c=e.target.closest('.sbc'),s=c&&P.scenes[+c.dataset.i];if(s)phPaste(s)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phFrom){phFrom=null;if(step===3)renderBoard()}});
 let phDrag=null;const phCard=e=>e.target.closest&&e.target.closest('.sbc'),phOff=()=>document.querySelectorAll('.sbc.dropto').forEach(c=>c.classList.remove('dropto'));
 $('sbgrid').addEventListener('dragstart',e=>{const c=phCard(e);if(!c||!e.target.closest('.box'))return;phDrag=+c.dataset.i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','')});
 $('sbgrid').addEventListener('dragend',()=>{phDrag=null;phOff()});
@@ -3205,6 +3219,7 @@ $('sbgrid').addEventListener('click',e=>{
   if(!b){if(e.target.closest('.box')){sel=i;t=D(s);setStep(2)}return}
   const a=b.dataset.a, old=JSON.parse(JSON.stringify(S)), undo=msg=>toast(msg,'되돌리기',()=>{P.scenes=old;touch();renderBoard()});
   if(a==='edit'){sel=i;t=D(s);setStep(2);return}
+  if(a==='pcopy'){phFrom=phFrom===s?null:s;const y=scrollY;renderBoard();scrollTo(0,y);return}
   if(a==='find'){sel=i;if(!SRC.touched){SRC.p='wki';SRC.touched=1}openSrc();SRC.board=s;return}
   if(a==='zoom'){s.style.zoom=false;touch();paintCard(card);sbCount();return}
   if(a==='up'&&i>0){[S[i-1],S[i]]=[S[i],S[i-1]]}
