@@ -1,3 +1,4 @@
+/*! mp4-muxer 5.2.2 | MIT License | Copyright (c) 2023 Vanilagy */
 "use strict";
 var Mp4Muxer = (() => {
   var __defProp = Object.defineProperty;
