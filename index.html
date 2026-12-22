@@ -202,6 +202,14 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pswatch{display:inline-flex;gap:3px;margin-right:6px;vertical-align:-1px}.pswatch i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
 /* step 3 storyboard */
 #v3{grid-template-columns:minmax(0,1fr)}
+#v3.side{grid-template-columns:minmax(0,1fr) 380px}#v3.side>.card,#v3.side>.sbgrid{grid-column:1}
+#sbSide{grid-column:2;grid-row:1/span 2;position:sticky;top:100px;max-height:calc(100vh - 112px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px;align-content:start}
+#sbSide[hidden]{display:none}#sbSide .sbsh{display:flex;gap:8px;align-items:center;position:sticky;top:-14px;margin:-14px -14px 0;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}#sbSide .sbsh b{flex:1;font-size:15px}
+#sbSide #insp{max-height:none;overflow:visible;padding:0;border:0;box-shadow:none;background:none}
+#sbSide .stagewrap{width:100%;margin:0 auto}body.vert #sbSide .stagewrap{width:200px;max-width:200px}
+#sbSide #narrBox,#sbSide #subBtn,#sbSide #ytBtn,#sbSide #fsBtn,#sbSide .playcont{display:none}
+.sbc.cur{outline:3px solid var(--ac);outline-offset:-1px}
+@media(max-width:1000px){#v3.side{grid-template-columns:minmax(0,1fr)}#sbSide{position:fixed;top:0;right:0;bottom:0;width:min(100%,380px);max-height:none;z-index:60;border-radius:0}}
 .rulesbox{margin-top:12px}.rulesbox summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
 .rulesbox textarea{margin-top:8px}
 .sbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
@@ -507,6 +515,7 @@ header #newP{flex:none}
     </details>
   </div>
   <div class="sbgrid" id="sbgrid"></div>
+  <aside id="sbSide" aria-label="장면 스타일" hidden><div class="sbsh"><b id="sbSideT"></b><button class="btn sm" id="sbBig">크게 보기</button><button class="btn sm" id="sbClose">닫기</button></div></aside>
 </section>
 
 <!-- 4. 내보내기 -->
@@ -1276,15 +1285,27 @@ function readRoute(){const m=String(location.hash||'').match(/^#(scenario|style|
 function goRoute(){const r=readRoute();if(!r||!P)return;routeLock=true;try{if(r.sel!=null&&r.sel>=0&&r.sel<P.scenes.length&&r.sel!==sel){sel=r.sel;cutSel=0;t=D(cur())}if(r.step!==step||r.step===2)setStep(r.step)}finally{routeLock=false}}
 addEventListener('popstate',goRoute);
 let phFrom=null; /* 사진 복제 중인 장면 */
+/* 스토리보드 오른쪽에 장면 스타일 열기 */
+let sbOpen=false,sbSc=null;
+function sbSideLay(){const v=$('v3'),d=$('sbSide');v.classList.toggle('side',sbOpen);d.hidden=!sbOpen;if(sbOpen){d.append($('stageBox'),$('insp'));$('stageBox').style.display=''}else{const b=$('stageBox');if(step===3){b.style.display='none';document.body.appendChild(b)}if($('insp').parentNode!==$('v2'))$('v2').appendChild($('insp'))}}
+function sbShow(i){const first=!sbOpen;playing=false;sel=i;cutSel=0;sbSc=P.scenes[i];sbOpen=true;t=D(cur());if(first){sbSideLay();try{auPreload()}catch{}}sbPanel();$('sbSide').scrollTop=0;
+  if(first){const c=document.querySelector(`#sbgrid .sbc[data-i="${i}"]`);if(c)requestAnimationFrame(()=>c.scrollIntoView({block:'center'}))}}
+function sbPanel(){if(!sbOpen)return;let i=P.scenes.indexOf(sbSc);if(i<0){i=Math.min(sel,P.scenes.length-1);sbSc=P.scenes[i]}sel=i;t=Math.min(t,D(cur()));$('sbSideT').textContent=`${i+1}번 장면`;
+  document.querySelectorAll('#sbgrid .sbc').forEach(c=>c.classList.toggle('cur',+c.dataset.i===i));renderInsp();const k=`scale(${sw.clientWidth/SW()})`;stage.style.transform=k;stage.dataset.base=`transform:${k};`;mountMain()}
+function sbHide(){if(!sbOpen)return;sbOpen=false;sbSc=null;playing=false;sbSideLay();document.querySelectorAll('#sbgrid .sbc.cur').forEach(c=>c.classList.remove('cur'))}
+/* 오른쪽에서 고치면 왼쪽 카드도 같이 바뀌어요 */
+let sbT=0;function sbSync(i){if(step!==3||!sbOpen)return;clearTimeout(sbT);sbT=setTimeout(()=>{const s=P.scenes[i],c=document.querySelector(`#sbgrid .sbc[data-i="${i}"]`);if(!s||!c||step!==3)return;
+  if(c.dataset.lb!==label(s)+(s.img||hasCuts(s)?1:0)){renderBoard(true);return}const ta=c.querySelector('textarea');if(ta&&ta!==document.activeElement&&ta.value!==s.narration)ta.value=s.narration;paintCard(c);sbCount()},150)}
+$('sbClose').onclick=()=>sbHide();$('sbBig').onclick=()=>setStep(2);
 function setStep(n){
-  if(n!==3)phFrom=null;
+  if(n!==3){phFrom=null;sbOpen=false;sbSc=null;sbSideLay()}
   step=n; playing=false;setTimeout(pushRoute,0);
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===n));
   ['v1','v2','v3','v4'].forEach((v,i)=>$(v).classList.toggle('on',i+1===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
   const box=$('stageBox');
   if(n===2) $('slot2').appendChild(box); else if(n===4) $('slot3').appendChild(box);
-  box.style.display=n===1||n===3?'none':'';
-  if(n===1||n===3)document.body.appendChild(box);
+  if(!(n===3&&sbOpen)){box.style.display=n===1||n===3?'none':'';
+  if(n===1||n===3)document.body.appendChild(box)}
   if(n===1){renderWiz();renderList()}
   if(n===2){renderThumbs();renderInsp()}
   if(n===3){renderBoard()}
@@ -1443,16 +1464,18 @@ function renderThumbs(){
   box.querySelectorAll('.th').forEach((b,i)=>drawThumb(i));
 }
 function drawThumb(i){
+  sbSync(i);
   const b=document.querySelector(`#thumbs .th[data-i="${i}"]`); if(!b) return;
   const el=b.querySelector('.stage'), s=P.scenes[i];
   el.dataset.base='transform:scale(.1);'; mount(el,s); anim(el,s,D(s),false);
 }
 $('thumbs').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;selectScene(+b.dataset.i)});
 function selectScene(i){
+  if(sbOpen){i=Math.max(0,Math.min(P.scenes.length-1,i));sbShow(i);document.querySelector(`#sbgrid .sbc[data-i="${i}"]`)?.scrollIntoView({block:'nearest'});return}
   if(Math.max(0,Math.min(P.scenes.length-1,i))!==sel)cutSel=0;sel=Math.max(0,Math.min(P.scenes.length-1,i));t=D(cur());playing=false;
   document.querySelectorAll('#thumbs .th').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===sel));if(playTo==null)setTimeout(upToLbl,0);
   document.querySelector(`#thumbs .th[data-i="${sel}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
-  if(step===2){renderInsp();pushRoute(true)}
+  if(step===2||sbOpen){renderInsp();pushRoute(true)}
   mountMain();renderNarr();
 }
 function renderNarr(){const s=cur();$('narrBox').innerHTML=`<span class="hint" style="margin:0">장면 ${sel+1} 내레이션</span><div>${esc(s.narration)||'<span class="hint">내레이션이 비어 있어요</span>'}</div>`}
@@ -2287,7 +2310,7 @@ async function makeIlls(list,btn){
       const prompt=`Create one 16:9 illustration for a YouTube explainer video scene. Style: ${st[2].replace('ACC',(sc.style&&sc.style.ac)||'#2563eb')}. Keep the same style as the other scenes of this video. Scene: ${desc}. Do not draw any text, letters, numbers, logos or watermarks. Leave calm empty space so captions can sit at the bottom.`;
       const blob=await shrink(await illFetch(prompt,w=>say(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중… (${n}/${list.length})`)));
       const k='img:'+uid();await idbPut(k,{blob});const old=sc.img&&sc.img.k;IMGURL[k]=URL.createObjectURL(blob);sc.img={k};
-      n++;touch();if(sc===cur()){mountMain();if(step===2){renderInsp();drawThumb(sel)}}else if(step===2)renderThumbs();
+      n++;touch();if(sc===cur()){mountMain();if(step===2||sbOpen){renderInsp();drawThumb(sel)}}else if(step===2)renderThumbs();
     }
     say('');toast(`그림 ${n}장을 만들었어요`);
   }catch(e){toast((e&&e.message||'그림을 만들지 못했어요')+(n?` (${n}장은 만들었어요)`:''));say('')}
@@ -2471,7 +2494,7 @@ async function makeAllVoices(only){
   try{
     if(!list.length){toast('모든 장면 목소리가 이미 만들어져 있어요');return}
     const wait=w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다렸다가 이어서 만들어요… (${n} / ${list.length} 완료)`);
-    const after=()=>{if(step===1){try{pvSayLabels();pvTimes()}catch{}}touch();if(step===4){renderStats();drawTL()}if(step===2)renderInsp()};
+    const after=()=>{if(step===1){try{pvSayLabels();pvTimes()}catch{}}touch();if(step===4){renderStats();drawTL()}if(step===2||sbOpen)renderInsp()};
     let i=0;
     /* 톤을 맞추려고 먼저 대본 전체를 한 번에 읽혀 문단마다 잘라요 (안 되면 12개씩 묶어서) */
     if(only==null&&list.length>1){const tot=list.reduce((a,s)=>a+String(s.narration).length,0),c0=await Promise.all(list.map(s=>idbGet(vKey(s))));
@@ -3111,20 +3134,21 @@ function checks(s,i,el){
   return out;
 }
 const label=s=>{const m=modeOf(s);if(m==='video')return `영상${hasCuts(s)?` ${s.cuts.length}개`:' (비어 있음)'}${!s.footOnly&&(s.media||'motion')==='motion'?' + '+TPL[s.tpl].n:''}`;if(m==='photo')return s.media==='ai'?'AI 그림':'사진';return TPL[s.tpl].n};
-function renderBoard(){
+function renderBoard(keep){
+  const y0=scrollY;
   const ap=P.approved, ok=ap&&ap.sig===sig();
   $('sbState').innerHTML='';
   $('rules').value=P.rules||catOf(P).rules.join('\n');
   const g=$('sbgrid'), N=P.scenes.length;
   if(phFrom&&!P.scenes.includes(phFrom))phFrom=null;g.classList.toggle("pcp",!!phFrom);
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc${phFrom===s?" src":""}" data-i="${i}"><div class="box" title="눌러서 꾸미기" draggable="true"><div class="stage"></div></div><div class="bd">
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc${phFrom===s?" src":""}" data-i="${i}" data-lb="${esc(label(s)+(s.img||hasCuts(s)?1:0))}"><div class="box" title="눌러서 꾸미기" draggable="true"><div class="stage"></div></div><div class="bd">
    <div class="row" style="justify-content:space-between"><b>${i+1}. ${esc(label(s))}</b><span class="hint" style="margin:0" data-k="dur"></span></div>
    <textarea rows="3" data-k="nar" aria-label="장면 ${i+1} 내레이션" placeholder="이 장면에서 말할 내용">${esc(s.narration)}</textarea>
    <div class="sbmeta" data-k="meta"></div>
    <div class="sbacts"><button data-a="find">사진 찾기</button>${s.img||hasCuts(s)?`<button data-a="pcopy"${phFrom===s?' class="on"':''}>${phFrom===s?'복제 끝내기':'사진 복제'}</button>`:''}<button data-a="up" aria-label="앞으로"${i?'':' disabled'}>↑</button><button data-a="down" aria-label="뒤로"${i<N-1?'':' disabled'}>↓</button><button data-a="split" title="글 칸에서 커서를 둔 곳에서 나눠요. 커서가 없으면 문장 기준으로 반으로 나눠요">나누기</button><button data-a="merge"${i<N-1?'':' disabled'}>다음과 합치기</button><button data-a="dup">장면 복제</button><button data-a="edit">꾸미기</button><button data-a="del" class="dn">삭제</button></div>
    <div class="cks"></div></div></div>`).join('');
   g.querySelectorAll('.sbc').forEach(card=>{const el=card.querySelector('.stage');el.dataset.base=`transform:scale(${card.querySelector('.box').clientWidth/SW()});`;paintCard(card)});
-  sbCount();
+  sbCount();if(sbOpen){if(keep)document.querySelectorAll('#sbgrid .sbc').forEach(c=>c.classList.toggle('cur',+c.dataset.i===sel));else sbPanel()}if(step===3&&scrollY!==y0)scrollTo(0,y0);
 }
 function sbMeta(card){const s=P.scenes[+card.dataset.i],d=D(s);
   card.querySelector('[data-k=dur]').innerHTML=d>LONG?`<span class="long">${d.toFixed(1)}초</span>`:`${d.toFixed(1)}초`;
@@ -3211,8 +3235,8 @@ $('sbgrid').addEventListener('dragstart',e=>{const c=phCard(e);if(!c||!e.target.
 $('sbgrid').addEventListener('dragend',()=>{phDrag=null;phOff()});
 $('v3').addEventListener('dragover',e=>{if(phDrag==null&&![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();phOff();const c=phCard(e);if(c)c.classList.add('dropto')});
 $('v3').addEventListener('drop',async e=>{const c=phCard(e),fs=[...e.dataTransfer.files],from=phDrag;phDrag=null;phOff();if(from==null&&!fs.length)return;e.preventDefault();
-  if(from==null&&(fs.length>1||!c)){phMany(fs);return}
-  if(!c)return;const s=P.scenes[+c.dataset.i];
+  const sd=!c&&e.target.closest('#sbSide');if(from==null&&(fs.length>1||!c&&!sd)){phMany(fs);return}
+  if(!c&&(!sd||from!=null))return;const s=c?P.scenes[+c.dataset.i]:sbSc;
   if(from!=null){const o=P.scenes[from];if(!o||o===s)return;const K=['img','imgFit','imgPos','imgMv','cuts','_cuts','mode','media','tpl','f','cat','footOnly','footDim','_mtpl','_mf','_pmedia'];for(const k of K){const v=s[k];if(o[k]===undefined)delete s[k];else s[k]=o[k];if(v===undefined)delete o[k];else o[k]=v}}
   else{try{const bm=await createImageBitmap(fs[0]);const k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos}catch(x){toast('사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요');return}}
   touch();renderThumbs();renderBoard()});
@@ -3226,18 +3250,18 @@ function splitText(txt,pos){
 }
 $('sbgrid').addEventListener('input',e=>{
   const ta=e.target.closest('textarea[data-k=nar]');if(!ta)return;const card=ta.closest('.sbc'),s=P.scenes[+card.dataset.i];
-  s.narration=ta.value;sbMeta(card);touch();
+  s.narration=ta.value;sbMeta(card);touch();if(sbOpen&&s===sbSc){const f=$('fld-nar');if(f)f.value=s.narration}
 });
 ['keyup','mouseup','select','input'].forEach(ev=>$('sbgrid').addEventListener(ev,e=>{const ta=e.target.closest&&e.target.closest('textarea[data-k=nar]');if(ta)ta.dataset.pos=ta.selectionStart}));
 $('sbgrid').addEventListener('change',e=>{const ta=e.target.closest('textarea[data-k=nar]');if(!ta)return;paintCard(ta.closest('.sbc'));sbCount()});
 $('sbgrid').addEventListener('click',e=>{
   const card=e.target.closest('.sbc'); if(!card) return; const i=+card.dataset.i, S=P.scenes, s=S[i];
   const b=e.target.closest('button[data-a]');
-  if(!b){if(e.target.closest('.box')){sel=i;t=D(s);setStep(2)}return}
+  if(!b){if(e.target.closest('.box'))sbShow(i);return}
   const a=b.dataset.a, old=JSON.parse(JSON.stringify(S)), undo=msg=>toast(msg,'되돌리기',()=>{P.scenes=old;touch();renderBoard()});
-  if(a==='edit'){sel=i;t=D(s);setStep(2);return}
+  if(a==='edit'){sbShow(i);return}
   if(a==='pcopy'){phFrom=phFrom===s?null:s;const y=scrollY;renderBoard();scrollTo(0,y);return}
-  if(a==='find'){sel=i;if(!SRC.touched){SRC.p=GDU?'gd':'wki';SRC.touched=1}openSrc(s);return}
+  if(a==='find'){sel=i;if(sbOpen)sbShow(i);if(!SRC.touched){SRC.p=GDU?'gd':'wki';SRC.touched=1}openSrc(s);return}
   if(a==='zoom'){s.style.zoom=false;touch();paintCard(card);sbCount();return}
   if(a==='up'&&i>0){[S[i-1],S[i]]=[S[i],S[i-1]]}
   else if(a==='down'&&i<S.length-1){[S[i+1],S[i]]=[S[i],S[i+1]]}
