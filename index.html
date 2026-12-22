@@ -612,15 +612,13 @@ header #newP{flex:none}
 </dialog>
 <dialog id="srcDlg" aria-labelledby="srcTitle">
   <div class="row" style="justify-content:space-between"><h2 id="srcTitle">소재 찾기</h2><button class="btn sm" id="srcClose">닫기</button></div>
-  <p class="hint" style="margin:2px 0 10px">Pexels·Pixabay는 무료로 상업 영상에 써도 되는 영상·사진이에요. 위키미디어는 저작권이 끝난 명화가 많아요. 결과를 누르면 지금 장면에 컷으로 들어가요.</p>
-  <div class="chips" id="srcProv"></div>
+  <div class="chips" id="srcProv" style="margin-top:10px"></div>
   <div class="row" style="margin-top:10px"><input type="text" id="srcQ" class="grow" placeholder="예: museum gallery, Starry Night Van Gogh" autocomplete="off"><button class="btn pri" id="srcGo">검색</button><button class="btn" id="srcAi">AI 검색어 추천</button></div>
   <div class="chips" id="srcSug" style="margin-top:8px;align-items:center"></div>
   <div id="srcKey"></div>
   <div id="srcRes" class="sgrid"></div>
   <div class="row" style="margin-top:8px"><button class="btn sm" id="srcMore" disabled>더 보기</button><span class="hint" style="margin:0">영상은 마우스를 올리면 미리 재생돼요.</span></div>
-  <hr>
-  <div class="row"><button class="btn" id="srcAuto">소재 없는 장면 모두 자동으로 채우기</button><span class="hint grow" id="srcAutoMsg" style="margin:0">AI가 장면마다 검색어를 만들고, 위에서 고른 곳에서 첫 결과를 넣어요.</span></div>
+  <div class="row" id="srcAutoRow" style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><button class="btn" id="srcAuto">소재 없는 장면 모두 자동으로 채우기</button><span class="hint grow" id="srcAutoMsg" style="margin:0">AI가 장면마다 검색어를 만들고, 위에서 고른 곳에서 첫 결과를 넣어요.</span></div>
 </dialog>
 <dialog id="vDlg" aria-labelledby="vDlgT">
   <h2 id="vDlgT">목소리 고르기</h2>
@@ -1986,9 +1984,26 @@ async function dlRun(){dlOn=true;while(dlQ.length){const c=dlQ.shift();if(c.k)co
 async function cutBlob(c){if(c.k){const r=await idbGet(c.k);if(r&&r.blob)return r.blob}if(okUrl(c.url)){try{const r=await fetch(c.url);if(r.ok)return await r.blob()}catch{}}return null}
 
 /* ---------- 소재 검색: Pexels · Pixabay · 위키미디어 커먼즈 ---------- */
-const PROVS=[['pxv','Pexels 영상','pexels','video'],['pxp','Pexels 사진','pexels','image'],['pbv','Pixabay 영상','pixabay','video'],['pbp','Pixabay 사진','pixabay','image'],['wki','위키미디어 명화·사진','','image'],['wkv','위키미디어 영상','','video']];
+const PROVS=[...(GDU?[['gd','내 드라이브','','image']]:[]),['pxv','Pexels 영상','pexels','video'],['pxp','Pexels 사진','pexels','image'],['pbv','Pixabay 영상','pixabay','video'],['pbp','Pixabay 사진','pixabay','image'],['wki','위키미디어 명화·사진','','image'],['wkv','위키미디어 영상','','video']];
 const provErr=(st,who)=>st===401||st===403||st===400?`${who} 키가 맞지 않아요. 아래에서 키를 다시 넣어 주세요.`:st===429?`${who} 검색 한도에 걸렸어요. 잠시 뒤 다시 해 주세요.`:`${who} 검색이 안 됐어요 (${st})`;
+/* 내 구글 드라이브 사진: 검색어가 없으면 최근 사진, 폴더를 고르면 그 폴더 사진 */
+async function gdApi(path){const tk=await GDS.token(true),r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw {message:`드라이브를 불러오지 못했어요 (${r.status})`};return r}
+async function gdSearch(q,page){
+  if(page===1)SRC.tok='';else if(!SRC.tok)return [];
+  const e=x=>x.replace(/\\/g,'\\\\').replace(/'/g,"\\'"),w=["mimeType contains 'image/'","trashed=false","not name contains 'lf_'","not name contains 'sh_'"];
+  if(SRC.dir)w.push(`'${SRC.dir}' in parents`);if(q)w.push(`fullText contains '${e(q)}'`);
+  const list=async w=>(await gdApi(`files?pageSize=40&supportsAllDrives=true&includeItemsFromAllDrives=true${/fullText/.test(w)?'':'&orderBy=modifiedTime desc'}&fields=nextPageToken,files(id,name,thumbnailLink,parents)&q=${encodeURIComponent(w)}${SRC.tok?'&pageToken='+encodeURIComponent(SRC.tok):''}`)).json();
+  const j=await list(w.join(' and '));let fs=j.files||[];SRC.tok=j.nextPageToken||'';
+  if(page===1&&!SRC.dir){ /* 폴더: 이름이 맞는 폴더 + 나온 사진이 들어 있는 폴더 */
+    const d={};if(q)for(const f of (await (await gdApi(`files?pageSize=8&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=files(id,name)&q=${encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${e(q)}'`)}`)).json()).files||[])d[f.id]=f.name;
+    await Promise.all([...new Set(fs.flatMap(f=>f.parents||[]))].filter(id=>!d[id]).slice(0,8).map(async id=>{try{d[id]=(await (await gdApi(`files/${id}?fields=name&supportsAllDrives=true`)).json()).name}catch{}}));
+    SRC.dirs=Object.entries(d).slice(0,12)}
+  return fs.map(f=>({kind:'image',id:f.id,url:okUrl(f.thumbnailLink).replace(/=s\d+$/,'=s2400'),thumb:okUrl(f.thumbnailLink).replace(/=s\d+$/,'=s400'),credit:f.name,title:f.name,from:'drive',sid:'gd'+f.id}));
+}
+/* 고른 사진 받기. 드라이브 미리보기 주소는 아이폰 HEIC도 JPG로 줘요 */
+async function srcBlob(x){try{if(x.url){const r=await fetch(x.url,{referrerPolicy:'no-referrer'});if(r.ok)return await r.blob()}}catch{}if(x.from==='drive')return (await gdApi(`files/${x.id}?alt=media&supportsAllDrives=true`)).blob();throw 0}
 async function provSearch(p,q,page){
+  if(p==='gd')return gdSearch(q,page);
   const g=gGet(),per=24;
   if(p==='pxv'||p==='pxp'){if(!g.pexels)throw {nokey:'pexels'};
     const u=p==='pxv'?`https://api.pexels.com/videos/search?query=${encodeURIComponent(q)}&per_page=${per}&page=${page}&orientation=landscape`:`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=${per}&page=${page}&orientation=landscape`;
@@ -2022,31 +2037,32 @@ async function wkFind(q){q=String(q||'').trim();if(!q){toast('찾을 그림 이�
     if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='찾기'}}
   const s=cur();if(modeOf(s)==='tpl'){setMode(s,'photo');changed(true);thLabel()}
   SRC.p='wki';SRC.touched=1;s.q=q;openSrc()}
-function openSrc(){
-  SRC.board=null;
+function openSrc(board){
+  SRC.board=board||null;SRC.dir='';
   const s=cur(),g=gGet();SRC.p=SRC.p||'pxv';if(!g.pexels&&!g.pixabay&&!SRC.touched)SRC.p='wki';
-  $('srcTitle').textContent=`소재 찾기 · 장면 ${sel+1}`;$('srcQ').value=s.q||SRC.q||'';SRC.res=[];SRC.sug=s.qs||[];srcRender();$('srcRes').innerHTML='<p class="hint">검색어를 넣고 검색을 누르거나, 「AI 검색어 추천」을 눌러 보세요. 영어로 찾으면 훨씬 많이 나와요.</p>';
-  $('srcDlg').showModal();if($('srcQ').value&&(SRC.p.startsWith('wk')||(SRC.p.startsWith('px')?g.pexels:g.pixabay)))srcGo(1);
+  $('srcTitle').textContent=`소재 찾기 · 장면 ${sel+1}`;$('srcQ').value=SRC.p==='gd'?'':s.q||SRC.q||'';SRC.res=[];SRC.sug=s.qs||[];srcRender();$('srcRes').innerHTML='<p class="hint">검색어를 넣고 검색을 누르거나, 「AI 검색어 추천」을 눌러 보세요. 영어로 찾으면 훨씬 많이 나와요.</p>';
+  $('srcDlg').showModal();if(SRC.p==='gd')srcGo(1);else if($('srcQ').value&&(SRC.p.startsWith('wk')||(SRC.p.startsWith('px')?g.pexels:g.pixabay)))srcGo(1);
 }
 function srcRender(){
   const g=gGet(),pv=PROVS.find(x=>x[0]===SRC.p)||PROVS[0],need=pv[2]&&!g[pv[2]];
   $('srcProv').innerHTML=PROVS.map(([k,n])=>`<button class="chip" data-sp="${k}" aria-pressed="${k===SRC.p}">${n}</button>`).join('');
-  $('srcSug').innerHTML=SRC.sug.length?'<span class="hint" style="margin:0 4px 0 0">추천 검색어</span>'+SRC.sug.map(x=>`<button class="chip" data-sq="${esc(x)}">${esc(x)}</button>`).join(''):'';
+  $('srcAi').hidden=SRC.p==='gd';$('srcAutoRow').hidden=!!SRC.board||SRC.p==='gd';
+  if(SRC.p==='gd'){$('srcSug').innerHTML=(SRC.dir?'<button class="chip" data-gf="">← 전체</button>':'')+(SRC.dirs||[]).map(([id,n])=>`<button class="chip" data-gf="${esc(id)}" aria-pressed="${SRC.dir===id}">📁 ${esc(n)}</button>`).join('')}else $('srcSug').innerHTML=SRC.sug.length?'<span class="hint" style="margin:0 4px 0 0">추천 검색어</span>'+SRC.sug.map(x=>`<button class="chip" data-sq="${esc(x)}">${esc(x)}</button>`).join(''):'';
   $('srcKey').innerHTML=need?`<div class="keybox"><b>${pv[2]==='pexels'?'Pexels':'Pixabay'} 무료 API 키를 한 번만 넣어 주세요</b>
     <ol><li><a href="${pv[2]==='pexels'?'https://www.pexels.com/api/new/':'https://pixabay.com/api/docs/'}" target="_blank" rel="noopener">${pv[2]==='pexels'?'Pexels API 페이지':'Pixabay API 안내 페이지'}</a>에서 무료로 가입해요.</li><li>${pv[2]==='pexels'?'「Your API Key」에 나온 키를 복사해요.':'페이지 중간 「key」 칸에 나온 키를 복사해요.'}</li><li>아래 칸에 붙여넣고 저장해요. 키는 이 브라우저에만 저장돼요.</li></ol>
     <div class="row"><input type="password" id="srcKeyIn" class="grow" placeholder="API 키" autocomplete="off" spellcheck="false"><button class="btn sm pri" id="srcKeySave" data-kk="${pv[2]}">저장</button></div></div>`:'';
 }
 async function srcGo(page){
-  const q=$('srcQ').value.trim();if(!q){toast('검색어를 넣어 주세요');return}if(SRC.busy)return;
-  SRC.busy=true;SRC.q=q;SRC.page=page;const box=$('srcRes');if(page===1){box.innerHTML='<p class="hint">찾는 중…</p>';SRC.res=[]}
+  const gd=SRC.p==='gd',q=$('srcQ').value.trim();if(!q&&!gd){toast('검색어를 넣어 주세요');return}if(SRC.busy)return;
+  SRC.busy=true;if(!gd)SRC.q=q;SRC.page=page;const box=$('srcRes');if(page===1){box.innerHTML='<p class="hint">찾는 중…</p>';SRC.res=[]}
   $('srcMore').disabled=true;
-  try{const r=await provSearch(SRC.p,q,page);SRC.res=page===1?r:[...SRC.res,...r];cur().q=q;touch();srcGrid();$('srcMore').disabled=r.length<12}
+  try{const r=await provSearch(SRC.p,q,page);SRC.res=page===1?r:[...SRC.res,...r];if(gd)srcRender();else{cur().q=q;touch()}srcGrid();$('srcMore').disabled=gd?!SRC.tok:r.length<12}
   catch(e){if(e&&e.nokey){srcRender();box.innerHTML='<p class="hint">위에 키를 넣으면 바로 검색돼요. 키 없이 쓰려면 위키미디어를 고르세요.</p>'}else box.innerHTML=`<p class="warnt">${esc(e&&e.message||'검색이 안 됐어요. 인터넷 연결을 확인해 주세요.')}</p>`}
   SRC.busy=false;
 }
 function srcGrid(){
   const used=new Set(P.scenes.flatMap(s=>(s.cuts||[]).map(c=>c.sid)).filter(Boolean));
-  $('srcRes').innerHTML=SRC.res.length?SRC.res.map((x,i)=>`<button class="sres${used.has(x.sid)?' used':''}" data-ri="${i}" title="${esc(x.title||x.credit)}"><img src="${esc(x.thumb||'')}" alt="" loading="lazy"><span class="bdg">${x.kind==='video'?`영상 ${x.vd?Math.round(x.vd)+'초':''}`:'사진'}</span>${used.has(x.sid)?'<span class="bdg u">넣음</span>':''}<small>${esc(x.credit)}</small></button>`).join(''):'<p class="hint">찾은 게 없어요. 다른 낱말이나 영어로 찾아보세요.</p>';
+  $('srcRes').innerHTML=SRC.res.length?SRC.res.map((x,i)=>`<button class="sres${used.has(x.sid)?' used':''}" data-ri="${i}" title="${esc(x.title||x.credit)}"><img src="${esc(x.thumb||'')}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="bdg">${x.kind==='video'?`영상 ${x.vd?Math.round(x.vd)+'초':''}`:'사진'}</span>${used.has(x.sid)?'<span class="bdg u">넣음</span>':''}<small>${esc(x.credit)}</small></button>`).join(''):'<p class="hint">찾은 게 없어요. 다른 낱말이나 영어로 찾아보세요.</p>';
 }
 function addCut(x,s){s=s||cur();s.cuts=s.cuts||[];const c={id:uid(),kind:x.kind,url:x.url,thumb:x.thumb,vd:x.vd||0,start:0,end:null,kb:x.kind==='image'?'in':'none',fit:x.from==='wikimedia'&&x.kind==='image'?'contain':'cover',credit:x.credit,link:x.link,from:x.from,sid:x.sid};
   s.cuts.push(c);cutFetchLater(c);return c}
@@ -2088,14 +2104,15 @@ JSON만 답해: {"q":[["장면1 검색어","…","…"],["장면2 검색어","�
 $('srcDlg').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='srcClose'){$('srcDlg').close();return}
-  if(b.dataset.sp){SRC.p=b.dataset.sp;SRC.touched=1;srcRender();SRC.res=[];if($('srcQ').value.trim())srcGo(1);else $('srcRes').innerHTML='';return}
+  if(b.dataset.sp){if((SRC.p==='gd')!==(b.dataset.sp==='gd'))$('srcQ').value=b.dataset.sp==='gd'?'':cur().q||SRC.q||'';SRC.p=b.dataset.sp;SRC.touched=1;SRC.dir='';srcRender();SRC.res=[];if($('srcQ').value.trim()||SRC.p==='gd')srcGo(1);else $('srcRes').innerHTML='';return}
+  if(b.dataset.gf!=null){SRC.dir=b.dataset.gf;$('srcQ').value='';srcGo(1);return}
   if(b.dataset.sq!=null){$('srcQ').value=b.dataset.sq;srcGo(1);return}
   if(b.id==='srcGo'){srcGo(1);return}
   if(b.id==='srcMore'){srcGo(SRC.page+1);return}
   if(b.id==='srcAi'){srcAi(b);return}
   if(b.id==='srcAuto'){srcAuto(b);return}
   if(b.id==='srcKeySave'){const v=$('srcKeyIn').value.trim();if(!v){toast('키를 붙여넣어 주세요');return}const g=gGet();g[b.dataset.kk]=v;gSet(g);srcRender();toast('키를 저장했어요');if($('srcQ').value.trim())srcGo(1);return}
-  if(b.dataset.ri!=null&&SRC.board&&(SRC.res[+b.dataset.ri]||{}).kind==='image'){const x=SRC.res[+b.dataset.ri],s=SRC.board;toast('사진을 가져오는 중이에요…');try{const r=await fetch(x.url);if(!r.ok)throw 0;const bm=await createImageBitmap(await r.blob()),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));if(!P.scenes.includes(s))return;setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.q=SRC.q;touch();renderThumbs();renderBoard();$('srcDlg').close();toast(`장면 ${P.scenes.indexOf(s)+1}에 넣었어요`)}catch{toast('사진을 가져오지 못했어요. 다른 그림을 골라 주세요')}return}
+  if(b.dataset.ri!=null&&(SRC.board||SRC.p==='gd')&&(SRC.res[+b.dataset.ri]||{}).kind==='image'){const x=SRC.res[+b.dataset.ri],s=SRC.board||cur();toast('사진을 가져오는 중이에요…');try{const bm=await createImageBitmap(await srcBlob(x)),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));if(!P.scenes.includes(s))return;setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;if(x.from!=='drive')s.q=SRC.q;touch();renderThumbs();if(step===3)renderBoard();else changed(true);$('srcDlg').close();toast(`장면 ${P.scenes.indexOf(s)+1}에 넣었어요`)}catch{toast('사진을 가져오지 못했어요. 다른 그림을 골라 주세요')}return}
   if(b.dataset.ri!=null&&modeOf(cur())==='photo'&&(SRC.res[+b.dataset.ri]||{}).kind==='image'){const x=SRC.res[+b.dataset.ri];toast('사진을 가져오는 중이에요…');try{const r=await fetch(x.url);if(!r.ok)throw 0;const bl=await r.blob();await putImage(new File([bl],'wiki.jpg',{type:bl.type||'image/jpeg'}),'img');renderInsp();thLabel();$('srcDlg').close()}catch{toast('사진을 가져오지 못했어요. 다른 그림을 골라 주세요')}return}
   if(b.dataset.ri!=null){const x=SRC.res[+b.dataset.ri];if(!x)return;const s=cur();addCut(x,s);cutSel=s.cuts.length-1;srcGrid();changed(true);thLabel();if(SRC.board)renderBoard();toast(`장면 ${sel+1}에 컷 ${s.cuts.length}로 넣었어요`,'창 닫기',()=>$('srcDlg').close())}
 });
@@ -3220,7 +3237,7 @@ $('sbgrid').addEventListener('click',e=>{
   const a=b.dataset.a, old=JSON.parse(JSON.stringify(S)), undo=msg=>toast(msg,'되돌리기',()=>{P.scenes=old;touch();renderBoard()});
   if(a==='edit'){sel=i;t=D(s);setStep(2);return}
   if(a==='pcopy'){phFrom=phFrom===s?null:s;const y=scrollY;renderBoard();scrollTo(0,y);return}
-  if(a==='find'){sel=i;if(!SRC.touched){SRC.p='wki';SRC.touched=1}openSrc();SRC.board=s;return}
+  if(a==='find'){sel=i;if(!SRC.touched){SRC.p=GDU?'gd':'wki';SRC.touched=1}openSrc(s);return}
   if(a==='zoom'){s.style.zoom=false;touch();paintCard(card);sbCount();return}
   if(a==='up'&&i>0){[S[i-1],S[i]]=[S[i],S[i-1]]}
   else if(a==='down'&&i<S.length-1){[S[i+1],S[i]]=[S[i],S[i+1]]}
