@@ -2069,7 +2069,7 @@ function openSrc(board){
 }
 function srcRender(){
   const g=gGet(),pv=PROVS.find(x=>x[0]===SRC.p)||PROVS[0],need=pv[2]&&!g[pv[2]];
-  $('srcProv').innerHTML=PROVS.map(([k,n])=>`<button class="chip" data-sp="${k}" aria-pressed="${k===SRC.p}">${n}</button>`).join('');
+  $('srcProv').innerHTML=PROVS.map(([k,n])=>`<button class="chip" data-sp="${k}" aria-pressed="${k===SRC.p}">${n}</button>`).join('').replace(/(<button[^>]*data-sp="pxv")/,'<button class="chip" id="srcFilm">영화 장면</button>$1');
   $('srcAi').hidden=SRC.p==='gd';$('srcAutoRow').hidden=!!SRC.board||SRC.p==='gd';
   if(SRC.p==='gd')$('srcSug').innerHTML=`<button class="chip" data-gv="recent" aria-pressed="${SRC.gv==='recent'}">최근 사진</button><button class="chip" data-gv="dir" aria-pressed="${SRC.gv==='dir'}">폴더</button>`+(SRC.gv==='dir'?`<span class="gdpath">${SRC.path.map((x,i)=>`${i?'<i>›</i>':''}<button data-gp="${i}"${i===SRC.path.length-1?' aria-current="true"':''}>${esc(x.n)}</button>`).join('')}</span>`:'');else $('srcSug').innerHTML=SRC.sug.length?'<span class="hint" style="margin:0 4px 0 0">추천 검색어</span>'+SRC.sug.map(x=>`<button class="chip" data-sq="${esc(x)}">${esc(x)}</button>`).join(''):'';
   $('srcKey').innerHTML=need?`<div class="keybox"><b>${pv[2]==='pexels'?'Pexels':'Pixabay'} 무료 API 키를 한 번만 넣어 주세요</b>
@@ -2129,6 +2129,7 @@ JSON만 답해: {"q":[["장면1 검색어","…","…"],["장면2 검색어","�
 $('srcDlg').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='srcClose'){$('srcDlg').close();return}
+  if(b.id==='srcFilm'){const i=SRC.board?P.scenes.indexOf(SRC.board):sel;$('srcDlg').close();if(i>=0){sel=i;cutSel=0;if(sbOpen)sbShow(i)}filmOpen();return}
   if(b.dataset.sp){if((SRC.p==='gd')!==(b.dataset.sp==='gd'))$('srcQ').value=b.dataset.sp==='gd'?'':cur().q||SRC.q||'';SRC.p=b.dataset.sp;SRC.touched=1;srcRender();SRC.res=[];if($('srcQ').value.trim()||SRC.p==='gd')srcGo(1);else $('srcRes').innerHTML='';return}
   if(SRC.busy&&(b.dataset.gv||b.dataset.gp!=null||b.dataset.gd!=null))return;
   if(b.dataset.gv){SRC.gv=b.dataset.gv;$('srcQ').value='';srcGo(1);return}
@@ -3678,7 +3679,7 @@ async function put(F,i,btn){if(JOB&&!JOB.bg){toast('다른 작업이 끝나면 �
     else{if(JOB&&JOB.bg)throw {message:'장면 파일을 만드는 중이에요. 이 장면은 아직 파일이 없어요'};toast(`장면을 잘라 오는 중이에요… (약 ${Math.ceil(Math.min(FMAX,F.shots[i][1]-F.shots[i][0]))}초)`);({blob,len}=await clip(F,i))}if(!blob.size)throw {message:'잘라 내지 못했어요. 다시 눌러 주세요'};
     if(modeOf(s)!=='video')setMode(s,'video');s.cuts=s.cuts||[];const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const th=(TH[F.id]||[])[i]||'';
     s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:len,start:0,end:len>FMAX?FMAX:null,kb:'none',from:'file',ext:/mp4/.test(blob.type)?'mp4':'webm',cap:capOf(F),credit:`영화 · ${F.title||F.name} · ${mmss(F.shots[i][0])}`,film:{id:F.id,t:F.shots[i][0]}});
-    cutSel=s.cuts.length-1;changed(true);thLabel();toast(`장면 ${sel+1}에 ${Math.min(len,FMAX).toFixed(1)}초 넣었어요 · 출처 자막이 붙어요`,'창 닫기',()=>$('filmDlg').close())}
+    cutSel=s.cuts.length-1;changed(true);thLabel();if(step===3)renderBoard();toast(`장면 ${sel+1}에 ${Math.min(len,FMAX).toFixed(1)}초 넣었어요 · 출처 자막이 붙어요`,'창 닫기',()=>$('filmDlg').close())}
   catch(e){toast(e&&e.message||'넣지 못했어요')}finally{if(own)JOB=null;if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=lb}if(own)render()}}
 
 /* 화면 */
