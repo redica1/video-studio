@@ -456,7 +456,7 @@ header #newP{flex:none}
   <div class="hdr-r">
     <span id="saveState"></span>
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
-      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" title="드라이브 자동 저장, 다른 브라우저의 예전 프로젝트 찾기, 파일 백업">드라이브 저장 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
+      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
   </div>
   </div>
 </header>
@@ -552,7 +552,6 @@ header #newP{flex:none}
 </div>
 <dialog id="aiDlg" aria-labelledby="aiDlgT">
   <h2 id="aiDlgT">AI 설정</h2>
-  <p class="hint" style="margin-top:0">키는 이 브라우저에만 저장돼요. 각 회사(앤트로픽·구글)에만 보내고 깃허브에는 올라가지 않아요.</p>
   <label class="f">대본 쓰기·링크 읽기·장면 채우기에 쓸 AI</label>
   <div class="chips"><button class="chip" data-prov="claude">Claude (추천)</button><button class="chip" data-prov="gemini">제미나이 (무료)</button></div>
   <div id="cBox" style="margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px">
@@ -606,7 +605,7 @@ header #newP{flex:none}
 </dialog>
 <dialog id="shDlg" aria-labelledby="shTitle">
   <div class="row" style="justify-content:space-between"><h2 id="shTitle" style="margin:0">쇼츠 클립 가져오기</h2><button class="btn sm" id="shClose">닫기</button></div>
-  <p class="hint" style="margin:4px 0 0">쇼츠 스튜디오에서 이 브라우저로 만든 클립이에요. 누르면 지금 장면에 영상으로 들어가요. 세로 영상은 흐린 배경 위에 가운데로 놓여요.</p>
+  <p class="hint" style="margin:4px 0 0">쇼츠 스튜디오에서 만든 클립이에요. 누르면 지금 장면에 영상으로 들어가요. 세로 영상은 흐린 배경 위에 가운데로 놓여요.</p>
   <div id="shList"></div>
 </dialog>
 <dialog id="srcDlg" aria-labelledby="srcTitle">
@@ -634,12 +633,12 @@ header #newP{flex:none}
   <div class="chips" style="margin-top:10px"><button class="chip" data-vg="" aria-pressed="true">전체</button><button class="chip" data-vg="m" aria-pressed="false">남성</button><button class="chip" data-vg="f" aria-pressed="false">여성</button></div>
   <div id="vList"></div>
   <p class="hint" id="vMsg" aria-live="polite"></p>
-  <p class="hint">미리듣기는 AI 설정의 제미나이 키로 만들어요(이 브라우저에 저장돼서 두 번째부터는 바로 나와요). 키가 없으면 <a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">구글 AI Studio 음성 생성</a>에서 같은 이름의 목소리를 직접 들어볼 수 있어요.</p>
+  <p class="hint">미리듣기는 AI 설정의 제미나이 키로 만들어요(두 번째부터는 바로 나와요). 키가 없으면 <a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">구글 AI Studio 음성 생성</a>에서 같은 이름의 목소리를 직접 들어볼 수 있어요.</p>
   <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" id="vClose">닫기</button></div>
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="gdsync.js"></script>
+<script src="gdsync.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -655,10 +654,13 @@ let G0=null; /* 키 설정 사본 (IndexedDB에서 읽어 둠) */
 const gLs=()=>{try{return JSON.parse(localStorage.getItem(GK)||'null')}catch{return null}};
 const gGet=()=>{const a=gLs(),b=G0;const o=!a?b:!b?a:((b.t||0)>(a.t||0)?b:a);return o?JSON.parse(JSON.stringify(o)):{}};
 const gSet=o=>{o={...o,t:Date.now()};G0=o;let ok=true;try{localStorage.setItem(GK,JSON.stringify(o))}catch{ok=false}kvPut('gemini',o);window.GDS&&GDS.poke(1);return ok};
+/* 깃허브 페이지에서는 프로젝트를 구글 드라이브에만 저장해요 (gdsync.js). 브라우저에는 남기지 않아요 */
+const GDU=!!(window.GDS&&!window.claude?.use);
 async function storeBoot(){
   const g=await kvGet('gemini'),a=gLs();
   if(g&&(!a||(g.t||0)>(a.t||0))){G0=g;try{localStorage.setItem(GK,JSON.stringify(g))}catch{}}
   else if(a){G0=a;kvPut('gemini',a)}
+  if(GDU){await GDS.boot();LSM=GDS.mem.lf;return}
   let pr=await kvGet('projects');const old=(()=>{try{return JSON.parse(localStorage.getItem(LS)||'null')}catch{return null}})();
   if(old){pr=pr||{};for(const k in old)if(!pr[k]||(old[k].updatedAt||0)>(pr[k].updatedAt||0))pr[k]=old[k]}
   if(pr){if(await kvPut('projects',pr)){LSM=pr;if(old){const chk=await kvGet('projects');if(chk&&Object.keys(old).every(k=>chk[k])){try{localStorage.removeItem(LS)}catch{}try{if(G0)localStorage.setItem(GK,JSON.stringify(G0))}catch{}}}}}
@@ -1202,19 +1204,20 @@ let projects=[]; // {id,title,updatedAt}
 let db=null, me=null, saveT=null, saving=false, again=false, undoBuf=null;
 const LS='longform-studio.v1';
 let LSM=null; /* 프로젝트 저장소 (IndexedDB 사본, storeBoot 뒤부터) */
-const lsGet=()=>{if(LSM)return LSM;try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
-const lsSet=o=>{if(LSM){LSM=o;kvPut('projects',o).then(ok=>{if(!ok)try{localStorage.setItem(LS,JSON.stringify(o))}catch{}})}else try{localStorage.setItem(LS,JSON.stringify(o))}catch{}};
+const lsGet=()=>{if(GDU)return GDS.mem.lf;if(LSM)return LSM;try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
+const lsSet=o=>{if(GDU)return;if(LSM){LSM=o;kvPut('projects',o).then(ok=>{if(!ok)try{localStorage.setItem(LS,JSON.stringify(o))}catch{}})}else try{localStorage.setItem(LS,JSON.stringify(o))}catch{}};
 const setSave=m=>{$('saveState').textContent=/꽉|임시/.test(m)?m:''}; /* 평소 저장 안내는 숨기고, 저장에 문제가 있을 때만 보여요 */
 const projCol=()=>db&&me?db.collection('data/users/'+me):null;
 function touch(){dirty=true;P.isSample=false;P.updatedAt=Date.now();setSave('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,1000);refreshPlist()}
 async function saveNow(){
+  clearTimeout(saveT);saveT=null;
   if(saving){again=true;return}
   saving=true;
   const body=JSON.parse(JSON.stringify(P));
   try{
     const c=projCol();
     if(c){await c.doc(P.id).set(body);setSave('저장됨')}
-    else{const o=lsGet();o[P.id]=body;lsSet(o);setSave('이 브라우저에 저장됨');window.GDS&&GDS.poke()}
+    else{const o=lsGet();o[P.id]=body;lsSet(o);setSave('저장됨');window.GDS&&GDS.poke()}
   }catch(e){
     const o=lsGet();o[P.id]=body;lsSet(o);
     setSave(e&&e.code==='quota_exceeded'?'저장 공간이 꽉 찼어요':'이 브라우저에 임시 저장');
@@ -1798,10 +1801,11 @@ let shDbP=null;
 const shDb=()=>shDbP||(shDbP=new Promise((ok,no)=>{const r=indexedDB.open('shorts-studio',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('clips'))r.result.createObjectStore('clips')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 async function shGet(k){try{const d=await shDb();return await new Promise(ok=>{const q=d.transaction('clips').objectStore('clips').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch{return null}}
 const SHURL={};
+const shAll=()=>{if(GDU)return GDS.mem.sh;try{return JSON.parse(localStorage.getItem('shorts-studio.projects')||'{}')}catch{return{}}};
 async function shOpen(){
-  let all={};try{all=JSON.parse(localStorage.getItem('shorts-studio.projects')||'{}')}catch{}
+  const all=shAll();
   const ps=Object.values(all).filter(p=>p&&Array.isArray(p.scenes)&&p.scenes.some(x=>(x.clips||[]).length)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  $('shList').innerHTML=ps.length?ps.map(p=>`<div class="row" style="margin:16px 0 0;justify-content:space-between"><h3 style="margin:0;font-size:15px">${esc(p.title||'제목 없는 쇼츠')}</h3><button class="btn sm" data-shall="${esc(p.id)}">이 쇼츠 전체를 세로 영상 프로젝트로 가져오기</button></div><div class="shgrid">${p.scenes.map((x,i)=>{const c=(x.clips||[])[x.pick>=0?x.pick:x.clips.length-1];return c?`<button data-shp="${esc(p.id)}" data-shi="${i}"><video data-shk="${esc(c.k)}" muted playsinline preload="metadata"></video>장면 ${i+1}${x.caption?' · '+esc(String(x.caption).slice(0,16)):''}</button>`:''}).join('')}</div>`).join(''):'<p class="hint" style="margin-top:14px">이 브라우저에서 쇼츠 스튜디오로 만든 클립이 없어요. 쇼츠 스튜디오에서 클립을 만든 같은 컴퓨터·브라우저에서 열어 주세요.</p>';
+  $('shList').innerHTML=ps.length?ps.map(p=>`<div class="row" style="margin:16px 0 0;justify-content:space-between"><h3 style="margin:0;font-size:15px">${esc(p.title||'제목 없는 쇼츠')}</h3><button class="btn sm" data-shall="${esc(p.id)}">이 쇼츠 전체를 세로 영상 프로젝트로 가져오기</button></div><div class="shgrid">${p.scenes.map((x,i)=>{const c=(x.clips||[])[x.pick>=0?x.pick:x.clips.length-1];return c?`<button data-shp="${esc(p.id)}" data-shi="${i}"><video data-shk="${esc(c.k)}" muted playsinline preload="metadata"></video>장면 ${i+1}${x.caption?' · '+esc(String(x.caption).slice(0,16)):''}</button>`:''}).join('')}</div>`).join(''):'<p class="hint" style="margin-top:14px">쇼츠 스튜디오로 만든 클립이 없어요.</p>';
   $('shDlg').showModal();
   for(const v of $('shList').querySelectorAll('video[data-shk]')){const k=v.dataset.shk;if(!SHURL[k]){const b=await shGet(k);if(b)SHURL[k]=URL.createObjectURL(b)}if(SHURL[k]){v.src=SHURL[k]+'#t=0.5'}else v.replaceWith(Object.assign(document.createElement('div'),{className:'hint',textContent:'파일 없음'}))}
 }
@@ -1809,8 +1813,8 @@ $('shClose').onclick=()=>$('shDlg').close();
 $('shImp').onclick=()=>shOpen();
 /* 쇼츠 프로젝트 통째로 세로(9:16) 영상 프로젝트로 가져오기: 클립·그림·목소리·효과음·문장을 그대로 옮겨요 */
 async function importShorts(pid){
-  let all={};try{all=JSON.parse(localStorage.getItem('shorts-studio.projects')||'{}')}catch{}
-  const sp=all[pid];if(!sp){toast('가져올 쇼츠 프로젝트를 이 브라우저에서 찾지 못했어요');return false}
+  const all=shAll();
+  const sp=all[pid];if(!sp){toast('가져올 쇼츠 프로젝트를 찾지 못했어요');return false}
   if(dirty)await saveNow();projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
   const cat=P.cat||'explain',pre=CATS[cat].presets[0].style,scenes=[];let n=0;
   for(const x of sp.scenes||[]){
@@ -1830,7 +1834,7 @@ $('shList').addEventListener('mouseover',e=>{const v=e.target.closest('video');i
 $('shList').addEventListener('mouseout',e=>{const v=e.target.closest('video');if(v)v.pause()});
 $('shList').addEventListener('click',async e=>{const ab=e.target.closest('button[data-shall]');if(ab){ab.disabled=true;ab.textContent='가져오는 중…';const ok=await importShorts(ab.dataset.shall);if(ok)$('shDlg').close();else{ab.disabled=false}return}
   const b=e.target.closest('button[data-shp]');if(!b)return;
-  let all={};try{all=JSON.parse(localStorage.getItem('shorts-studio.projects')||'{}')}catch{}
+  const all=shAll();
   const p=all[b.dataset.shp],x=p&&p.scenes[+b.dataset.shi],c=x&&(x.clips||[])[x.pick>=0?x.pick:x.clips.length-1];if(!c)return;
   const blob=await shGet(c.k);if(!blob){toast('이 클립 파일을 찾지 못했어요');return}
   const s=cur();if(modeOf(s)!=='video')setMode(s,'video');const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
@@ -3072,7 +3076,7 @@ function checks(s,i,el){
   if(media!=='motion'&&!imgSrc(s)) out.push([media==='ai'?'그림을 아직 안 만들었어요':'이미지를 아직 안 올렸어요','edit']);
   const ds=[...el.querySelectorAll('[data-d]')].filter(x=>!('w' in x.dataset||'mark' in x.dataset||'count' in x.dataset)).map(x=>+x.dataset.d).sort((a,b)=>a-b);
   const pts=[...new Set(ds.map(d=>+d.toFixed(1)))];let gap=0,prev=pts[0]||0;for(const p of [...pts.slice(1),dur]){gap=Math.max(gap,p-prev);prev=p}
-  (s.cuts||[]).forEach((c,j)=>{if(quoteWarn(s,j))out.push([`인용 컷 ${j+1}이 ${cutLen(s,j).toFixed(1)}초예요 (3~5초 권장)`,'edit']);if(!cutSrc(c)&&!cutThumb(c))out.push([`컷 ${j+1} 소재 파일이 이 브라우저에 없어요`,'edit'])});
+  (s.cuts||[]).forEach((c,j)=>{if(quoteWarn(s,j))out.push([`인용 컷 ${j+1}이 ${cutLen(s,j).toFixed(1)}초예요 (3~5초 권장)`,'edit']);if(!cutSrc(c)&&!cutThumb(c))out.push([`컷 ${j+1} 소재 파일을 찾지 못했어요`,'edit'])});
   if(dur<=LONG&&media==='motion'&&gap>3&&(s.cuts||[]).length<2&&!(hasCuts(s)&&s.footOnly)) out.push([`약 ${gap.toFixed(0)}초 동안 화면이 그대로예요`,chunks(s.narration).length>1&&/[.?!]\s/.test(s.narration)?'split':'edit']);
   if(media==='motion'&&/\d/.test(s.narration)&&!['count','bars','compare'].includes(s.tpl)) out.push(['숫자가 나오는데 그래프가 없어요','edit']);
   const txt=Object.values(s.f||{}).join('').replace(/\s|\{|\}/g,'').length;
@@ -3374,7 +3378,7 @@ $('resetAll').onclick=async()=>{
   clearTimeout(saveT);dirty=false;
   try{const c=projCol();if(c)for(const p of projects)try{await c.doc(p.id).delete()}catch{}}catch{}
   try{localStorage.removeItem(LS)}catch{}
-  LSM=LSM&&{};await kvPut('projects',{});
+  if(GDU)for(const id of Object.keys(GDS.mem.lf))GDS.del('lf',id);else{LSM=LSM&&{};await kvPut('projects',{})}
   try{if(idbP){(await idbP).close();idbP=null}await new Promise(ok=>{const r=indexedDB.deleteDatabase('longform-studio-audio');r.onsuccess=r.onerror=r.onblocked=()=>ok()})}catch{}
   for(const k in MEM)delete MEM[k];
   projects=[];openProject(sample());step=1;setStep(1);refreshPlist();b.disabled=false;b.textContent='모두 초기화';toast('모두 지웠어요. 처음부터 시작해요');
@@ -3386,7 +3390,7 @@ $('delP').onclick=async()=>{
   delArm=0;b.textContent='삭제';
   const id=P.id; const c=projCol();
   try{if(c)await c.doc(id).delete()}catch{}
-  const o=lsGet();delete o[id];lsSet(o);
+  if(GDU)GDS.del('lf',id);else{const o=lsGet();delete o[id];lsSet(o)}
   projects=projects.filter(x=>x.id!==id);
   const nx=projects[0];
   if(nx){$('plist').value=nx.id;const p=(await listProjects()).find(x=>x.id===nx.id);openProject(p?JSON.parse(JSON.stringify(p)):sample())}else openProject(sample());
@@ -3443,26 +3447,26 @@ async function connect(restored){
     if(d&&u){const id=await u.id();if(id){db=d;me=id}}
   }catch{}
   projects=(await listProjects()).filter(x=>x.id!==P.id).map(x=>({id:x.id,title:x.title,updatedAt:x.updatedAt,ar:x.ar}));
-  setSave(db?'계정에 자동 저장':'이 브라우저에 자동 저장 · 백업은 내보내기에서');
+  setSave(db?'계정에 자동 저장':'자동 저장');
   if(!restored&&P.isSample&&projects.length&&!dirty){
     const first=(await listProjects())[0];
     if(first){projects=projects.filter(x=>x.id!==first.id);openProject(JSON.parse(JSON.stringify(first)))}
   }
   refreshPlist();
   gdsInit();
-  try{const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'',location.pathname+location.hash);await switchTo(q)}}catch{}
-  try{const q=new URLSearchParams(location.search).get('importShorts');if(q){history.replaceState(null,'',location.pathname);await importShorts(q)}}catch{}
+  try{const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'',location.pathname+location.hash);if(GDU)await GDS.ready;await switchTo(q)}}catch{}
+  try{const q=new URLSearchParams(location.search).get('importShorts');if(q){history.replaceState(null,'',location.pathname);if(GDU)await GDS.full;await importShorts(q)}}catch{}
   aiState();const g0=gGet();if(!(g0.provider==='claude'?g0.ckey:g0.key))$('aiProg').textContent='AI 기능을 쓰려면 오른쪽 위 AI 설정에 API 키를 넣어 주세요. 대본 붙여넣기는 키 없이도 돼요.';
 }
-/* 구글 드라이브 자동 저장 (gdsync.js): 이 브라우저 저장은 그대로, 드라이브에 사본을 맞춰 둬요 */
+/* 구글 드라이브 저장 (gdsync.js) */
 function gdsInit(){
-  if(!window.GDS||db)return; /* claude.ai 아티팩트(계정 저장)에서는 쓰지 않아요 */
+  if(!GDU)return; /* claude.ai 아티팩트(계정 저장)에서는 쓰지 않아요 */
   const summ=()=>listProjects().then(a=>{projects=a.filter(x=>x.id!==P.id).map(x=>({id:x.id,title:x.title,updatedAt:x.updatedAt,ar:x.ar}));refreshPlist()});
   GDS.hook({
-    lf:{all:async()=>lsGet(),put:async p=>{const o=lsGet();o[p.id]=p;lsSet(o)}},
+    flush:()=>{if(saveT)saveNow()},
     changed:async(kind,ids)=>{if(kind!=='lf')return;const np=ids.includes(P.id)&&lsGet()[P.id];if(np&&(+np.updatedAt||0)>(+P.updatedAt||0)){const p=np;{const s0=sel,st0=step;openProject(JSON.parse(JSON.stringify(p)));sel=Math.min(s0,P.scenes.length-1);setStep(st0)}}
-      else if(P.isSample&&!projects.length){const a=await listProjects();if(a[0]){openProject(JSON.parse(JSON.stringify(a[0])))}}
-      await summ();toast('드라이브에서 프로젝트를 가져왔어요')},
+      else if((P.isSample&&!projects.length)||(!P.isSample&&!saveT&&!lsGet()[P.id])){const a=await listProjects();if(a[0]){openProject(JSON.parse(JSON.stringify(a[0])))}}
+      await summ()},
     media:kind=>{if(kind!=='lf')return;try{imgPreload();cutPreload();auPreload()}catch{}},
     settings:()=>{try{G0=null;aiState()}catch{}},
     open:(kind,id)=>{if(kind==='lf')switchTo(id);else location.href='shorts.html?open='+encodeURIComponent(id)}

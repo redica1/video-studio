@@ -283,7 +283,7 @@ dialog a{color:var(--ac)}
 <!-- AI 설정 -->
 <dialog id="aiDlg" aria-labelledby="aiDlgT">
   <h2 id="aiDlgT">AI 설정</h2>
-  <p class="hint" style="margin-top:0">롱폼 스튜디오와 같은 키를 같이 써요. 키는 이 브라우저에만 저장되고 각 회사(앤트로픽·구글)에만 보내요.</p>
+  <p class="hint" style="margin-top:0">롱폼 스튜디오와 같은 키를 같이 써요.</p>
   <label class="f">대본·프롬프트를 쓸 AI</label>
   <div class="chips"><button class="chip" data-prov="claude">Claude (추천)</button><button class="chip" data-prov="gemini">제미나이</button></div>
   <label class="f" for="cKey">Claude API 키</label>
@@ -318,7 +318,7 @@ dialog a{color:var(--ac)}
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="gdsync.js"></script>
+<script src="gdsync.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -362,15 +362,16 @@ const styleOf=p=>STYLES.find(s=>s.id===p.style)||STYLES[0];
 
 /* ---------- 프로젝트 저장 ---------- */
 let P=null, step=1, saveT=0;
-const allGet=()=>{try{return JSON.parse(localStorage.getItem(LSP)||'{}')}catch{return{}}};
+const allSet=o=>{if(!window.GDS)localStorage.setItem(LSP,JSON.stringify(o))};
+const allGet=()=>{if(window.GDS)return GDS.mem.sh;try{return JSON.parse(localStorage.getItem(LSP)||'{}')}catch{return{}}};
 function blank(){const st=STYLES[0];return {id:uid(),title:'',ch:'zeo',style:st.id,styleTx:st.en,secs:60,src:'url',url:'',text:'',topic:'',extra:'',scenes:[],upload:{title:'',desc:'',tags:''},hist:[],om:{model:'gemini-omni-1.2-flash',res:'720p'},createdAt:Date.now(),updatedAt:Date.now()}}
 function setSave(t){$('saveState').textContent=t}
 function touch(){P.updatedAt=Date.now();setSave('저장 중…');clearTimeout(saveT);saveT=setTimeout(saveNow,600)}
-function saveNow(){const all=allGet();all[P.id]=P;try{localStorage.setItem(LSP,JSON.stringify(all));localStorage.setItem(LSCUR,P.id);setSave('이 브라우저에 저장됨');window.GDS&&GDS.poke()}catch{setSave('저장 공간이 꽉 찼어요 · 프로젝트 파일로 백업해 주세요')}refreshPlist()}
+function saveNow(){clearTimeout(saveT);saveT=0;const all=allGet();all[P.id]=P;try{allSet(all);localStorage.setItem(LSCUR,P.id);setSave('');window.GDS&&GDS.poke()}catch{setSave('저장 공간이 꽉 찼어요 · 프로젝트 파일로 백업해 주세요')}refreshPlist()}
 function refreshPlist(){const all=Object.values(allGet()).sort((a,b)=>b.updatedAt-a.updatedAt);if(!all.some(x=>x.id===P.id))all.unshift(P);
   $('plist').innerHTML=all.map(x=>`<option value="${x.id}"${x.id===P.id?' selected':''}>${esc(x.title||'제목 없는 쇼츠')}</option>`).join('')+'<option value="__del">이 쇼츠 지우기…</option>'}
 function openP(p){setTimeout(()=>{const a=document.getElementById('moveGo');if(a&&P)a.href='index.html?importShorts='+encodeURIComponent(P.id)},0);stopPlay();P=p;P.om=P.om||{model:'gemini-omni-1.2-flash',res:'720p'};P.hist=P.hist||[];P.upload=P.upload||{title:'',desc:'',tags:''};$('ptitle').value=P.title||'';setStep(P.scenes.length?(step>1?step:2):1);refreshPlist()}
-$('plist').onchange=async e=>{const v=e.target.value;if(v==='__del'){e.target.value=P.id;if(!await confirmDlg(`「${P.title||'제목 없는 쇼츠'}」을 지울까요?\n만든 클립도 이 브라우저에서 지워져요.`,'지우기'))return;const all=allGet();for(const s of P.scenes)for(const c of s.clips||[])idbDel(c.k);delete all[P.id];localStorage.setItem(LSP,JSON.stringify(all));const nx=Object.values(all).sort((a,b)=>b.updatedAt-a.updatedAt)[0];openP(nx||blank());if(!nx)saveNow();return}
+$('plist').onchange=async e=>{const v=e.target.value;if(v==='__del'){e.target.value=P.id;if(!await confirmDlg(`「${P.title||'제목 없는 쇼츠'}」을 지울까요?\n만든 클립도 지워져요.`,'지우기'))return;const all=allGet();for(const s of P.scenes)for(const c of s.clips||[])idbDel(c.k);if(window.GDS)GDS.del('sh',P.id);else{delete all[P.id];allSet(all)}const nx=Object.values(all).sort((a,b)=>b.updatedAt-a.updatedAt)[0];openP(nx||blank());if(!nx)saveNow();return}
   const p=allGet()[v];if(p)openP(p)};
 $('newP').onclick=()=>{saveNow();const p=blank();p.ch=P.ch;p.style=P.style;p.styleTx=P.styleTx;p.secs=P.secs;step=1;openP(p);saveNow()};
 $('ptitle').oninput=e=>{P.title=e.target.value;touch()};
@@ -1054,11 +1055,12 @@ $('chBtn').onclick=()=>openCh();$('chEdit').onclick=()=>openCh(P.ch);
 const all=allGet(),curId=localStorage.getItem(LSCUR);
 const first=all[curId]||Object.values(all).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
 const want=new URLSearchParams(location.search).get('open');if(want)history.replaceState(null,'',location.pathname);
-openP((want&&all[want])||first||blank());if(!first)saveNow();else setSave('이 브라우저에 저장됨');
+openP((want&&all[want])||first||blank());if(!first)saveNow();else setSave('');
 aiState();
 /* 구글 드라이브 자동 저장 (gdsync.js) */
-if(window.GDS){GDS.hook({
-  changed:(kind,ids)=>{if(kind!=='sh')return;const a=allGet();if(ids.includes(P.id)&&a[P.id]){if((+a[P.id].updatedAt||0)>(+P.updatedAt||0))openP(a[P.id])}else if(!P.scenes.length&&!P.title){const f=Object.values(a).filter(x=>x.scenes&&x.scenes.length).sort((x,y)=>y.updatedAt-x.updatedAt)[0];if(f){if(!P.scenes.length&&!P.title){const b=allGet();delete b[P.id];try{localStorage.setItem(LSP,JSON.stringify(b))}catch{}}openP(f)}}refreshPlist()},
+if(window.GDS){GDS.ready.then(()=>{const id=want||(!first&&curId),p=id&&allGet()[id];if(p&&p.id!==P.id)openP(p)});GDS.hook({
+  kinds:['sh'],flush:()=>{if(saveT)saveNow()},
+  changed:(kind,ids)=>{if(kind!=='sh')return;const a=allGet();if(ids.includes(P.id)&&a[P.id]){if((+a[P.id].updatedAt||0)>(+P.updatedAt||0))openP(a[P.id])}else if(!P.scenes.length&&!P.title){const f=Object.values(a).filter(x=>x.scenes&&x.scenes.length).sort((x,y)=>y.updatedAt-x.updatedAt)[0];if(f){if(!P.scenes.length&&!P.title){const b=allGet();delete b[P.id];allSet(b)}openP(f)}}refreshPlist()},
   media:kind=>{if(kind==='sh'){const a=allGet();if(a[P.id])openP(a[P.id])}},
   settings:()=>{try{aiState()}catch{}},
   open:(kind,id)=>{if(kind==='sh'){const p=allGet()[id];if(p){saveNow();openP(p);refreshPlist()}}else location.href='./?open='+encodeURIComponent(id)}

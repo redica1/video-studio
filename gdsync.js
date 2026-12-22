@@ -1,8 +1,9 @@
-/* 구글 드라이브 자동 저장 · 롱폼 스튜디오(index.html)와 쇼츠 스튜디오(shorts.html)가 함께 써요.
-   - 프로젝트(.json)와 소재(클립·사진·목소리)를 내 드라이브 「동영상프로젝트/08_웹앱저장」에 올려요.
-   - 다른 브라우저·컴퓨터에서 구글로 로그인하면 드라이브의 프로젝트를 이 브라우저로 가져와요.
-   - AI 키·채널·템플릿 설정은 드라이브의 「앱 전용 숨김 공간」(appDataFolder)에 보관해요. 폴더에 보이지 않고 이 앱만 읽어요.
-   - 이 브라우저 저장은 그대로 두고(오프라인용), 드라이브는 그 사본을 맞춰 두는 방식이에요. */
+/* 구글 드라이브 저장 · 롱폼 스튜디오(index.html)와 쇼츠 스튜디오(shorts.html)가 함께 써요.
+   - 프로젝트(.json)는 내 드라이브 「동영상프로젝트/08_웹앱저장」에만 저장해요. 브라우저에는 남기지 않고, 여는 동안 메모리에만 둬요.
+   - 그래서 로그인해야 쓸 수 있어요. 열 때마다 드라이브에서 불러와요.
+   - 소재(클립·사진·목소리)도 드라이브에 저장하고, 재생하려고 받은 파일만 브라우저에 임시로 둬요(IndexedDB, 없어지면 다시 받아요).
+   - AI 키·채널·템플릿 설정은 드라이브의 「앱 전용 숨김 공간」(appDataFolder)에 보관해요.
+   - 예전 버전이 브라우저에 남긴 프로젝트는 드라이브에 올린 걸 확인한 뒤에 지워요. */
 (()=>{
 if(window.GDS)return;
 const CID_DEF='603964053161-40bauc23v0dk5q8cbh0fvelrr82rvp05.apps.googleusercontent.com';
@@ -11,7 +12,7 @@ const DIRN='08_웹앱저장', MEDN='소재', FALLBACK='동영상프로젝트 웹
 const S_DRIVE='https://www.googleapis.com/auth/drive', S_APP='https://www.googleapis.com/auth/drive.appdata';
 const API='https://www.googleapis.com/drive/v3/', UP='https://www.googleapis.com/upload/drive/v3/files';
 const GSI='https://accounts.google.com/gsi/client';
-const LK={on:'vs.gd.on',tok:'vs.gd.tok',dir:'vs.gd.dir',map:'vs.gd.map',med:'vs.gd.med',set:'vs.gd.set',last:'vs.gd.last',noset:'vs.gd.noset'};
+const LK={on:'vs.gd.on',tok:'vs.gd.tok',dir:'vs.gd.dir',map:'vs.gd.map',med:'vs.gd.med',set:'vs.gd.set',last:'vs.gd.last',who:'vs.gd.who'};
 const GK='longform-studio.gemini';
 const SKEYS=[GK,'longform-studio.channels','longform-studio.vspeed','vs.mytemplates','shorts-studio.channels','longform-studio.films'];
 const KN={lf:'롱폼',sh:'쇼츠'};
@@ -32,16 +33,33 @@ function odb(name,store){return DBS[name]||(DBS[name]=new Promise((ok,no)=>{cons
 async function iget(name,store,k){try{const d=await odb(name,store);return await new Promise(ok=>{const q=d.transaction(store).objectStore(store).get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null)})}catch{return null}}
 async function iput(name,store,k,v){try{const d=await odb(name,store);return await new Promise(ok=>{const tx=d.transaction(store,'readwrite');tx.objectStore(store).put(v,k);tx.oncomplete=()=>ok(true);tx.onerror=tx.onabort=()=>ok(false)})}catch{return false}}
 
-/* 페이지가 자기 저장 함수를 넘겨주면(롱폼은 메모리 사본이 있어서) 그걸 써요 */
+async function idel(name,store,k){try{const d=await odb(name,store);await new Promise(ok=>{const tx=d.transaction(store,'readwrite');tx.objectStore(store).delete(k);tx.oncomplete=tx.onerror=tx.onabort=()=>ok()})}catch{}}
+
+/* ---------- 프로젝트: 메모리에만 (원본은 드라이브) ---------- */
 const H={};
+const OLD={lf:'longform-studio.v1',sh:'shorts-studio.projects'};
+const mem={lf:{},sh:lj(OLD.sh,null)||{}};
+const legacy=new Set(Object.keys(mem.sh).map(id=>'sh:'+id));
+let map={}; /* 'lf:id' → {fid,upd} : 드라이브에 저장된 상태 */
+const dels=new Map(); /* 지웠지만 아직 드라이브에서 못 지운 것 */
+let bootP=null;
+const boot=()=>bootP||(bootP=(async()=>{
+  const a=await iget('longform-studio-kv','kv','projects')||{},b=lj(OLD.lf,null)||{};
+  for(const o of [a,b])for(const id in o){const c=mem.lf[id];if(!c||(+o[id].updatedAt||0)>(+c.updatedAt||0))mem.lf[id]=o[id];legacy.add('lf:'+id)}
+  if(legacy.size)map=lj(LK.map,null)||{};else try{localStorage.removeItem(LK.map)}catch{}
+})());
+async function clearLegacy(){
+  if(!legacy.size)return;
+  for(const k of legacy){const [kind,id]=[k.slice(0,2),k.slice(3)],p=mem[kind][id];if(p&&real(p)&&!saved(k,p))return}
+  try{localStorage.removeItem(LK.map);localStorage.removeItem(OLD.sh);localStorage.removeItem(OLD.lf)}catch{}
+  await idel('longform-studio-kv','kv','projects');legacy.clear();
+}
 const KIND={
-  lf:{db:['longform-studio-audio','tts'],
-    async all(){if(H.lf)return await H.lf.all()||{};const o=await iget('longform-studio-kv','kv','projects');return o||lj('longform-studio.v1',{})},
-    async put(p){if(H.lf)return H.lf.put(p);const o=(await iget('longform-studio-kv','kv','projects'))||{};o[p.id]=p;if(!await iput('longform-studio-kv','kv','projects',o))throw {message:'브라우저 저장소에 쓰지 못했어요'}}},
-  sh:{db:['shorts-studio','clips'],
-    async all(){return lj('shorts-studio.projects',{})},
-    async put(p){const o=lj('shorts-studio.projects',{});o[p.id]=p;if(!ls('shorts-studio.projects',o))throw {message:'브라우저 저장 공간(5MB)이 꽉 찼어요. 쇼츠 하나를 지우고 다시 해 주세요'}}}
+  lf:{db:['longform-studio-audio','tts'],all:()=>mem.lf,put:p=>{mem.lf[p.id]=p}},
+  sh:{db:['shorts-studio','clips'],all:()=>mem.sh,put:p=>{mem.sh[p.id]=p}}
 };
+const saved=(k,p)=>!!map[k]&&map[k].upd>=(+p.updatedAt||0);
+function unsaved(){if(dels.size||medBusy)return true;for(const kind of ['lf','sh'])for(const id in mem[kind]){const p=mem[kind][id];if(real(p)&&!saved(kind+':'+id,p))return true}return false}
 const real=p=>p&&typeof p==='object'&&p.id&&!p.isSample&&Array.isArray(p.scenes)&&(p.scenes.length||String(p.title||'').trim());
 
 /* ---------- 구글 로그인 (토큰은 1시간짜리) ---------- */
@@ -49,12 +67,12 @@ let tok=null,exp=0;{const t=lj(LK.tok,null);if(t&&t.exp>Date.now()+60e3){tok=t.t
 const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)&&window.google?.accounts?.oauth2){ok();return}const e=document.createElement('script');e.src=src;e.async=true;e.onload=ok;e.onerror=()=>no({message:'구글 로그인 스크립트를 불러오지 못했어요'});document.head.appendChild(e)});
 const cid=()=>{const g=lj(GK,{})||{};return g.gdCid||CID_DEF};
 const live=()=>!!tok&&Date.now()<exp-60e3;
-async function token(interactive){
-  if(live())return tok;
+async function token(interactive,renew){
+  if(live()&&!renew)return tok;
   if(!interactive)throw {auth:true,message:'드라이브 연결이 끊겼어요'};
   if(!window.google?.accounts?.oauth2)await loadJs(GSI);
   return new Promise((ok,no)=>{
-    const tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:S_DRIVE+' '+S_APP,
+    const tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:S_DRIVE+' '+S_APP,login_hint:lj(LK.who,'')||undefined,
       callback:r=>{if(r.error){no({message:'구글 로그인을 하지 못했어요 ('+r.error+')'});return}
         if(!google.accounts.oauth2.hasGrantedAllScopes(r,S_DRIVE,S_APP)){no({message:'드라이브 권한 체크 칸을 모두 켜 주세요'});return}
         tok=r.access_token;exp=Date.now()+(+r.expires_in||3600)*1000;ls(LK.tok,{tok,exp});ok(tok)},
@@ -130,7 +148,6 @@ async function dec(blob,m){if(m.t==='pcm')return {rate:m.rate||24000,pcm:await b
 
 /* ---------- 설정(키·채널·템플릿) : appDataFolder/settings.json ---------- */
 async function syncSettings(){
-  if(lj(LK.noset,0))return [];
   const st=lj(LK.set,{fid:null,sv:{}});let fid=st.fid,rem=null;
   if(!fid){const r=await aj(`files?spaces=appDataFolder&fields=files(id)&q=${qs("name='settings.json'")}`);fid=r.files&&r.files[0]?.id||null}
   if(fid){try{rem=await (await api(`files/${fid}?alt=media`)).json()}catch(e){if(e.auth)throw e;if(e.status===404)fid=null;else throw e}}
@@ -150,79 +167,99 @@ async function syncSettings(){
 }
 
 /* ---------- 맞추기 ---------- */
-let busy=false,again=false,state='off',msg='',errMsg='',prog='',setErr='';
+let busy=false,again=false,state='off',msg='',errMsg='',prog='',setErr='',medBusy=false,loaded=false;
+let rdyOk,fullOk;const ready=new Promise(ok=>rdyOk=ok),full=new Promise(ok=>fullOk=ok);
 const on=()=>!!lj(LK.on,0);
+const pulls=kind=>!H.kinds||H.kinds.includes(kind);
+const trash=fid=>api(`files/${fid}?supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
+/* 목록에 안 보이는 파일이 정말 지워졌는지 확인해요 (방금 만든 파일은 목록에 늦게 나와요) */
+async function gone(fid){try{return !!(await aj(`files/${fid}?fields=trashed&supportsAllDrives=true`)).trashed}catch(e){if(e.status===404)return true;throw e}}
 async function sync(){
-  if(!on())return;
-  if(!live()){setState('need');return}
+  if(!on()||!live()){setState(on()?'need':'off');return}
   if(busy){again=true;return}
   busy=true;setState('sync');errMsg='';
   try{
+    await boot();
+    if(!lj(LK.who,''))try{const w=(await aj('about?fields=user(emailAddress)')).user?.emailAddress;if(w)ls(LK.who,w)}catch(e){if(e.auth)throw e}
     const d=await dirs();
     let got=[];setErr='';try{got=await syncSettings()}catch(e){if(e.auth)throw e;setErr=e&&e.message||'설정을 드라이브에 보관하지 못했어요';console.warn('설정 동기화 실패',e)}
     if(got.length&&H.settings)try{H.settings(got)}catch{}
-    const rem=await remoteProjects(d),map=lj(LK.map,{}),rk={};
+    const rem=await remoteProjects(d),rk={};
     for(const r of rem){const k=r.kind+':'+r.id;if(!rk[k]||rk[k].upd<r.upd)rk[k]=r}
-    const ups=[],downs=[];
+    /* 앱에서 지운 프로젝트 → 드라이브 휴지통 (30일 동안 되살릴 수 있어요) */
+    for(const [k,fid] of [...dels]){const f=rk[k]?.fid||fid;if(f)try{await trash(f)}catch(e){if(e.status!==404)throw e}dels.delete(k);delete rk[k];delete map[k]}
     for(const kind of ['lf','sh']){
-      const loc=await KIND[kind].all(),pulled=[];
-      /* 드라이브 → 이 브라우저 */
-      for(const k in rk){const r=rk[k];if(r.kind!==kind)continue;const L=loc[r.id],m=map[k];
-        if(!L){if(m&&m.fid===r.fid&&m.upd>=r.upd){ /* 이 브라우저에서 지운 프로젝트 → 드라이브 휴지통으로(30일 동안 되살릴 수 있어요) */
-            try{await api(`files/${r.fid}?supportsAllDrives=true`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}catch(e){if(e.auth)throw e}
-            delete map[k];continue}}
-        else if(r.upd<=(L.updatedAt||0))continue;
-        prog=`드라이브에서 가져오는 중: ${r.title}`;setState('sync');
+      const loc=mem[kind],pulled=[],want=[];
+      /* 드라이브 → 화면 */
+      if(pulls(kind))for(const k in rk){const r=rk[k];if(r.kind===kind&&!(loc[r.id]&&r.upd<=(+loc[r.id].updatedAt||0)))want.push([k,r])}
+      let n=0;const total=want.length;
+      const work=async()=>{for(let w;w=want.shift();){const [k,r]=w;
         const p=await (await api(`files/${r.fid}?alt=media&supportsAllDrives=true`)).json();
-        if(!p||!p.id)continue;
-        if(L&&m&&(L.updatedAt||0)>m.upd&&real(L)){ /* 두 곳에서 따로 고쳤으면 이 브라우저 것을 사본으로 남겨요 */
-          const c=clone(L);c.id=uid();c.title=(L.title||'')+' (이 브라우저 사본)';await KIND[kind].put(c)}
-        await KIND[kind].put(p);map[k]={fid:r.fid,upd:+p.updatedAt||r.upd};pulled.push(p.id);downs.push([kind,p])}
-      if(pulled.length&&H.changed)try{await H.changed(kind,pulled)}catch(e){console.warn(e)}
-      /* 이 브라우저 → 드라이브 */
-      const loc2=await KIND[kind].all();
-      for(const id in loc2){const L=loc2[id];if(!real(L))continue;const k=kind+':'+id,r=rk[k],m=map[k],u=+L.updatedAt||0;
+        prog=`불러오는 중 ${++n}/${total}`;setState('sync');
+        if(!p||!p.id||dels.has(k))continue;
+        const L=loc[r.id];if(L&&(+L.updatedAt||0)>=(+p.updatedAt||r.upd))continue;
+        if(L&&real(L)&&!saved(k,L)){const c=clone(L);c.id=uid();c.title=(L.title||'')+' (사본)';loc[c.id]=c} /* 두 곳에서 따로 고쳤으면 둘 다 남겨요 */
+        loc[p.id]=p;map[k]={fid:r.fid,upd:+p.updatedAt||r.upd};pulled.push(p.id)}};
+      await Promise.all([1,2,3,4].map(work));
+      /* 다른 곳에서 지운 프로젝트는 여기서도 빼요 */
+      let dropped=0;
+      for(const id of Object.keys(loc)){const k=kind+':'+id,m=map[k];if(!m||rk[k]||legacy.has(k))continue;
+        if(!(await gone(m.fid))){rk[k]={fid:m.fid,kind,id,upd:m.upd};continue}
+        const was=saved(k,loc[id]);delete map[k];if(was){delete loc[id];dropped++}}
+      if((pulled.length||dropped)&&H.changed)try{await H.changed(kind,pulled)}catch(e){console.warn(e)}
+      /* 화면 → 드라이브 */
+      for(const id of Object.keys(loc)){const L=loc[id];if(!L||!real(L))continue;const k=kind+':'+id,r=rk[k],u=+L.updatedAt||0;
         if(r&&r.upd>=u){map[k]={fid:r.fid,upd:r.upd};continue}
-        if(!r&&m&&m.gone&&u<=m.upd)continue;
-        if(!r&&m&&!m.gone&&u<=m.upd){m.gone=1;continue} /* 다른 곳에서 지움 → 이 브라우저 것은 남겨 두고, 다시 고치면 그때 올려요 */
-        prog=`드라이브에 저장 중: ${L.title||'제목 없음'}`;setState('sync');
-        const fid=await pushProject(d,kind,L,r&&r.fid);map[k]={fid,upd:u};ls(LK.map,map);ups.push([kind,L])}
+        prog='';setState('sync');
+        const fid=await pushProject(d,kind,L,r&&r.fid);map[k]={fid,upd:u}}
     }
-    ls(LK.map,map);
+    await clearLegacy();
+    if(!loaded){loaded=true;rdyOk();gateDraw()}
     /* 소재 */
     const med=lj(LK.med,{}),todoUp=[],todoDown=[];
-    for(const [kind,p] of ups)for(const key of mediaKeys(p)){const mk=kind+':'+key;if(!med[mk])todoUp.push([kind,key,mk])}
-    for(const [kind,p] of downs)for(const key of mediaKeys(p)){const db=KIND[kind].db;if(!(await iget(db[0],db[1],key)))todoDown.push([kind,key,kind+':'+key])}
+    for(const kind of ['lf','sh'])for(const id in mem[kind]){const p=mem[kind][id];if(!real(p))continue;const db=KIND[kind].db;
+      for(const key of mediaKeys(p)){const mk=kind+':'+key,has=okMed.has(mk)||!!(await iget(db[0],db[1],key));if(has)okMed.add(mk);
+        if(has&&!med[mk])todoUp.push([kind,key,mk]);else if(!has&&!noMed.has(mk))todoDown.push([kind,key,mk])}}
+    let fail=0;
     if(todoUp.length||todoDown.length){
       const rm=await remoteMedia(d);for(const mk in rm)med[mk]=rm[mk].fid;ls(LK.med,med);
       let n=0;const got2={};
-      for(const [kind,key,mk] of todoUp){if(rm[mk])continue;const db=KIND[kind].db,e=enc(await iget(db[0],db[1],key));if(!e)continue;
-        prog=`소재 올리는 중 ${++n}/${todoUp.length}`;setState('sync');
-        try{med[mk]=await upload(null,{name:`${kind}_${key}`,parents:[d.m],appProperties:{vsMk:cut(mk,100),vsT:e.t,vsR:String(e.rate||'')}},e.blob);ls(LK.med,med)}catch(er){if(er.auth)throw er;console.warn('소재 올리기 실패',key,er)}}
-      n=0;
-      for(const [kind,key,mk] of todoDown){const m=rm[mk];if(!m)continue;prog=`소재 받는 중 ${++n}/${todoDown.length}`;setState('sync');
-        try{const b=await (await api(`files/${m.fid}?alt=media&supportsAllDrives=true`)).blob();const db=KIND[kind].db;await iput(db[0],db[1],key,await dec(b,m));(got2[kind]=got2[kind]||[]).push(key)}catch(er){if(er.auth)throw er;console.warn('소재 받기 실패',key,er)}}
+      medBusy=todoUp.some(x=>!rm[x[2]]);
+      for(const [kind,key,mk] of todoUp){n++;if(med[mk])continue;const db=KIND[kind].db,e=enc(await iget(db[0],db[1],key));if(!e)continue;
+        prog=`소재 올리는 중 ${n}/${todoUp.length}`;setState('sync');
+        try{med[mk]=await upload(null,{name:`${kind}_${key}`,parents:[d.m],appProperties:{vsMk:cut(mk,100),vsT:e.t,vsR:String(e.rate||'')}},e.blob);ls(LK.med,med)}catch(er){if(er.auth)throw er;fail++;console.warn('소재 올리기 실패',key,er)}}
+      medBusy=false;n=0;
+      for(const [kind,key,mk] of todoDown){n++;const m=rm[mk];if(!m){noMed.add(mk);continue}prog=`소재 받는 중 ${n}/${todoDown.length}`;setState('sync');
+        try{const b=await (await api(`files/${m.fid}?alt=media&supportsAllDrives=true`)).blob();const db=KIND[kind].db;if(await iput(db[0],db[1],key,await dec(b,m)))okMed.add(mk);(got2[kind]=got2[kind]||[]).push(key)}catch(er){if(er.auth)throw er;console.warn('소재 받기 실패',key,er)}}
       for(const kind in got2)if(H.media)try{H.media(kind,got2[kind])}catch{}
     }
-    ls(LK.last,Date.now());prog='';setState('ok');
-  }catch(e){prog='';if(e&&e.auth)setState('need');else{errMsg=e&&e.message||'드라이브에 저장하지 못했어요';setState('err');console.warn('드라이브 동기화 실패',e)}}
+    prog='';fullOk();
+    if(fail)throw {message:`소재 ${fail}개를 드라이브에 올리지 못했어요`};
+    ls(LK.last,Date.now());setState('ok');
+  }catch(e){prog='';medBusy=false;if(e&&e.auth)setState('need');else{errMsg=e&&e.message||'드라이브에 저장하지 못했어요';setState('err');console.warn('드라이브 동기화 실패',e)}}
   finally{busy=false;if(again){again=false;setTimeout(sync,500)}}
 }
+const okMed=new Set(),noMed=new Set();
+/* 앱에서 프로젝트를 지울 때 */
+function del(kind,id){const k=kind+':'+id;dels.set(k,map[k]?.fid||null);legacy.delete(k);delete mem[kind][id];delete map[k];sync()}
 let pokeT=0;
-function poke(){if(!on())return;clearTimeout(pokeT);pokeT=setTimeout(sync,4000)}
+function poke(){clearTimeout(pokeT);pokeT=setTimeout(sync,2000)}
 
 /* ---------- 화면: 머리줄 버튼 + 창 ---------- */
-let btn=null,dlg=null;
+let btn=null,dlg=null,gt=null,gateMsg='',lock=false;
 function setState(s){state=s;const last=lj(LK.last,0);
-  msg=s==='off'?'드라이브 저장 켜기':s==='sync'?'드라이브에 저장 중…':s==='ok'?`드라이브 저장됨 ${md(last).split(' ')[1]||''}`:s==='need'?'드라이브 다시 연결':'드라이브 저장 오류';
-  if(btn){btn.querySelector('span').textContent=msg;btn.dataset.st=s;btn.title=s==='need'?'구글 로그인이 1시간마다 끝나요. 누르면 바로 다시 이어져요':s==='err'?errMsg:prog||'구글 드라이브 저장'}
+  msg=s==='off'?'드라이브 로그인':s==='sync'?'드라이브에 저장 중…':s==='ok'?`드라이브 저장됨 ${md(last).split(' ')[1]||''}`:s==='need'?'드라이브 다시 연결':'드라이브 저장 오류';
+  if(btn){btn.querySelector('span').textContent=msg;btn.dataset.st=s;btn.title=s==='err'?errMsg:prog||'구글 드라이브'}
   if(dlg&&dlg.open)fillDlg(false);
+  gateDraw();
 }
 const CSS=`#gdsBtn{display:inline-flex;align-items:center;gap:6px}#gdsBtn i{width:8px;height:8px;border-radius:50%;background:#9ca3af;display:inline-block}
 #gdsBtn[data-st=ok] i{background:#16a34a}#gdsBtn[data-st=sync] i{background:#2563eb;animation:gdsP 1s infinite}#gdsBtn[data-st=need] i,#gdsBtn[data-st=err] i{background:#dc2626}
 #gdsBtn[data-st=need],#gdsBtn[data-st=off]{border-color:#2563eb;color:#2563eb}
 @keyframes gdsP{50%{opacity:.3}}
 dialog#gdsDlg{border:1px solid var(--line,#ddd);border-radius:14px;background:var(--panel,#fff);color:var(--ink,#111);width:min(720px,95vw);max-height:90vh;padding:20px}
+dialog#gdsGate{border:0;border-radius:14px;background:var(--panel,#fff);color:var(--ink,#111);width:min(360px,92vw);padding:28px 24px;text-align:center}#gdsGate h2{margin:0 0 16px;font-size:19px}#gdsGate p{margin:12px 0 0;font-size:14px}#gdsGate p:empty{display:none}
+dialog#gdsGate::backdrop{background:rgba(0,0,0,.6)}
 dialog#gdsDlg::backdrop{background:rgba(0,0,0,.45)}
 #gdsDlg h2{margin:0 0 6px;font-size:19px}#gdsDlg h3{margin:16px 0 4px;font-size:15px}
 #gdsDlg .gr{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
@@ -236,31 +273,27 @@ function mountUi(){
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   btn=document.createElement('button');btn.className='btn sm';btn.id='gdsBtn';btn.type='button';btn.innerHTML='<i></i><span></span>';
   const slot=document.querySelector('.hdr-r');if(slot)slot.insertBefore(btn,slot.firstChild);else{btn.style.cssText='position:fixed;right:12px;bottom:12px;z-index:50';document.body.appendChild(btn)}
-  btn.onclick=async()=>{if(state==='need'){try{await token(true);sync()}catch(e){openDlg(e.message)}return}openDlg()};
+  btn.onclick=()=>{if(state==='need'||state==='off')login();else openDlg()};
+  gt=document.createElement('dialog');gt.id='gdsGate';gt.innerHTML='<h2>구글 드라이브 로그인</h2><button class="btn pri" type="button">구글로 로그인</button><p role="status"></p>';document.body.appendChild(gt);
+  gt.addEventListener('cancel',e=>e.preventDefault());gt.addEventListener('close',()=>setTimeout(gateDraw,0));
+  gt.querySelector('button').onclick=()=>{if(live())sync();else login()};
   dlg=document.createElement('dialog');dlg.id='gdsDlg';dlg.setAttribute('aria-labelledby','gdsT');document.body.appendChild(dlg);
   dlg.addEventListener('click',onDlgClick);dlg.addEventListener('input',e=>{if(e.target.id==='gdsQ')fillList()});
-  dlg.addEventListener('change',e=>{if(e.target.id==='gdsFile')importFile(e.target.files[0]);if(e.target.id==='gdsSet'){ls(LK.noset,e.target.checked?0:1)}});
+  dlg.addEventListener('change',e=>{if(e.target.id==='gdsFile')importFile(e.target.files[0])});
 }
 let remCache=null,listQ='';
-async function openDlg(note){fillDlg(true,note);if(!dlg.open)dlg.showModal();if(on()&&live()){try{remCache=await remoteProjects(await dirs())}catch{}}fillList()}
-function setTxt(){if(lj(LK.noset,0))return '설정은 이 브라우저에만 있어요.';if(setErr)return '설정 보관 오류: '+esc(setErr);const st=lj(LK.set,null);if(!st||!st.at)return on()?'설정은 다음 저장 때 드라이브에 보관돼요.':'드라이브 저장을 켜면 AI 키도 드라이브에 보관돼요.';return `설정 보관됨 ${md(st.at)} · AI 키 ${st.keys?'들어 있음 ✓':'없음 (AI 설정에서 키를 넣고 저장하세요)'}`}
+async function openDlg(note){fillDlg(true,note);if(!dlg.open)dlg.showModal();if(live()){try{remCache=await remoteProjects(await dirs())}catch{}}fillList()}
 function fillDlg(full,note){
-  const d=lj(LK.dir,null),last=lj(LK.last,0),c=on(),lv=live();
-  const stTxt=!c?'꺼져 있어요. 지금은 이 브라우저에만 저장돼요.':state==='need'?'구글 로그인이 끝났어요(1시간마다). 「다시 연결」을 누르면 이어서 저장해요.':state==='err'?'오류: '+esc(errMsg):state==='sync'?esc(prog||'저장 중…'):`켜져 있어요. 마지막 저장 ${md(last)}`;
-  const head=`<h2 id="gdsT">구글 드라이브 저장</h2>
-  <p class="hint" style="margin:0">작업이 내 구글 드라이브 <b>동영상프로젝트 › ${DIRN}</b> 폴더에 자동으로 저장돼요. 다른 브라우저·컴퓨터에서도 구글로 로그인하면 그대로 이어서 할 수 있어요. 이 브라우저 저장도 그대로 남아요(인터넷이 끊겨도 돼요).</p>
-  <p id="gdsSt" style="margin:10px 0 0;font-weight:700">${note?esc(note)+'<br>':''}${stTxt}</p>
-  <div class="gr">${!c?'<button class="btn sm pri" data-g="on">구글로 로그인하고 켜기</button>':(!lv?'<button class="btn sm pri" data-g="re">다시 연결</button>':'<button class="btn sm" data-g="now">지금 저장·가져오기</button>')}
-  ${d?`<a class="btn sm" href="https://drive.google.com/drive/folders/${esc(d.p)}" target="_blank" rel="noopener">드라이브 폴더 열기</a>`:''}${c?'<button class="btn sm ghost" data-g="off">끄기</button>':''}</div>
-  <label class="gr" style="font-size:13px;cursor:pointer"><input type="checkbox" id="gdsSet"${lj(LK.noset,0)?'':' checked'}> AI 키·채널·템플릿 설정도 드라이브에 보관 <span class="hint" style="margin:0">(폴더에 안 보이는 앱 전용 공간, 나만 읽을 수 있어요)</span></label>
-  <p class="hint" id="gdsSetSt" style="margin:2px 0 0">${setTxt()}</p>`;
+  const d=lj(LK.dir,null),last=lj(LK.last,0),who=lj(LK.who,'');
+  const stTxt=state==='err'?'오류: '+esc(errMsg):state==='sync'?esc(prog||'저장 중…'):state==='ok'?`저장됨 ${md(last)}`:'로그인이 필요해요';
+  const head=`<h2 id="gdsT">구글 드라이브</h2>
+  <p id="gdsSt" style="margin:6px 0 0;font-weight:700">${note?esc(note)+'<br>':''}${who?esc(who)+' · ':''}${stTxt}${setErr?'<br>'+esc(setErr):''}</p>
+  <div class="gr"><button class="btn sm" data-g="now">지금 저장·가져오기</button>${d?`<a class="btn sm" href="https://drive.google.com/drive/folders/${esc(d.p)}" target="_blank" rel="noopener">드라이브 폴더 열기</a>`:''}<button class="btn sm ghost" data-g="off">로그아웃</button></div>`;
   if(full||!dlg.querySelector('#gdsHead')){dlg.innerHTML=`<div id="gdsHead">${head}</div>`+`<h3>프로젝트 찾기</h3>
-  <p class="hint" style="margin:0">이 브라우저에 있는 롱폼·쇼츠와 드라이브에 있는 것을 모두 보여 줘요. 예전 작업이 안 보이면, 그 작업을 했던 브라우저(또는 주소)에서 이 창을 열고 드라이브 저장을 켜 주세요. 그 브라우저의 프로젝트가 모두 드라이브로 올라가요.</p>
   <div class="gr"><input type="search" id="gdsQ" placeholder="제목으로 찾기 (예: 고흐)" value="${esc(listQ)}"></div>
   <div id="gdsList"></div>
   <h3>파일로 백업</h3>
-  <div class="gr"><button class="btn sm" data-g="exp">이 브라우저의 모든 프로젝트 파일로 받기 (.json)</button><label class="btn sm" style="cursor:pointer">백업 파일 불러오기<input type="file" id="gdsFile" accept=".json,application/json" hidden></label></div>
-  <p class="hint">백업 파일에는 대본·장면 설정이 들어가요. 클립·목소리 파일은 크기 때문에 빠지니, 그건 드라이브 저장으로 옮겨 주세요. AI 키는 넣지 않아요.</p>
+  <div class="gr"><button class="btn sm" data-g="exp">모든 프로젝트 파일로 받기 (.json)</button><label class="btn sm" style="cursor:pointer">백업 파일 불러오기<input type="file" id="gdsFile" accept=".json,application/json" hidden></label></div>
   <div class="gr" style="justify-content:flex-end"><button class="btn sm" data-g="close">닫기</button></div>`}
   else dlg.querySelector('#gdsHead').innerHTML=head;
 }
@@ -270,16 +303,16 @@ async function fillList(){
   for(const kind of ['lf','sh']){const o=await KIND[kind].all();for(const id in o){const p=o[id];if(!real(p))continue;rows[kind+':'+id]={kind,id,title:p.title||'',upd:+p.updatedAt||0,ar:p.ar||'',n:(p.scenes||[]).length,loc:1}}}
   for(const r of remCache||[]){const k=r.kind+':'+r.id,x=rows[k];if(x){x.drv=1;if(r.upd>x.upd)x.newer=1}else rows[k]={kind:r.kind,id:r.id,title:r.title,upd:r.upd,ar:r.ar,drv:1}}
   const arr=Object.values(rows).filter(x=>!q||String(x.title).toLowerCase().includes(q)).sort((a,b)=>b.upd-a.upd);
-  box.innerHTML=arr.length?`<table><thead><tr><th>종류</th><th>제목</th><th>마지막 수정</th><th>어디에</th><th></th></tr></thead><tbody>${arr.map(x=>`<tr><td>${x.kind==='sh'?'쇼츠':x.ar==='9:16'?'세로':'롱폼'}</td><td>${esc(x.title||'제목 없음')}${x.n!=null?` <span class="hint" style="margin:0">· 장면 ${x.n}</span>`:''}</td><td>${md(x.upd)}</td><td>${x.loc&&x.drv?'<span class="tag d">드라이브 ✓</span>':x.loc?'<span class="tag o">이 브라우저만</span>':'<span class="tag">드라이브만</span>'}${x.newer?' <span class="tag">드라이브가 더 새것</span>':''}</td><td><button class="btn sm" data-open="${esc(x.kind+':'+x.id)}"${x.loc?'':' disabled title="드라이브 저장을 켜면 가져와요"'}>열기</button></td></tr>`).join('')}</tbody></table>`
+  box.innerHTML=arr.length?`<table><thead><tr><th>종류</th><th>제목</th><th>마지막 수정</th><th></th></tr></thead><tbody>${arr.map(x=>`<tr><td>${x.kind==='sh'?'쇼츠':x.ar==='9:16'?'세로':'롱폼'}</td><td>${esc(x.title||'제목 없음')}${x.n!=null?` <span class="hint" style="margin:0">· 장면 ${x.n}</span>`:''}</td><td>${md(x.upd)}</td><td><button class="btn sm" data-open="${esc(x.kind+':'+x.id)}">열기</button></td></tr>`).join('')}</tbody></table>`
     :`<p class="hint">${q?'찾는 제목이 없어요.':'아직 프로젝트가 없어요.'}</p>`;
 }
 async function onDlgClick(e){
   const o=e.target.closest('[data-open]');if(o){const [kind,id]=o.dataset.open.split(':');dlg.close();if(H.open)H.open(kind,id);return}
   const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;
   if(g==='close'){dlg.close();return}
-  if(g==='on'||g==='re'){try{await token(true);ls(LK.on,1);dirOk=false;fillDlg(false);await sync();remCache=await remoteProjects(await dirs()).catch(()=>remCache);fillDlg(false);fillList()}catch(er){fillDlg(false,er.message)}return}
-  if(g==='now'){await sync();try{remCache=await remoteProjects(await dirs())}catch{}fillList();return}
-  if(g==='off'){ls(LK.on,0);tok=null;exp=0;try{localStorage.removeItem(LK.tok)}catch{}setState('off');fillDlg(true);fillList();return}
+  if(g==='now'){if(!live()){dlg.close();login();return}await sync();try{remCache=await remoteProjects(await dirs())}catch{}fillList();return}
+  if(g==='off'){if(H.flush)H.flush();if(unsaved()&&!confirm('드라이브에 아직 저장하지 못한 내용이 있어요. 로그아웃하면 사라져요.'))return;
+    lock=true;for(const k of [LK.on,LK.tok,LK.dir,LK.med,LK.set,LK.who,LK.last])try{localStorage.removeItem(k)}catch{}location.reload();return}
   if(g==='exp'){const out={format:'video-studio-backup',v:1,at:Date.now(),lf:{},sh:{}};
     for(const kind of ['lf','sh']){const o=await KIND[kind].all();for(const id in o)if(real(o[id]))out[kind][id]=o[id]}
     const n=Object.keys(out.lf).length+Object.keys(out.sh).length,d=new Date(),z=x=>String(x).padStart(2,'0');
@@ -295,31 +328,37 @@ async function importFile(f){if(!f)return;let n=0;
     fillDlg(false,`프로젝트 ${n}개를 불러왔어요${n?'':' (이미 같은 것이나 더 새것이 있어요)'}`);fillList();poke()}
   catch{fillDlg(false,'백업 파일을 읽지 못했어요')}}
 
-/* 시작할 때: 드라이브가 꺼져 있거나 로그인이 끝났으면 먼저 로그인부터 권해요 (클라우드가 기본) */
-function gate(){
-  if(!dlg||dlg.open)return;const re=on();
-  dlg.innerHTML=`<h2 id="gdsT">${re?'구글 드라이브에 다시 연결할까요?':'구글 드라이브로 시작할까요?'}</h2>
-  <p style="margin:6px 0 0">${re?'구글 로그인이 끝났어요(1시간마다). 다시 연결하면 드라이브의 최신 작업을 가져오고, 고치는 대로 드라이브에 저장해요.':'구글로 로그인하면 작업·소재·AI 키가 내 드라이브(동영상프로젝트 › '+DIRN+')에 저장돼요. 어느 브라우저·컴퓨터에서든 로그인만 하면 그대로 이어서 할 수 있어요.'}</p>
-  <div class="gr" style="margin-top:14px"><button class="btn pri" data-g="${re?'re':'on'}">구글로 ${re?'다시 연결':'로그인하고 시작'}</button><button class="btn sm ghost" data-g="close">이 브라우저에서만 하기</button></div>
-  <p class="hint" id="gdsSt"></p>`;
-  dlg.showModal();
-  const h=async e=>{const b=e.target.closest('[data-g=on],[data-g=re]');if(!b)return;e.stopImmediatePropagation();b.disabled=true;
-    try{await token(true);ls(LK.on,1);dirOk=false;dlg.close();setState('sync');await sync()}catch(er){b.disabled=false;const st=dlg.querySelector('#gdsSt');if(st)st.textContent=er.message}};
-  dlg.addEventListener('click',h,{capture:true,once:false});dlg.addEventListener('close',()=>dlg.removeEventListener('click',h,{capture:true}),{once:true});
+/* 로그인 창: 드라이브에서 불러오기 전에는 닫을 수 없어요 */
+let need=false;
+function gateDraw(){
+  if(!gt)return;
+  const show=need||!loaded;
+  if(show){
+    const wait=live()&&state==='sync',err=live()&&state==='err';
+    gt.querySelector('h2').textContent=wait?'드라이브에서 불러오는 중':'구글 드라이브 로그인';
+    const b=gt.querySelector('button');b.hidden=wait;b.textContent=err?'다시 불러오기':'구글로 로그인';
+    gt.querySelector('p').textContent=wait?prog:err?errMsg:gateMsg;
+    if(!gt.open){if(dlg&&dlg.open)dlg.close();gt.showModal()}
+  }else if(gt.open)gt.close();
 }
-/* 로그인이 끝났을 때: 화면을 누르는 순간 조용히 다시 이어요(구글 창이 잠깐 떴다 닫혀요) */
-let lastAuto=0;
+async function login(renew){
+  try{await token(true,renew);ls(LK.on,1);need=false;gateMsg='';dirOk=false;state='sync';gateDraw();sync()}
+  catch(e){if(live())return;gateMsg=e&&e.message||'구글 로그인을 하지 못했어요';need=true;setState(on()?'need':'off')}
+}
+/* 로그인은 1시간마다 끝나요. 끝나기 5분 전부터 화면을 누르면 다시 이어요. 실패하면 로그인 창을 띄워요 */
+let asking=false,askT=0;
 document.addEventListener('pointerdown',e=>{
-  if(!on()||live()||busy||e.target.closest('#gdsBtn,#gdsDlg')||Date.now()-lastAuto<5*60e3||!window.google?.accounts?.oauth2)return;
-  lastAuto=Date.now();token(true).then(()=>sync()).catch(()=>setState('need'))},true);
+  if(!loaded||!on()||asking||(live()&&Date.now()-askT<60e3)||exp-Date.now()>5*60e3||e.target.closest('#gdsBtn,#gdsDlg,#gdsGate')||!window.google?.accounts?.oauth2)return;
+  asking=true;askT=Date.now();login(true).finally(()=>asking=false)},true);
+window.addEventListener('beforeunload',e=>{if(lock)return;try{H.flush&&H.flush()}catch{}if(loaded&&unsaved()){sync();e.preventDefault();e.returnValue=''}});
 
 window.GDS={
   hook(o){Object.assign(H,o||{})},
-  start(){mountUi();setState(on()?(live()?'ok':'need'):'off');if(on())loadJs(GSI).catch(()=>{});else setTimeout(()=>loadJs(GSI).catch(()=>{}),3000);
-    if(on()&&live())setTimeout(sync,1500);
-    else if(!sessionStorage.getItem('vs.gd.ask'))setTimeout(()=>{try{sessionStorage.setItem('vs.gd.ask','1')}catch{}gate()},800);
+  start(){mountUi();setState(on()?(live()?'sync':'need'):'off');loadJs(GSI).catch(()=>{});
+    if(on()&&live())sync();
     setInterval(()=>{if(on()&&live()&&!document.hidden)sync()},120e3);
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&live())sync()})},
+    document.addEventListener('visibilitychange',()=>{if(!on()||!live())return;if(document.hidden)try{H.flush&&H.flush()}catch{}sync()})},
+  mem,boot,del,ready,full,
   poke,sync,open:()=>openDlg(),
   token:interactive=>token(interactive),
   get on(){return on()}
