@@ -2415,10 +2415,15 @@ async function auPreload(){for(const s of P.scenes)if(ttsOk(s)&&!MEM[s.tts.k])aw
 /* 제미나이 TTS */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function trimPcm(i16,rate){const th=500,pad=Math.round(rate*.05);let a=0,b=i16.length-1;while(a<b&&Math.abs(i16[a])<th)a++;while(b>a&&Math.abs(i16[b])<th)b--;return i16.slice(Math.max(0,a-pad),Math.min(i16.length,b+pad))}
+/* 제미나이 3.8부터는 넣은 글을 그대로 읽어요 → 말투는 speech_metadata.style 에 따로 넣고, 답은 WAV로 와요 */
+const TTS38=m=>/gemini-(3\.[89]|[4-9])/.test(m);
+const VSTYLE={docu:'calm, low, intelligent and conversational, like a classical music radio host; unhurried, never dramatic',calm:'calm, clear and friendly narrator',bright:'upbeat, lively and energetic',news:'crisp, confident news anchor',warm:'warm, gentle, intimate documentary narrator; unhurried and steady, never dramatic'};
+function wavPcm(u8){const v=new DataView(u8.buffer,u8.byteOffset,u8.length),id=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);if(u8.length<12||id(0)!=='RIFF')return {u8};
+  let o=12,rate=0;while(o+8<=u8.length){const n=v.getUint32(o+4,true);if(id(o)==='fmt ')rate=v.getUint32(o+12,true);if(id(o)==='data')return {rate,u8:u8.slice(o+8,Math.min(u8.length,o+8+n))};o+=8+n+(n&1)}return {u8}}
 async function ttsFetch(text,onWait,multi,o){
   const g=gGet(),a={...AUD(),...(o||{})};
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
-  const tried=[...new Set([g.ttsModel,'gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
+  const tried=[...new Set([g.ttsModel==='gemini-2.5-flash-preview-tts'?'':g.ttsModel,'gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
   const tone=(VTONES.find(x=>x[0]===a.tone)||VTONES[0])[2];
   /* <작품명> 같은 꺾쇠는 지시문처럼 읽힐 수 있어 「」로 바꿔 읽혀요 */
   const said=String(text).replace(/<([^<>]{1,40})>/g,'「$1」');
@@ -2431,14 +2436,14 @@ async function ttsFetch(text,onWait,multi,o){
     for(let att=0;att<4;att++){
       const ac=new AbortController(),to=setTimeout(()=>ac.abort(),240000);let r;
       try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
-        body:JSON.stringify({contents:[{role:'user',parts:[{text:ttsPrompt()}]}],generationConfig:{...(noTemp?{}:{temperature:.4}),responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
+        body:JSON.stringify({contents:[{role:'user',parts:[TTS38(model)?{text:multi?said.replace(/\n\n/g,'\n\n<long pause>\n\n'):said,speech_metadata:{style:VSTYLE[a.tone]||VSTYLE.docu}}:{text:ttsPrompt()}]}],generationConfig:{...(noTemp?{}:{temperature:.4}),responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:a.voice}}}}})})}
       catch(e){clearTimeout(to);if(e&&e.name==='AbortError')throw {message:'제미나이 TTS가 4분 동안 답이 없어서 멈췄어요. 다시 누르면 남은 장면만 만들어요.'};throw e}
       clearTimeout(to);let j={};try{j=await r.json()}catch{}
       if(r.ok){
         const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&x.inlineData.data);
         if(!p){if(att<1)continue;throw {message:'목소리가 비어서 왔어요. 다시 눌러 주세요.'}}
-        const rate=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[])[1]||24000;
-        const bin=atob(p.inlineData.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+        const bin=atob(p.inlineData.data),raw=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)raw[i]=bin.charCodeAt(i);
+        const wp=wavPcm(raw),u8=wp.u8,rate=wp.rate||+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[])[1]||24000;
         const i16=trimPcm(new Int16Array(u8.buffer,0,u8.length>>1),rate);
         if(g.ttsModel!==model){g.ttsModel=model;gSet(g)}
         return {rate,pcm:i16.buffer};
