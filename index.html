@@ -453,6 +453,7 @@ header #newP{flex:none}
 .stage.v .imgw.real{padding:240px 60px 520px}
 .stage.v .capn{left:60px;top:260px}
 dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink);width:min(380px,92vw);padding:24px;text-align:center}dialog#vxDlg::backdrop{background:rgba(0,0,0,.55)}#vxDlg h2{margin:0 0 14px;font-size:18px}#vxDlg progress{width:100%;height:12px;accent-color:var(--ac)}#vxDlg p{margin:10px 0 16px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.sbc .plan{position:absolute;inset:0;background:#14161b;color:#e8eaf0;padding:16px 14px;overflow:auto;font-size:14px;line-height:1.6;word-break:keep-all}.sbc .plan[hidden]{display:none}.sbc .plan b{display:block;color:#8ab4ff;font-size:13px;margin-bottom:8px}.sbc .plan p{margin:0}
 </style></head>
 <body>
 <header>
@@ -3255,7 +3256,7 @@ function renderBoard(keep){
   $('rules').value=P.rules||catOf(P).rules.join('\n');
   const g=$('sbgrid'), N=P.scenes.length;
   if(phFrom&&!P.scenes.includes(phFrom))phFrom=null;g.classList.toggle("pcp",!!phFrom);
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc${phFrom===s?" src":""}" data-i="${i}" data-lb="${esc(label(s)+(s.img||hasCuts(s)?1:0))}"><div class="box" title="눌러서 꾸미기" draggable="true"><div class="stage"></div></div><div class="bd">
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc${phFrom===s?" src":""}" data-i="${i}" data-lb="${esc(label(s)+(s.img||hasCuts(s)?1:0))}"><div class="box" title="눌러서 꾸미기" draggable="true"><div class="stage"></div><div class="plan" data-k="plan" hidden></div></div><div class="bd">
    <div class="row" style="justify-content:space-between"><b>${i+1}. ${esc(label(s))}</b><span class="hint" style="margin:0" data-k="dur"></span></div>
    <textarea rows="3" data-k="nar" aria-label="장면 ${i+1} 내레이션" placeholder="이 장면에서 말할 내용">${esc(s.narration)}</textarea>
    <div class="sbmeta" data-k="meta"></div>
@@ -3264,7 +3265,9 @@ function renderBoard(keep){
   g.querySelectorAll('.sbc').forEach(card=>{const el=card.querySelector('.stage');el.dataset.base=`transform:scale(${card.querySelector('.box').clientWidth/SW()});`;paintCard(card)});
   sbCount();if(sbOpen){if(keep)document.querySelectorAll('#sbgrid .sbc').forEach(c=>c.classList.toggle('cur',+c.dataset.i===sel));else sbPanel()}if(step===3&&scrollY!==y0)scrollTo(0,y0);
 }
-function sbMeta(card){const s=P.scenes[+card.dataset.i],d=D(s);
+const planOn=s=>modeOf(s)==='video'&&!hasCuts(s)&&!!String(s.t2v||'').trim(),planUsd=s=>I2V_RATE*(+s.t2vSec||4);
+function sbMeta(card){const s=P.scenes[+card.dataset.i],d=D(s),pl=card.querySelector('[data-k=plan]');
+  if(pl){pl.hidden=!planOn(s);pl.innerHTML=pl.hidden?'':`<b>AI 영상 · ${+s.t2vSec||4}초 · ${won(planUsd(s))}</b><p>${esc(s.t2v)}</p>`}
   card.querySelector('[data-k=dur]').innerHTML=d>LONG?`<span class="long">${d.toFixed(1)}초</span>`:`${d.toFixed(1)}초`;
   card.querySelector('[data-k=meta]').textContent=`${s.narration.replace(/\s/g,'').length}자 · 자막 ${chunks(s.narration).length}줄`}
 function paintCard(card){
@@ -3273,9 +3276,12 @@ function paintCard(card){
   const cs=checks(s,i,el);card._n=cs.length;
   card.querySelector('.cks').innerHTML=cs.map(([m,a])=>`<div class="warn"><span>${esc(m)}</span><button class="btn sm" data-a="${a}">${a==='split'?'장면 나누기':a==='zoom'?'확대 끄기':'고치기'}</button></div>`).join('')||'<div class="okline">규칙 확인 완료</div>';
 }
+/* AI 영상 설명은 적는 대로 저장하고 카드에도 바로 보여요 */
+const planLive=e=>{if(!P||(e.target.id!=='t2vTx'&&e.target.id!=='t2vSec'))return;const s=cur();if(e.target.id==='t2vTx')s.t2v=e.target.value;else s.t2vSec=+e.target.value;touch();if(step===3){const c=document.querySelector(`#sbgrid .sbc[data-i="${sel}"]`);if(c){sbMeta(c);sbCount()}}};
+document.addEventListener('input',planLive);document.addEventListener('change',planLive);
 function sbCount(){const n=[...document.querySelectorAll('#sbgrid .sbc')].reduce((a,c)=>a+(c._n||0),0);
-  const tot=P.scenes.reduce((a,s)=>a+D(s),0),long=P.scenes.filter(s=>D(s)>LONG).length;
-  $('sbSum').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${long?` · ${LONG}초 넘는 장면 ${long}개`:''} · `+(n?`확인할 곳 ${n}개 · 규칙은 권장이라 그대로 넘어가도 돼요`:'모든 장면이 스타일 규칙을 지켜요')}
+  const tot=P.scenes.reduce((a,s)=>a+D(s),0),long=P.scenes.filter(s=>D(s)>LONG).length,pn=P.scenes.filter(planOn);
+  $('sbSum').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${long?` · ${LONG}초 넘는 장면 ${long}개`:''}${pn.length?` · 만들 AI 영상 ${pn.length}개 ${won(pn.reduce((a,s)=>a+planUsd(s),0))}`:''} · `+(n?`확인할 곳 ${n}개 · 규칙은 권장이라 그대로 넘어가도 돼요`:'모든 장면이 스타일 규칙을 지켜요')}
 const sbRO=new ResizeObserver(()=>{if(step!==3)return;document.querySelectorAll('#sbgrid .sbc').forEach(c=>{const el=c.querySelector('.stage');const sc=`transform:scale(${c.querySelector('.box').clientWidth/SW()});`;el.dataset.base=sc;el.style.transform=sc.slice(10,-1)})});
 sbRO.observe($('sbgrid'));
 /* ---------- 사진 여러 장 → 장면에 자동 배치 ----------
