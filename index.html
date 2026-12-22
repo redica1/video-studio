@@ -210,6 +210,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .sbc .box{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;cursor:pointer}
 .sbc .box:hover::after{content:'눌러서 꾸미기';position:absolute;right:8px;bottom:8px;background:#000b;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px}
 .sbc .bd{padding:10px 12px;font-size:13px}
+.sbc.dropto{outline:3px solid var(--ac);outline-offset:-1px}
 .sbc textarea{margin-top:8px;font-size:14px;width:100%}
 .sbc .sbmeta{color:var(--mute);margin-top:4px}
 .sbc .long{color:light-dark(#b45309,#fbbf24);font-weight:800}
@@ -496,7 +497,7 @@ header #newP{flex:none}
 <section class="view" id="v3">
   <div class="card">
     <div class="listhead"><div><h2>스토리보드 확인</h2><p class="hint" id="sbSum"></p></div>
-    <div class="row"><span id="sbState"></span><button class="btn" id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button class="btn" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" id="addScene">+ 장면 추가</button><button class="btn pri" id="approve">내보내기로 →</button></div></div>
+    <div class="row"><span id="sbState"></span><label class="btn pri" for="phMany" id="phManyL" style="cursor:pointer">사진 한꺼번에 넣기</label><input type="file" id="phMany" accept="image/*" multiple hidden><button class="btn" id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button class="btn" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" id="addScene">+ 장면 추가</button><button class="btn pri" id="approve">내보내기로 →</button></div></div>
     <div id="aiRev"></div>
     <details class="rulesbox"><summary>스타일 규칙 · AI가 장면을 만들 때 지키고, 아래에서 장면마다 확인해요</summary>
       <textarea id="rules" rows="7" aria-label="스타일 규칙"></textarea>
@@ -3090,7 +3091,7 @@ function renderBoard(){
   $('sbState').innerHTML='';
   $('rules').value=P.rules||catOf(P).rules.join('\n');
   const g=$('sbgrid'), N=P.scenes.length;
-  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc" data-i="${i}"><div class="box" title="눌러서 꾸미기"><div class="stage"></div></div><div class="bd">
+  g.innerHTML=P.scenes.map((s,i)=>`<div class="sbc" data-i="${i}"><div class="box" title="눌러서 꾸미기" draggable="true"><div class="stage"></div></div><div class="bd">
    <div class="row" style="justify-content:space-between"><b>${i+1}. ${esc(label(s))}</b><span class="hint" style="margin:0" data-k="dur"></span></div>
    <textarea rows="3" data-k="nar" aria-label="장면 ${i+1} 내레이션" placeholder="이 장면에서 말할 내용">${esc(s.narration)}</textarea>
    <div class="sbmeta" data-k="meta"></div>
@@ -3113,6 +3114,73 @@ function sbCount(){const n=[...document.querySelectorAll('#sbgrid .sbc')].reduce
   $('sbSum').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${long?` · ${LONG}초 넘는 장면 ${long}개`:''} · `+(n?`확인할 곳 ${n}개 · 규칙은 권장이라 그대로 넘어가도 돼요`:'모든 장면이 스타일 규칙을 지켜요')}
 const sbRO=new ResizeObserver(()=>{if(step!==3)return;document.querySelectorAll('#sbgrid .sbc').forEach(c=>{const el=c.querySelector('.stage');const sc=`transform:scale(${c.querySelector('.box').clientWidth/SW()});`;el.dataset.base=sc;el.style.transform=sc.slice(10,-1)})});
 sbRO.observe($('sbgrid'));
+/* ---------- 사진 여러 장 → 장면에 자동 배치 ----------
+   AI가 사진과 문장을 보고 장면마다 사진·보여 줄 부분·움직임을 골라요. AI가 안 되면 넣은 순서대로 고르게 나눠요 */
+const PH_MV={none:[0,0,0],in:[.6,0,0],out:[-.6,0,0],left:[0,-.7,0],right:[0,.7,0],up:[0,0,-.7],down:[0,0,.7]};
+const phJpg=(bm,x,y,w,h,max,q)=>new Promise(ok=>{const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(bm,x,y,w,h,0,0,c.width,c.height);c.toBlob(ok,'image/jpeg',q)});
+const phB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(b)});
+async function phStore(blob){const k='i'+uid();await idbPut(k,{blob});if(!await idbGet(k))throw {message:'사진을 저장하지 못했어요'};IMGURL[k]=URL.createObjectURL(blob);return k}
+/* 보여 줄 부분(0~1)을 화면 비율로 넓혀 원본에서 잘라요. 너무 작게 자르면 흐려져서 최소 크기를 지켜요 */
+function phBox(bm,b){
+  const W=bm.width,H=bm.height,r=SW()/SH();let w=Math.max(b[2]*W,b[3]*H*r,Math.min(W,VERT()?640:1000)),h=w/r;
+  const f=Math.min(1,W/w,H/h);w*=f;h*=f;
+  const cx=(b[0]+b[2]/2)*W,cy=(b[1]+b[3]/2)*H;return [cl((cx-w/2)/Math.max(1,W-w))*(W-w),cl((cy-h/2)/Math.max(1,H-h))*(H-h),w,h];
+}
+function phEven(n,m){return Array.from({length:n},(_,i)=>({p:Math.min(m-1,Math.floor(i*m/n)),move:i%2?'out':'in'}))}
+async function phAsk(list,ps,btn){
+  const parts=[];for(const p of ps)parts.push({inlineData:{mimeType:'image/jpeg',data:await phB64(await phJpg(p.bm,0,0,p.bm.width,p.bm.height,640,.8))}});
+  const prompt=`너는 영상 편집자야. 첨부한 사진 ${ps.length}장을 아래 장면에 배치해. 사진 번호는 첨부 순서대로 0부터야.
+파일 이름: ${ps.map((p,i)=>i+'='+p.name).join(', ')}
+화면: ${VERT()?'세로 9:16':'가로 16:9'}
+영상 제목: ${P.title||''}
+
+[장면]
+${list.map((s,i)=>`${i}. ${s.narration||'(말 없음)'} (${D(s).toFixed(1)}초)`).join('\n')}
+
+[규칙]
+- 모든 장면에 사진을 하나씩 고른다. 말의 내용과 사진 내용이 맞는 것이 가장 중요하다.
+- 사용자가 대충 순서대로 넣었으니, 내용이 비슷하게 맞으면 앞 사진을 앞 장면에 쓴다.
+- 모든 사진을 한 번 이상 쓴다. 사진이 모자라면 같은 사진을 다시 쓰되, 보여 줄 부분(box)을 다르게 한다. 바로 이어지는 두 장면이 똑같아 보이면 안 된다.
+- box 는 보여 줄 부분 [왼쪽, 위, 너비, 높이] (0~1). 말에 나온 것이 있는 곳을 고른다. 전체를 보여 주려면 null.
+- move 는 none, in(다가가기), out(멀어지기), left, right, up, down 중 하나. 강조하는 말은 in, 마무리는 out.
+- 형식: {"scenes":[{"i":0,"p":0,"box":null,"move":"in"}]}`;
+  const r=await gemini(prompt,null,{parts,onTick:n=>{btn.textContent=`사진 배치하는 중… ${n}초`}});
+  const j=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1)),out=phEven(list.length,ps.length);
+  for(const x of j.scenes||[]){const i=+x.i,p=+x.p;if(!out[i]||!ps[p])continue;const b=Array.isArray(x.box)&&x.box.length===4&&x.box.every(v=>v>=0&&v<=1)&&x.box[2]>.03&&x.box[3]>.03?x.box.map(Number):null;out[i]={p,box:b,move:PH_MV[x.move]?x.move:'in'}}
+  return out;
+}
+async function phMany(files){
+  const fs=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
+  if(!fs.length||busy)return;
+  const btn=$('phManyL'),lbl=btn.textContent,pid=P.id;busy=true;btn.style.pointerEvents='none';
+  try{
+    btn.textContent='사진 읽는 중…';const ps=[];let bad=0;
+    for(const f of fs.slice(0,40)){try{ps.push({name:f.name,bm:await createImageBitmap(f)})}catch{bad++}}
+    if(!ps.length)throw {message:'사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요'};
+    const empty=P.scenes.filter(s=>!s.img&&!hasCuts(s)),list=empty.length?empty:[...P.scenes],old=JSON.parse(JSON.stringify(P.scenes));
+    let plan,ai=true;try{plan=await phAsk(list,ps,btn)}catch(e){console.warn('사진 배치 AI 실패',e);ai=false;plan=phEven(list.length,ps.length)}
+    btn.textContent='장면에 넣는 중…';const keys={};
+    for(const a of plan){const b=ps[a.p].bm,id=a.p+'|'+(a.box||'');if(keys[id])continue;const q=a.box?phBox(b,a.box):[0,0,b.width,b.height];keys[id]=await phStore(await phJpg(b,...q,2400,.88))}
+    ps.forEach(p=>p.bm.close&&p.bm.close());
+    if(P.id!==pid)throw {message:'다른 영상으로 바뀌어서 사진을 넣지 않았어요'};
+    list.forEach((s,i)=>{if(!P.scenes.includes(s))return;const a=plan[i],m=PH_MV[a.move];setMode(s,'photo');s.media='real';s.img={k:keys[a.p+'|'+(a.box||'')]};delete s.imgPos;s.imgFit='cover';s.imgMv={z:m[0],x:m[1],y:m[2]}});
+    touch();renderThumbs();renderBoard();
+    toast(`${ai?'사진을 말에 맞춰 넣었어요':'AI 연결이 안 돼서 순서대로 넣었어요'}${bad?` · 못 읽은 사진 ${bad}장`:''}`,'되돌리기',()=>{if(P.id!==pid)return;P.scenes=old;touch();renderThumbs();renderBoard()});
+  }catch(e){toast(e&&e.message||'사진을 넣지 못했어요')}
+  finally{busy=false;btn.textContent=lbl;btn.style.pointerEvents=''}
+}
+$('phMany').onchange=e=>{const f=[...e.target.files];e.target.value='';phMany(f)};
+/* 카드에 사진 파일을 끌어다 놓으면 그 장면에, 카드 그림을 다른 카드로 끌면 서로 바꿔요 */
+let phDrag=null;const phCard=e=>e.target.closest&&e.target.closest('.sbc'),phOff=()=>document.querySelectorAll('.sbc.dropto').forEach(c=>c.classList.remove('dropto'));
+$('sbgrid').addEventListener('dragstart',e=>{const c=phCard(e);if(!c||!e.target.closest('.box'))return;phDrag=+c.dataset.i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','')});
+$('sbgrid').addEventListener('dragend',()=>{phDrag=null;phOff()});
+$('v3').addEventListener('dragover',e=>{if(phDrag==null&&![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();phOff();const c=phCard(e);if(c)c.classList.add('dropto')});
+$('v3').addEventListener('drop',async e=>{const c=phCard(e),fs=[...e.dataTransfer.files],from=phDrag;phDrag=null;phOff();if(from==null&&!fs.length)return;e.preventDefault();
+  if(from==null&&(fs.length>1||!c)){phMany(fs);return}
+  if(!c)return;const s=P.scenes[+c.dataset.i];
+  if(from!=null){const o=P.scenes[from];if(!o||o===s)return;const K=['img','imgFit','imgPos','imgMv','cuts','_cuts','mode','media','tpl','f','cat','footOnly','footDim','_mtpl','_mf','_pmedia'];for(const k of K){const v=s[k];if(o[k]===undefined)delete s[k];else s[k]=o[k];if(v===undefined)delete o[k];else o[k]=v}}
+  else{try{const bm=await createImageBitmap(fs[0]);const k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos}catch(x){toast('사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요');return}}
+  touch();renderThumbs();renderBoard()});
 function splitText(txt,pos){
   txt=String(txt||'');
   if(pos>0&&pos<txt.length){const a=txt.slice(0,pos).trim(),b=txt.slice(pos).trim();if(a&&b)return[a,b]}
