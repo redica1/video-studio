@@ -3766,10 +3766,36 @@ async function tag(F){const th=await thLoad(F.id);if(!th.length)throw {message:'
 장면마다 한국어 검색 태그 6~12개와 한 줄 설명을 붙여.
 태그에 넣을 것: 장소, 사물, 인물의 겉모습(고흐, 남자, 여자, 노인, 아이 등), 행동, 시간대, 날씨, 색감, 그리고 인물의 감정·분위기(괴로움, 절망, 고독, 분노, 슬픔, 평온, 기쁨, 긴장 등).
 영화 속 인물 이름은 확실할 때만 써.
-JSON 하나만 출력: {"items":[{"i":0,"tags":"쉼표로 구분","desc":"30자 이내 한 줄"}]}`,null,{parts,timeout:120,cmodel:'claude-haiku-5-5'});
-    for(const it of (o&&o.items)||[]){const i=ids[+it.i];if(i==null)continue;F.shots[i][2]=String(it.tags||'').slice(0,200);F.shots[i][3]=String(it.desc||'').slice(0,80)}
+art에는 그림·데생·판화·조각 같은 미술 작품이나 작품 설명판이 화면에 보이면 true, 아니면 false를 써.
+JSON 하나만 출력: {"items":[{"i":0,"tags":"쉼표로 구분","desc":"30자 이내 한 줄","art":false}]}`,null,{parts,timeout:120,cmodel:'claude-haiku-5-5'});
+    for(const it of (o&&o.items)||[]){const i=ids[+it.i];if(i==null)continue;F.shots[i][2]=String(it.tags||'').slice(0,200);F.shots[i][3]=String(it.desc||'').slice(0,80);if(it.art===false)F.shots[i][4]='';else F.shots[i].length=4}
     n+=ids.length;fPut(F);JOB&&JOB.onP&&JOB.onP(n/todo.length)}
   return n}
+
+/* 2-2) 작품 제목: 장면마다 큰 화면 2장을 뽑아 그림·설명판을 보고 제목을 태그 맨 앞에 넣어요. shots[i][4]=제목('' 은 작품 없음·모름, 없으면 아직 안 함) */
+const noTitle=F=>(F.shots||[]).map((s,i)=>i).filter(i=>F.shots[i][2]&&F.shots[i][4]===undefined);
+function bigSnap(v){const c=document.createElement('canvas'),k=Math.min(1,1280/v.videoWidth);c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1]}
+async function titles(F){const todo=noTitle(F),url=await fUrl(F.id);let v=url?await vOpen(url):null,n=0,hit=0;
+  const two=async(v,a,b)=>{const o=[];for(const p of [.3,.75]){await seek(v,a+(b-a)*p);o.push(bigSnap(v))}return o};
+  try{for(let a=0;a<todo.length;a+=4){if(JOB&&JOB.stop)break;const ids=[],parts=[];
+    for(const i of todo.slice(a,a+4)){const [t0,t1]=F.shots[i];let im;
+      if(v)im=await two(v,t0,t1);
+      else{const cid=(F.clips||[])[i];if(!cid)continue;const u=URL.createObjectURL(await dGet(cid));try{const c=await vOpen(u);im=await two(c,0,Math.min(12,t1-t0));c.src=''}finally{URL.revokeObjectURL(u)}}
+      ids.push(i);for(const data of im)parts.push({inlineData:{mimeType:'image/jpeg',data}})}
+    if(!ids.length)continue;
+    const o=await ask(`영상 「${F.title||F.name}」의 장면 ${ids.length}개야. 장면마다 화면이 2장씩 순서대로 있어 (1·2번째 사진이 장면 0, 3·4번째 사진이 장면 1…).
+장면에 보이는 미술 작품의 제목을 찾아.
+- 옆 설명판 글씨가 읽히면 그 제목을 가장 먼저 믿어. 전시 구역 안내문의 제목은 작품 제목이 아니야.
+- 설명판이 안 읽히면 그림을 보고 어느 작품인지 확실할 때만 써. 비슷한 그림이 여러 점이라 헷갈리면 쓰지 마. 짐작하지 마.
+- 크게 보이는 작품부터 최대 3개. 없거나 모르면 빈 배열.
+- 표기: 한국어 제목(원제). 예: 별이 빛나는 밤(The Starry Night)
+JSON 하나만 출력: {"items":[{"i":0,"works":["한국어 제목(원제)"]}]}`,null,{parts,timeout:120});
+    const C=fAll()[F.id];if(!C)break;
+    for(const it of (o&&o.items)||[]){const s=C.shots[ids[+it.i]];if(!s)continue;const w=(Array.isArray(it.works)?it.works:[]).map(x=>String(x).replace(/\s*,\s*/g,' · ').trim().slice(0,90)).filter(Boolean).slice(0,3);
+      s[4]=w.join(',');if(w.length){hit++;s[2]=[...w.filter(x=>!s[2].includes(x)),s[2]].join(',')}}
+    fPut(C);n+=ids.length;JOB&&JOB.onP&&JOB.onP(n/todo.length,`작품 제목 찾는 중… ${n}/${todo.length}`)}}
+  finally{if(v)v.src=''}
+  return hit}
 
 /* 3) 찾기 */
 function kwFind(F,q){const ws=q.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!ws.length)return null;
@@ -3813,7 +3839,7 @@ async function render(){const b=$('filmBody');if(!b)return;const a=fAll(),F=F0()
   let h=`<div class="frow">${ids.length>1?`<select id="filmSel">${ids.map(k=>`<option value="${k}"${k===F.id?' selected':''}>${esc(a[k].title||a[k].name)}</option>`).join('')}</select>`:''}<label class="hint" style="margin:0">제목</label><input type="text" id="filmTitle" value="${esc(F.title||'')}" style="width:180px"><label class="hint" style="margin:0">출처 자막</label><input type="text" id="filmCap" value="${esc(F.cap||'')}" placeholder="${esc(capOf(F))}" style="width:220px"><button class="btn sm ghost" data-f="newDrive">+ 다른 영화</button></div>
   <div class="frow"><span class="hint" style="margin:0">원본: ${have?'이 컴퓨터에 있어요 ✓':(F.clips||[]).filter(Boolean).length>=(F.shots||[]).length&&(F.shots||[]).length?'이 컴퓨터에 없어도 돼요 (장면 파일을 드라이브에서 받아요)':'이 컴퓨터에 없어요 · 장면 파일이 없는 장면을 넣으려면 불러와 주세요'}</span>${have?'':`<button class="btn sm pri" data-f="getDrive">${F.driveId?'드라이브에서 불러오기':'드라이브에서 고르기'}</button><button class="btn sm" data-f="getFile">내 컴퓨터 파일로</button>`}</div>`;
   if(!ns)h+=`<div class="frow"><button class="btn pri" data-f="scan"${have&&!JOB?'':' disabled'}>장면 나누기 시작</button><span class="hint" style="margin:0">영화를 1초 간격으로 훑어요. 두 시간짜리면 5~10분쯤 걸려요. 이 창을 열어 두세요.</span></div>`;
-  else h+=`<div class="frow"><span class="hint" style="margin:0">장면 ${ns}개 · 태그 ${ns-untag}개${F.dur?` · ${mmss(F.dur)}`:''}</span>${untag?`<button class="btn sm pri" data-f="tag"${th.length&&!JOB?'':' disabled'}>AI 태그 붙이기 (${untag}개 남음)</button>`:''}${th.length?'':`<button class="btn sm" data-f="rethumb"${have&&!JOB?'':' disabled'}>썸네일 만들기</button>`}<button class="btn sm ghost" data-f="rescan"${have&&!JOB?'':' disabled'}>장면 다시 나누기</button></div>
+  else h+=`<div class="frow"><span class="hint" style="margin:0">장면 ${ns}개 · 태그 ${ns-untag}개${F.dur?` · ${mmss(F.dur)}`:''}</span>${untag?`<button class="btn sm pri" data-f="tag"${th.length&&!JOB?'':' disabled'}>AI 태그 붙이기 (${untag}개 남음)</button>`:''}${noTitle(F).length?`<button class="btn sm" data-f="titles"${(have||nc===ns)&&!JOB?'':' disabled'}>작품 제목 붙이기 (${noTitle(F).length}개)</button>`:''}${th.length?'':`<button class="btn sm" data-f="rethumb"${have&&!JOB?'':' disabled'}>썸네일 만들기</button>`}<button class="btn sm ghost" data-f="rescan"${have&&!JOB?'':' disabled'}>장면 다시 나누기</button></div>
   <div class="frow"><span class="hint" style="margin:0">장면 파일(드라이브) ${nc}/${ns}개${nc===ns?' ✓ 어느 컴퓨터에서든 원본 없이 넣을 수 있어요':' · 다 만들면 다른 컴퓨터에서 원본 없이 넣을 수 있어요'}</span>${nc<ns?`<button class="btn sm${nc?'':' pri'}" data-f="conv"${have&&!JOB?'':' disabled'}>${nc?'이어서 만들기':'장면 파일 만들기'}</button><span class="hint" style="margin:0">영화를 처음부터 한 번 재생하며 만들어요 (약 ${mmss((F.dur||0)*(ns-nc)/ns)}). 이 탭을 화면에 띄워 두세요.</span>`:''}${nc===ns&&have?'<button class="btn sm ghost" data-f="drop">이 컴퓨터의 원본 지우기</button>':''}</div>
   <div class="frow"><input type="text" id="filmQ" class="grow" placeholder="예: 까마귀 밀밭 · 고흐가 괴로워하는 장면" autocomplete="off" value="${esc(RES?RES.q:'')}"><button class="btn pri" data-f="find">찾기</button><button class="btn" data-f="aifind">AI로 찾기</button>${RES?'<button class="btn sm ghost" data-f="all">전체 보기</button>':''}</div>`;
   h+=job;
@@ -3850,7 +3876,8 @@ function onClick(e){const b=e.target.closest('button');if(!b)return;const F=F0()
   else if(f==='rethumb')runJob('썸네일 만드는 중…',()=>rethumb(F));
   else if(f==='conv')runJob('장면 파일 만드는 중…',async()=>{JOB.bg=1;const n=await convert(F);toast(n>=F.shots.length?`장면 파일 ${n}개를 드라이브에 다 올렸어요`:`장면 파일 ${n}/${F.shots.length}개까지 올렸어요. 「이어서 만들기」로 계속할 수 있어요`)});
   else if(f==='drop'){if(!confirm('이 컴퓨터 브라우저에 저장한 영화 원본을 지울까요? 장면 파일은 드라이브에 있어서 계속 넣을 수 있어요. 장면을 다시 나누려면 원본을 다시 불러와야 해요.'))return;(async()=>{const k='film:'+F.id;await idbDel(k);if(MURL[k]){URL.revokeObjectURL(MURL[k]);delete MURL[k]}toast('원본을 지웠어요');render()})()}
-  else if(f==='tag')runJob('AI가 태그 붙이는 중…',async()=>{const n=await tag(F);toast(`장면 ${n}개에 태그를 붙였어요`)});
+  else if(f==='tag')runJob('AI가 태그 붙이는 중…',async()=>{const n=await tag(F),C=fAll()[F.id];let h=0;if(C&&!(JOB&&JOB.stop)&&noTitle(C).length&&(await fHave(C.id)||(C.clips||[]).filter(Boolean).length===C.shots.length))h=await titles(C);toast(`장면 ${n}개에 태그를 붙였어요${h?` · 작품 제목 ${h}개`:''}`)});
+  else if(f==='titles')runJob('작품 제목 찾는 중…',async()=>{const h=await titles(F);toast(h?`장면 ${h}개에 작품 제목을 붙였어요`:'확실한 작품 제목을 찾지 못했어요')});
   else if(f==='stop'){if(JOB)JOB.stop=1}
   else if(f==='find')doFind(false);else if(f==='aifind')doFind(true);
   else if(f==='all'){RES=null;SHOWN=60;render()}else if(f==='more'){SHOWN+=60;render()}}
