@@ -452,6 +452,7 @@ header #newP{flex:none}
 .stage.v .cmp{flex-direction:column;gap:30px;zoom:.86}.stage.v .vs{transform:rotate(90deg)}
 .stage.v .imgw.real{padding:240px 60px 520px}
 .stage.v .capn{left:60px;top:260px}
+dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink);width:min(380px,92vw);padding:24px;text-align:center}dialog#vxDlg::backdrop{background:rgba(0,0,0,.55)}#vxDlg h2{margin:0 0 14px;font-size:18px}#vxDlg progress{width:100%;height:12px;accent-color:var(--ac)}#vxDlg p{margin:10px 0 16px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 </style></head>
 <body>
 <header>
@@ -563,6 +564,7 @@ header #newP{flex:none}
   <div id="tlBox"></div>
   <div class="card narr" id="narrBox" style="padding:12px 14px"></div>
 </div>
+<dialog id="vxDlg" aria-labelledby="vxT"><h2 id="vxT">영상 만드는 중</h2><progress id="vxBar" max="1" value="0"></progress><p id="vxP">0%</p><button class="btn" id="vxStop" type="button">멈추기</button></dialog>
 <dialog id="aiDlg" aria-labelledby="aiDlgT">
   <h2 id="aiDlgT">AI 설정</h2>
   <label class="f">대본 쓰기·링크 읽기·장면 채우기에 쓸 AI</label>
@@ -1002,7 +1004,7 @@ function build(s){
     return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
   case 'cat':return `<div class="catw" data-d="0" data-m="cut"></div>`;
   case 'image':{const real=s.media==='real';
-    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="fade"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
+    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="cut"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
     return `<div class="ph0" data-d="0"><b>${real?'실사·캡처':'AI 이미지'} 자리</b><p>${esc(real?'앱·사이트 화면 캡처나 사진을 올려 주세요':(s.imgPrompt||'이미지를 만들어 올려 주세요'))}</p></div>`}
   case 'iconrow':{const it=lines(f.items).slice(0,8).map(icItem),n=it.length,w=Math.min(200,Math.floor((1480-(n-1)*30)/Math.max(1,n))),gap=Math.min(.45,Math.max(.18,(dur*.45)/Math.max(1,n)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="irow" data-d="0.15" data-m="fade">${it.map((x,i)=>`<div class="tile" data-d="${(.35+i*gap).toFixed(2)}" data-m="pop" style="width:${w}px;font-size:${Math.min(38,Math.round(w/4.3))}px"><span data-d="${(.45+i*gap).toFixed(2)}" data-draw data-len=".7">${icSvg(x.ic)}</span><b>${esc(x.lb)}</b></div>`).join('')}</div>`}
@@ -2711,8 +2713,94 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 /* ---------- 영상 파일 만들기: 이 탭을 녹화해서 화면 부분만 잘라 MP4(또는 WebM)로 ---------- */
 let vidBusy=false;
-async function exportVideo(){
+/* 빠른 만들기: 화면을 녹화하지 않고 한 장씩 그려서 바로 MP4로 (사진·영상 장면). 소리도 스피커로 틀지 않고 파일에 바로 섞어요 */
+const vxCut=c=>c.kind==='image'||c.kind==='video';
+function vxOk(){return !!(window.VideoEncoder&&window.AudioEncoder&&window.OffscreenCanvas)&&!frOn()&&['none',undefined,''].includes(subSt().fx)&&P.scenes.every(s=>{
+  if(!['cut','dissolve','fade',undefined].includes((s.style||{}).trans))return false;
+  if(hasCuts(s))return !!s.footOnly&&s.cuts.every(vxCut);return modeOf(s)==='photo'&&s.tpl==='image'&&!!(imgSrc(s)||s.img&&s.img.k)})}
+const vxVar=(css,k)=>{const m=css.match(new RegExp('--'+k+':([^;]*)'));return m?m[1].trim():''};
+const vxBm=async u=>createImageBitmap(await (await fetch(u)).blob());
+/* 그림을 칸에 맞춰 그리기: cover·contain + 확대 S 와 옮기기 X,Y (칸 왼쪽 위 기준) */
+function vxImg(g,im,w,h,fit,px,py,S,X,Y){const iw=im.videoWidth||im.width,ih=im.videoHeight||im.height;if(!iw)return;const k=fit==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih);g.drawImage(im,X+(w-iw*k)*px*S,Y+(h-ih*k)*py*S,iw*k*S,ih*k*S)}
+function vxSub(g,s,tx){
+  const css=subVars(s),v=VERT(),q=subSt(),k=+q.k||1,fs=(v?66:58)*k,W=SW(),H=SH(),maxW=(v?W-120:W)-60;
+  g.save();g.font=`700 ${fs}px Pretendard,'Noto Sans KR',sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  const ln=[];for(const w of tx.split(/\s+/)){const c=ln.length?ln[ln.length-1]+' '+w:w;if(ln.length&&g.measureText(c).width<=maxW)ln[ln.length-1]=c;else ln.push(w)}
+  const lh=fs*1.3,bh=lh*ln.length+20,bw=Math.max(...ln.map(x=>g.measureText(x).width))+60,x=W/2,y=(q.pos==='mid'?H*(v?.62:.58):H-(v?400:70)-bh)+(+q.y||0);
+  const bg=vxVar(css,'subbg');if(bg&&bg!=='transparent'){g.fillStyle=bg;g.beginPath();g.roundRect(x-bw/2,y,bw,bh,8);g.fill()}
+  const stk=css.match(/--substk:([\d.]+)px ([^;]*)(?![\s\S]*--substk)/),sh=/--subsh:none/.test(css)?null:/0 6px 14px/.test(css)?['rgba(0,0,0,.45)',14,6]:['rgba(0,0,0,.85)',12,3];
+  ln.forEach((t,i)=>{const ty=y+10+lh*(i+.5);if(sh){g.shadowColor=sh[0];g.shadowBlur=sh[1];g.shadowOffsetY=sh[2]}
+    if(stk&&+stk[1]){g.lineWidth=+stk[1];g.strokeStyle=stk[2];g.strokeText(t,x,ty);g.shadowColor='transparent'}
+    g.fillStyle=vxVar(css,'subfg')||'#fff';g.fillText(t,x,ty);g.shadowColor='transparent'});
+  g.restore()}
+async function vxLoad(s){const o={s,cut:[]};
+  if(hasCuts(s)){for(const c of s.cuts){const u=cutSrc(c);if(!/^(blob|data):/.test(u))throw {message:'소재 파일을 불러오지 못했어요'};
+      if(c.kind==='image')o.cut.push(await vxBm(u));
+      else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no({message:'영상 소재를 열지 못했어요'})});o.cut.push(v)}}}
+  else o.im=await vxBm(imgSrc(s));return o}
+function vxFree(o){if(!o)return;o.im&&o.im.close();o.cut.forEach(x=>{if(x.close)x.close();else{x.removeAttribute('src');x.load()}})}
+const vxSeek=(v,t)=>Math.abs(v.currentTime-t)<.012?0:new Promise(ok=>{const f=()=>{clearTimeout(to);v.removeEventListener('seeked',f);ok()},to=setTimeout(f,2500);v.addEventListener('seeked',f);v.currentTime=t});
+async function vxDraw(g,o,t){
+  const s=o.s,W=SW(),H=SH(),dur=D(s),css=vars0(s);g.fillStyle=hasCuts(s)?'#000':vxVar(css,'sbg')||'#fff';g.fillRect(0,0,W,H);
+  if(hasCuts(s)){const plan=cutPlan(s),r=cutAt(plan,t),c=r.c,m=o.cut[r.i],L=Math.max(.1,r.t1-r.t0),[S,X,Y]=kbT(c,cl((t-r.t0)/L));
+    if(c.kind==='video')await vxSeek(m,Math.min(cutLocal(r,t),Math.max(0,(isFinite(m.duration)?m.duration:1e9)-.04)));
+    if(c.fit==='contain'){g.save();g.filter='blur(40px) brightness(.5)';vxImg(g,m,W,H,'cover',.5,.5,1.15*S,X-W*.075*S,Y-H*.075*S);g.restore()}
+    vxImg(g,m,W,H,c.fit==='contain'?'contain':'cover',.5,.5,S,X,Y);
+    const cp=cutCap(c);if(cp){g.save();g.font="600 26px Pretendard,'Noto Sans KR',sans-serif";g.textBaseline='middle';const w=g.measureText(cp).width+32;g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.roundRect(W-40-w,34,w,46,6);g.fill();g.fillStyle='#fff';g.fillText(cp,W-40-w+16,58);g.restore()}
+  }else{const r=mvT(imgMv(s),cl(t/dur)),card=s.imgFit==='card',v=VERT(),bx=card?(v?[60,240,W-120,H-760]:[120,70,W-240,H-270]):[0,0,W,H],p=s.imgPos||{x:50,y:50};
+    if(card){g.fillStyle=vxVar(css,'ssoft')||'#eee';g.fillRect(0,0,W,H)}
+    g.save();g.beginPath();g.roundRect(...bx,card?24:0);g.clip();g.translate(bx[0],bx[1]);vxImg(g,o.im,bx[2],bx[3],card?'contain':'cover',p.x/100,p.y/100,r.S,-(r.S-1)*bx[2]*r.qx,-(r.S-1)*bx[3]*r.qy);g.restore();
+    const cp=s.f&&String(s.f.caption||'').trim(),a=eo(cl((t-.5*Math.min(8,Math.max(1,(dur-2.6)/.5)))/.6));if(cp&&a>0){g.save();g.globalAlpha=a;g.font=`800 52px '${(s.style||{}).font||DSTYLE.font}',Pretendard,sans-serif`;g.textBaseline='middle';const w=g.measureText(cp).width+64,x=v?60:90,y=v?260:80;g.fillStyle=vxVar(css,'ac');g.beginPath();g.roundRect(x,y,w,92,14);g.fill();g.fillStyle=vxVar(css,'sbg');g.fillText(cp,x+32,y+47);g.restore()}
+  }
+}
+async function vxAudio(tot){
+  const R=48000,a=AUD(),bb=a.bgm!=='none'?await bgmBuf(a.bgm):null,c=new OfflineAudioContext(2,Math.ceil(tot*R),R);let off=0;
+  const at=(b,w,v)=>{const x=c.createBufferSource(),g=c.createGain();x.buffer=b;g.gain.value=v;x.connect(g);g.connect(c.destination);x.start(w)};
+  let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,0);x.connect(bg);bg.connect(c.destination);x.start(0)}
+  for(const s of P.scenes){const n=await narBuf(s);if(n)at(n,off+NAR_OFF,1);if(s.sfx){const b=await sfxBuf(s.sfx);if(b)at(b,off+.05,a.sfxVol)}if(bg)bg.gain.setTargetAtTime(bgmLevel(s),off,.2);off+=D(s)}
+  if(bg)bg.gain.setTargetAtTime(0,Math.max(0,off-1.5),.4);return c.startRendering()}
+async function exportFast(){
+  vidBusy=true;const dlg=$('vxDlg'),FPS=30,W=SW(),H=SH();let stop=false,err=null,A=null,B=null,ve=null,ae=null;
+  const say=p=>{$('vxBar').value=p;$('vxP').textContent=Math.floor(p*100)+'%'},ch=new MessageChannel(),yieldUi=()=>new Promise(r=>{ch.port1.onmessage=r;ch.port2.postMessage(0)});
+  const esc=e=>{e.preventDefault()};$('vxStop').onclick=()=>{stop=true};dlg.addEventListener('cancel',esc);say(0);dlg.showModal();
+  try{
+    if(P.scenes.some(hasCuts))await cutsWarm();await imgPreload();
+    try{await Promise.all([600,700,800].map(w=>document.fonts.load(`${w} 60px Pretendard`,'가나다')))}catch{}
+    if(!window.Mp4Muxer)await loadJs('mp4-muxer.js');
+    const miss=P.scenes.filter(s=>narNorm(s)&&!ttsOk(s)).length,sum=P.scenes.reduce((a,s)=>a+D(s),0),tot=sum+.4,N=Math.round(tot*FPS),sub=$('vidSub').checked;
+    const vb={width:W,height:H,bitrate:12e6,framerate:FPS,latencyMode:'quality'};let vc=null;for(const codec of ['avc1.640028','avc1.4d0028','avc1.42e028']){const c={...vb,codec};if((await VideoEncoder.isConfigSupported(c)).supported){vc=c;break}}
+    if(!vc)throw {fall:1};
+    const ab={sampleRate:48000,numberOfChannels:2,bitrate:192e3};let ac=null,an='';for(const [codec,n] of [['mp4a.40.2','aac'],['opus','opus']]){const c={...ab,codec};if((await AudioEncoder.isConfigSupported(c)).supported){ac=c;an=n;break}}
+    if(!ac)throw {fall:1};
+    const mx=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:FPS},audio:{codec:an,numberOfChannels:2,sampleRate:48000},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+    const snd=await vxAudio(tot);
+    ae=new AudioEncoder({output:(c,m)=>mx.addAudioChunk(c,m),error:e=>err=e});ae.configure(ac);
+    for(let i=0;i<snd.length;i+=4800){const n=Math.min(4800,snd.length-i),d=new Float32Array(n*2);for(let c=0;c<2;c++){const x=snd.getChannelData(c).subarray(i,i+n);for(let k=0;k<n;k++)d[c*n+k]=Math.max(-1,Math.min(1,x[k]))}
+      const f=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/48000*1e6),data:d});ae.encode(f);f.close()}
+    await ae.flush();if(err)throw err;
+    ve=new VideoEncoder({output:(c,m)=>mx.addVideoChunk(c,m),error:e=>err=e});ve.configure(vc);
+    const cv=new OffscreenCanvas(W,H),g=cv.getContext('2d',{alpha:false}),gc=new OffscreenCanvas(W,H),gg=gc.getContext('2d',{alpha:false});g.imageSmoothingQuality=gg.imageSmoothingQuality='high';
+    let i=0,acc=0,ghost=false;A=await vxLoad(P.scenes[0]);
+    for(let f=0;f<N&&!stop;f++){const T=f/FPS;
+      while(i<P.scenes.length-1&&T>=acc+D(P.scenes[i])-1e-6){const pv=P.scenes[i];ghost=(pv.style||{}).trans==='dissolve'||(pv.style||{}).trans===undefined;if(ghost)await vxDraw(gg,A,D(pv));acc+=D(pv);i++;vxFree(A);A=await vxLoad(P.scenes[i])}
+      const s=P.scenes[i],t=Math.min(D(s),T-acc),end=i===P.scenes.length-1;await vxDraw(g,A,t);
+      if(ghost&&t<1){g.globalAlpha=1-t*t*(3-2*t);g.drawImage(gc,0,0);g.globalAlpha=1}
+      if((s.style||{}).trans==='fade'){const d=D(s),o=t<.38&&i>0?1-t/.38:d-t<.38&&!end?1-(d-t)/.38:0;if(o>0){g.fillStyle=`rgba(0,0,0,${o})`;g.fillRect(0,0,W,H)}}
+      if(sub){const l=subs(s),c=l.find(x=>t>=x.s&&t<x.e)||(end?l[l.length-1]:null);if(c&&c.text)vxSub(g,s,c.text)}
+      const fr=new VideoFrame(cv,{timestamp:Math.round(f*1e6/FPS),duration:Math.round(1e6/FPS)});ve.encode(fr,{keyFrame:f%60===0});fr.close();
+      while(ve.encodeQueueSize>8&&!err)await new Promise(r=>{const to=setTimeout(r,200);ve.addEventListener('dequeue',()=>{clearTimeout(to);r()},{once:true})});
+      if(err)throw err;if(f%4===0){say(f/N);await yieldUi()}}
+    if(stop){toast('영상 만들기를 멈췄어요');return}
+    await ve.flush();if(err)throw err;mx.finalize();say(1);
+    dlBlob(new Blob([mx.target.buffer],{type:'video/mp4'}),`${safeName()}.mp4`);
+    toast(`영상 파일을 받았어요${miss?` · 목소리 없는 장면 ${miss}개`:''}`);
+  }catch(e){if(e&&e.fall){dlg.close();vidBusy=false;exportVideo(true);return}console.warn(e);toast('영상 만들기 실패: '+(e&&e.message||'다시 눌러 주세요'))}
+  finally{dlg.removeEventListener('cancel',esc);if(dlg.open)dlg.close();vxFree(A);for(const x of [ve,ae])try{if(x&&x.state!=='closed')x.close()}catch{}ch.port1.close();vidBusy=false}
+}
+async function exportVideo(rec0){
   if(vidBusy||auBusy)return;
+  playing=false;playAll=false;playTo=null;auStop();drawMain(); /* 미리보기 소리가 같이 들어가지 않게 */
+  if(rec0!==true&&vxOk())return exportFast();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||!window.MediaRecorder){toast('이 브라우저에서는 영상 파일을 만들 수 없어요. 크롬에서 열어 주세요');return}
   const miss=P.scenes.filter(s=>narNorm(s)&&!ttsOk(s)).length;
   vidBusy=true;const btn=$('mkVid'),lbl=btn.innerHTML;btn.disabled=true;btn.textContent='준비 중…';
@@ -2779,7 +2867,7 @@ async function give(filename,data){
   try{const u=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(`${filename} 받았어요`);return}catch(e){}
   try{await navigator.clipboard.writeText(data);toast('파일 저장이 안 되는 화면이라 내용을 복사했어요')}catch{toast('이 화면에서는 저장도 복사도 막혀 있어요')}
 }
-$('mkVid').onclick=exportVideo;
+$('mkVid').onclick=()=>exportVideo();
 $('dlCuts').onclick=e=>cutsExport(e.currentTarget);
 $('dlSrt').onclick=()=>give(safeName()+'.srt',srt());
 $('dlTxt').onclick=()=>give(safeName()+'_대본.txt',P.scenes.map((s,i)=>`[장면 ${i+1}] ${s.narration}`).join('\n\n'));
