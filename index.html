@@ -467,7 +467,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
   </nav>
   <input id="ptitle" type="text" aria-label="영상 제목" title="영상 제목" placeholder="영상 제목을 적어 주세요" autocomplete="off">
   <div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div><button class="btn" id="newP">+ 새 영상</button>
-  <div class="hdr-r">
+  <div class="hdr-r"><a class="btn sm" href="db.html" target="_blank" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">DB</a>
     <span id="saveState"></span>
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
       <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
@@ -653,7 +653,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="gdsync.js?v=2"></script>
+<script src="gdsync.js?v=3"></script>
+<script src="filmdb.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1587,7 +1588,7 @@ function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
-  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">영화 장면 찾기</button></div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">DB에서 가져오기</button></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
   <label class="f">배경 사진</label><div class="row"><label class="btn sm" for="fld-bgimg" style="cursor:pointer">${s.bgImg?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-bgimg" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="bgDrive">드라이브에서 찾기</button>${s.bgImg?'<button class="btn sm ghost" id="bgDel">빼기</button>':''}</div>
@@ -3660,228 +3661,42 @@ window.totalDuration=()=>P.scenes.reduce((a,s)=>a+D(s),0);
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({P,sel,step}));
 if(hot?.ready) hot.ready(start); else start(hot?.data??{});
-/* 영화 장면 라이브러리 (롱폼 스튜디오 전용, index.html 다음에 읽어요)
-   - 영화 원본: 이 브라우저(IndexedDB)에만 둬요. 드라이브에 있는 원본은 「드라이브에서 불러오기」로 받아 와요.
-   - 장면 목록·태그: localStorage 'longform-studio.films' → 드라이브 설정 동기화(gdsync SKEYS)로 어느 컴퓨터에서나 같아요.
-   - 썸네일: 이 브라우저에만 둬요(없으면 원본으로 다시 만들어요).
-   - 장면에 넣을 때는 필요한 몇 초만 잘라 작은 WEBM 컷으로 넣어요(소리 없음, 출처 자막 자동). */
+/* DB에서 가져오기: 장면은 DB 페이지(db.html)에서 만들고, 여기서는 찾아서 넣기만 해요 */
 (()=>{
-const FK='longform-studio.films',FMAX=5;
-const fAll=()=>{try{return JSON.parse(localStorage.getItem(FK)||'{}').films||{}}catch{return {}}};
-function fSave(films){try{localStorage.setItem(FK,JSON.stringify({films,t:Date.now()}))}catch{toast('브라우저 저장 공간이 모자라요')}try{window.GDS&&GDS.poke&&GDS.poke()}catch{}}
-function fPut(F){const a=fAll();a[F.id]=F;fSave(a)}
-let FID=null,TH={},RES=null,SHOWN=60,JOB=null;
-const F0=()=>{const a=fAll();if(FID&&a[FID])return a[FID];const k=Object.keys(a);FID=k[0]||null;return FID?a[FID]:null};
-const capOf=F=>F.cap||`영화 「${F.title||F.name}」`;
-
-/* 원본 파일 */
-async function fUrl(id){const k='film:'+id;if(MURL[k])return MURL[k];const r=await idbGet(k);if(r&&r.blob){MURL[k]=URL.createObjectURL(r.blob);return MURL[k]}return null}
-async function fHave(id){return !!(await fUrl(id))}
-async function fStore(F,blob){toast('영화를 이 브라우저에 저장하는 중이에요… (크면 1~2분)');await idbPut('film:'+F.id,{blob});const k='film:'+F.id;if(MURL[k])URL.revokeObjectURL(MURL[k]);MURL[k]=URL.createObjectURL(blob);if(!(await idbGet(k)))toast('브라우저 저장 공간이 모자라 이번에만 쓸 수 있어요')}
-async function thLoad(id){if(TH[id]&&TH[id].length)return TH[id];const r=await idbGet('fth:'+id);TH[id]=(r&&r.th)||[];
-  const F=fAll()[id];if(!TH[id].length&&F&&F.thumbFile){try{const b=await dGet(F.thumbFile);TH[id]=JSON.parse(await b.text())||[];await thSave(id)}catch{}}return TH[id]}
-async function thSave(id){await idbPut('fth:'+id,{th:TH[id]||[]})}
-
-/* 드라이브 */
-async function drivePick(){const g=gGet(),cid=g.gdCid||GD_CID_DEF,key=g.gdKey||g.key;if(!key){openAiDlg();throw {message:'AI 설정에 구글 드라이브 API 키를 넣어 주세요'}}
-  const tok=await driveToken(cid);await loadJs('https://apis.google.com/js/api.js');await new Promise(ok=>gapi.load('picker',ok));
-  return new Promise(ok=>{const view=new google.picker.DocsView(google.picker.ViewId.DOCS_VIDEOS).setIncludeFolders(true);
-    new google.picker.PickerBuilder().addView(view).setOAuthToken(tok).setDeveloperKey(key).setLocale('ko').setTitle('드라이브에서 영화 고르기')
-      .setCallback(d=>{if(d.action===google.picker.Action.PICKED){const x=d.docs&&d.docs[0];ok(x?{id:x.id,name:x.name||'영화'}:null)}else if(d.action===google.picker.Action.CANCEL)ok(null)}).build().setVisible(true)})}
-async function driveGet(id,onP){const tok=await driveToken(gGet().gdCid||GD_CID_DEF);
-  const r=await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`,{headers:{Authorization:'Bearer '+tok}});
-  if(!r.ok)throw {message:`드라이브에서 영화를 받지 못했어요 (${r.status})`};
-  const tot=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[];let buf=[],bn=0,got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;buf.push(value);bn+=value.length;got+=value.length;if(bn>64e6){parts.push(new Blob(buf));buf=[];bn=0}onP&&onP(got,tot)}
-  parts.push(new Blob(buf));const ty=r.headers.get('Content-Type')||'video/mp4';return new Blob(parts,{type:/matroska/i.test(ty)?'video/webm':ty})}
-
-/* 드라이브: 장면 파일 폴더·올리기·받기 */
-const DAPI='https://www.googleapis.com/drive/v3/files',DUP='https://www.googleapis.com/upload/drive/v3/files';
-async function dTok(){return driveToken(gGet().gdCid||GD_CID_DEF)}
-async function dGet(id){const r=await fetch(`${DAPI}/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`,{headers:{Authorization:'Bearer '+await dTok()}});if(!r.ok)throw {message:`드라이브에서 받지 못했어요 (${r.status})`};return r.blob()}
-async function dDir(F){if(F.dir)return F.dir;let par='root';try{const d=JSON.parse(localStorage.getItem('vs.gd.dir')||'null');if(d&&d.p)par=d.p}catch{}
-  const r=await fetch(`${DAPI}?fields=id&supportsAllDrives=true`,{method:'POST',headers:{Authorization:'Bearer '+await dTok(),'Content-Type':'application/json'},body:JSON.stringify({name:`영화장면 · ${F.title||F.name}`,parents:[par],mimeType:'application/vnd.google-apps.folder'})});
-  if(!r.ok)throw {message:`드라이브 폴더를 만들지 못했어요 (${r.status})`};F.dir=(await r.json()).id;return F.dir}
-async function dPut(dir,name,blob){const b='fl'+uid(),meta={name,parents:[dir]},body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${b}--`]);
-  for(let k=0;;k++){const r=await fetch(`${DUP}?uploadType=multipart&fields=id&supportsAllDrives=true`,{method:'POST',headers:{Authorization:'Bearer '+await dTok(),'Content-Type':'multipart/related; boundary='+b},body});
-    if(r.ok)return (await r.json()).id;if(k<2&&(r.status>=500||r.status===429||r.status===401)){await sleep(3000*(k+1));continue}throw {message:`드라이브에 올리지 못했어요 (${r.status})`}}}
-function fMerge(F,keys){const a=fAll(),c=a[F.id]||F;for(const k of keys)c[k]=F[k];a[F.id]=c;fSave(a)}
-
-/* 장면 파일 만들기: 영화를 처음부터 한 번 재생하며 장면마다 소리 없는 720p 파일로 녹화해 드라이브에 올려요 */
-async function convert(F){const url=await fUrl(F.id);if(!url)throw {message:'이 컴퓨터에 영화 원본이 없어요'};
-  F.clips=F.clips||[];const dir=await dDir(F);fMerge(F,['dir']);
-  if(!F.thumbFile){const th=await thLoad(F.id);if(th.length){F.thumbFile=await dPut(dir,'썸네일.json',new Blob([JSON.stringify(th)],{type:'application/json'}));fMerge(F,['thumbFile'])}}
-  const v=await vOpen(url),W=1280,H=Math.round(1280*v.videoHeight/v.videoWidth/2)*2||720,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
-  const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));if(!mt)throw {message:'이 브라우저는 영상 녹화를 못 해요 (크롬을 써 주세요)'};
-  const ext=mt.startsWith('video/mp4')?'mp4':'webm',st=cv.captureStream(30);let run=true;
-  const draw=()=>{if(!run)return;try{x.drawImage(v,0,0,W,H)}catch{}requestAnimationFrame(draw)};draw();
-  const up=[];let done=F.clips.filter(Boolean).length,saveN=0;
-  try{for(let i=0;i<F.shots.length;i++){if(JOB&&JOB.stop)break;if(F.clips[i])continue;
-    const [t0,t1]=F.shots[i],end=Math.min(t1,t0+12);
-    if(v.paused||Math.abs(v.currentTime-t0)>.6){v.pause();await seek(v,t0);await v.play()}
-    const rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:2.5e6}),ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};const stp=new Promise(ok=>rec.onstop=ok);rec.start(500);
-    await new Promise(ok=>{const f=()=>{if(v.currentTime>=end||v.ended||(JOB&&JOB.stop))ok();else setTimeout(f,20)};f()});
-    rec.stop();await stp;if(JOB&&JOB.stop&&v.currentTime<end-.3)break;
-    const blob=new Blob(ch,{type:mt.split(';')[0]}),ii=i;
-    up.push(dPut(dir,`${String(ii+1).padStart(4,'0')}_${mmss(t0).replace(':','m')}s.${ext}`,blob).then(id=>{F.clips[ii]=id;done++;if(++saveN%5===0)fMerge(F,['clips'])}).catch(e=>{JOB&&(JOB.err=e&&e.message)}));
-    while(up.length>4)await up.shift();
-    JOB&&JOB.onP&&JOB.onP(done/F.shots.length,`장면 파일 만드는 중… ${done}/${F.shots.length}`)}}
-  finally{run=false;v.pause();await Promise.all(up);fMerge(F,['clips']);v.src=''}
-  if(JOB&&JOB.err)toast(JOB.err);return F.clips.filter(Boolean).length}
-
-/* 영상 다루기 */
-function vOpen(url){return new Promise((ok,no)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;v.onloadedmetadata=()=>ok(v);v.onerror=()=>no({message:'영화 파일을 열지 못했어요 (MP4·WEBM을 권해요)'})})}
-function seek(v,t){return new Promise(ok=>{let d=false;const f=()=>{if(d)return;d=true;v.removeEventListener('seeked',f);ok()};v.addEventListener('seeked',f);v.currentTime=Math.min(t,(v.duration||t)-.05);setTimeout(f,4000)})}
-const tc=document.createElement('canvas');tc.width=240;tc.height=135;
-function snap(v){const x=tc.getContext('2d');x.drawImage(v,0,0,240,135);return tc.toDataURL('image/jpeg',.7)}
-
-/* 1) 장면 나누기: 1초마다 작은 화면을 비교해 크게 바뀌면 새 장면 (12초 넘으면 잘라요) */
-async function scan(F){const url=await fUrl(F.id);if(!url)throw {message:'먼저 영화 원본을 불러와 주세요'};
-  const v=await vOpen(url),dur=v.duration;if(!isFinite(dur)||dur<2)throw {message:'영화 길이를 읽지 못했어요'};
-  const cv=document.createElement('canvas');cv.width=48;cv.height=27;const x=cv.getContext('2d',{willReadFrequently:true});
-  const shots=[],th=[];let prev=null,ph=null,c0=0,fix=0,step=1;
-  for(let t=.5;t<dur;t+=step){if(JOB&&JOB.stop)break;await seek(v,t);x.drawImage(v,0,0,48,27);const d=x.getImageData(0,0,48,27).data,h=new Float32Array(64);let md=0;
-    for(let i=0;i<d.length;i+=4){h[(d[i]>>6)*16+(d[i+1]>>6)*4+(d[i+2]>>6)]++;if(prev)md+=Math.abs(d[i]-prev[i])+Math.abs(d[i+1]-prev[i+1])+Math.abs(d[i+2]-prev[i+2])}
-    md=prev?md/(48*27*3):0;let hd=0;if(ph){for(let k=0;k<64;k++)hd+=Math.abs(h[k]-ph[k]);hd/=2*48*27}
-    const cut=prev&&t-c0>=1.5&&(hd>.35||md>45),long=t-c0>=12;
-    if(!prev){th.push(snap(v));fix=1}
-    else if(cut||long){const b=+(t-step/2).toFixed(1);shots.push([+c0.toFixed(1),b,'','']);c0=b;th.push(snap(v));fix=1}
-    else if(fix){th[th.length-1]=snap(v);fix=0}
-    prev=d;ph=h;JOB&&JOB.onP&&JOB.onP(t/dur)}
-  shots.push([+c0.toFixed(1),+dur.toFixed(1),'','']);v.src='';
-  if(JOB&&JOB.stop&&shots.length<3)throw {message:'장면 나누기를 멈췄어요'};
-  F.dur=+dur.toFixed(1);F.shots=shots;fPut(F);TH[F.id]=th.slice(0,shots.length);await thSave(F.id);return shots.length}
-
-/* 썸네일만 다시 만들기 (다른 컴퓨터에서) */
-async function rethumb(F){const url=await fUrl(F.id);if(!url)throw {message:'먼저 영화 원본을 불러와 주세요'};const v=await vOpen(url),th=[];
-  for(const [i,s] of F.shots.entries()){if(JOB&&JOB.stop)break;await seek(v,s[0]+Math.min(1,(s[1]-s[0])/2));th.push(snap(v));JOB&&JOB.onP&&JOB.onP(i/F.shots.length)}
-  v.src='';TH[F.id]=th;await thSave(F.id)}
-
-/* 2) AI 태그: 썸네일 10장씩 제미나이에 보여 줘요 */
-async function tag(F){const th=await thLoad(F.id);if(!th.length)throw {message:'썸네일이 없어요. 「썸네일 만들기」를 먼저 눌러 주세요'};
-  const todo=F.shots.map((s,i)=>i).filter(i=>!F.shots[i][2]&&th[i]);let n=0;
-  for(let a=0;a<todo.length;a+=10){if(JOB&&JOB.stop)break;const ids=todo.slice(a,a+10);
-    const parts=ids.map(i=>({inlineData:{mimeType:'image/jpeg',data:th[i].split(',')[1]}}));
-    const o=await ask(`영화 「${F.title||F.name}」의 장면 썸네일 ${ids.length}장이야 (순서대로 0~${ids.length-1}번).
-장면마다 한국어 검색 태그 6~12개와 한 줄 설명을 붙여.
-태그에 넣을 것: 장소, 사물, 인물의 겉모습(고흐, 남자, 여자, 노인, 아이 등), 행동, 시간대, 날씨, 색감, 그리고 인물의 감정·분위기(괴로움, 절망, 고독, 분노, 슬픔, 평온, 기쁨, 긴장 등).
-영화 속 인물 이름은 확실할 때만 써.
-art에는 그림·데생·판화·조각 같은 미술 작품이나 작품 설명판이 화면에 보이면 true, 아니면 false를 써.
-JSON 하나만 출력: {"items":[{"i":0,"tags":"쉼표로 구분","desc":"30자 이내 한 줄","art":false}]}`,null,{parts,timeout:120,cmodel:'claude-haiku-5-5'});
-    for(const it of (o&&o.items)||[]){const i=ids[+it.i];if(i==null)continue;F.shots[i][2]=String(it.tags||'').slice(0,200);F.shots[i][3]=String(it.desc||'').slice(0,80);if(it.art===false)F.shots[i][4]='';else F.shots[i].length=4}
-    n+=ids.length;fPut(F);JOB&&JOB.onP&&JOB.onP(n/todo.length)}
-  return n}
-
-/* 2-2) 작품 제목: 장면마다 큰 화면 2장을 뽑아 그림·설명판을 보고 제목을 태그 맨 앞에 넣어요. shots[i][4]=제목('' 은 작품 없음·모름, 없으면 아직 안 함) */
-const noTitle=F=>(F.shots||[]).map((s,i)=>i).filter(i=>F.shots[i][2]&&F.shots[i][4]===undefined);
-function bigSnap(v){const c=document.createElement('canvas'),k=Math.min(1,1280/v.videoWidth);c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1]}
-async function titles(F){const todo=noTitle(F),url=await fUrl(F.id);let v=url?await vOpen(url):null,n=0,hit=0;
-  const two=async(v,a,b)=>{const o=[];for(const p of [.3,.75]){await seek(v,a+(b-a)*p);o.push(bigSnap(v))}return o};
-  try{for(let a=0;a<todo.length;a+=4){if(JOB&&JOB.stop)break;const ids=[],parts=[];
-    for(const i of todo.slice(a,a+4)){const [t0,t1]=F.shots[i];let im;
-      if(v)im=await two(v,t0,t1);
-      else{const cid=(F.clips||[])[i];if(!cid)continue;const u=URL.createObjectURL(await dGet(cid));try{const c=await vOpen(u);im=await two(c,0,Math.min(12,t1-t0));c.src=''}finally{URL.revokeObjectURL(u)}}
-      ids.push(i);for(const data of im)parts.push({inlineData:{mimeType:'image/jpeg',data}})}
-    if(!ids.length)continue;
-    const o=await ask(`영상 「${F.title||F.name}」의 장면 ${ids.length}개야. 장면마다 화면이 2장씩 순서대로 있어 (1·2번째 사진이 장면 0, 3·4번째 사진이 장면 1…).
-장면에 보이는 미술 작품의 제목을 찾아.
-- 옆 설명판 글씨가 읽히면 그 제목을 가장 먼저 믿어. 전시 구역 안내문의 제목은 작품 제목이 아니야.
-- 설명판이 안 읽히면 그림을 보고 어느 작품인지 확실할 때만 써. 비슷한 그림이 여러 점이라 헷갈리면 쓰지 마. 짐작하지 마.
-- 크게 보이는 작품부터 최대 3개. 없거나 모르면 빈 배열.
-- 표기: 한국어 제목(원제). 예: 별이 빛나는 밤(The Starry Night)
-JSON 하나만 출력: {"items":[{"i":0,"works":["한국어 제목(원제)"]}]}`,null,{parts,timeout:120});
-    const C=fAll()[F.id];if(!C)break;
-    for(const it of (o&&o.items)||[]){const s=C.shots[ids[+it.i]];if(!s)continue;const w=(Array.isArray(it.works)?it.works:[]).map(x=>String(x).replace(/\s*,\s*/g,' · ').trim().slice(0,90)).filter(Boolean).slice(0,3);
-      s[4]=w.join(',');if(w.length){hit++;s[2]=[...w.filter(x=>!s[2].includes(x)),s[2]].join(',')}}
-    fPut(C);n+=ids.length;JOB&&JOB.onP&&JOB.onP(n/todo.length,`작품 제목 찾는 중… ${n}/${todo.length}`)}}
-  finally{if(v)v.src=''}
-  return hit}
-
-/* 3) 찾기 */
-function kwFind(F,q){const ws=q.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!ws.length)return null;
-  return F.shots.map((s,i)=>{const t=(s[2]+' '+s[3]).toLowerCase();let sc=0;for(const w of ws){if(t.includes(w))sc+=2;else if(w.length>=3&&t.includes(w.slice(0,2)))sc+=1}return [i,sc]}).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0]-b[0]).map(x=>x[0])}
-async function aiFind(F,q){const list=F.shots.map((s,i)=>s[2]?`${i}|${s[2]}|${s[3]}`:'').filter(Boolean).join('\n');if(!list)throw {message:'아직 태그가 없어요. 「AI 태그 붙이기」를 먼저 해 주세요'};
-  const o=await ask(`아래는 영화 「${F.title||F.name}」의 장면 목록이야 (번호|태그|설명).\n찾는 장면: ${q}\n뜻이 가장 잘 맞는 장면 번호를 잘 맞는 순서대로 최대 24개 골라. 낱말이 똑같지 않아도 뜻이 맞으면 골라.\nJSON 하나만 출력: {"ids":[번호,...]}\n\n${list}`);
-  return ((o&&o.ids)||[]).map(Number).filter(i=>F.shots[i])}
-
-/* 4) 장면에 넣기: 그 구간을 재생하며 녹화해 소리 없는 작은 컷으로 */
-async function clip(F,i){const url=await fUrl(F.id);if(!url)throw {message:'이 컴퓨터에 영화 원본이 없어요. 위에서 불러와 주세요'};
-  const [t0,t1]=F.shots[i],len=Math.min(FMAX,Math.max(1,t1-t0));const v=await vOpen(url);await seek(v,t0);
-  const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));if(!mt)throw {message:'이 브라우저는 영상 잘라 내기를 못 해요 (크롬을 써 주세요)'};
-  const st=v.captureStream?v.captureStream():v.mozCaptureStream();await v.play();
-  const rec=new MediaRecorder(new MediaStream(st.getVideoTracks()),{mimeType:mt,videoBitsPerSecond:8e6}),ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-  const done=new Promise(ok=>rec.onstop=ok);rec.start(250);
-  await new Promise(ok=>{const f=()=>{if(v.currentTime>=t0+len||v.ended)ok();else requestAnimationFrame(f)};f()});
-  rec.stop();await done;v.pause();v.src='';return {blob:new Blob(ch,{type:'video/webm'}),len}}
-async function put(F,i,btn){if(JOB&&!JOB.bg){toast('다른 작업이 끝나면 넣어 주세요');return}const s=cur(),own=!JOB;if(own)JOB={};const lb=btn&&btn.innerHTML;if(btn){btn.disabled=true}
-  try{let blob,len;const cid=(F.clips||[])[i];
-    if(cid){toast('드라이브에서 장면 파일을 받는 중이에요…');blob=await dGet(cid);len=Math.min(12,F.shots[i][1]-F.shots[i][0])}
-    else{if(JOB&&JOB.bg)throw {message:'장면 파일을 만드는 중이에요. 이 장면은 아직 파일이 없어요'};toast(`장면을 잘라 오는 중이에요… (약 ${Math.ceil(Math.min(FMAX,F.shots[i][1]-F.shots[i][0]))}초)`);({blob,len}=await clip(F,i))}if(!blob.size)throw {message:'잘라 내지 못했어요. 다시 눌러 주세요'};
-    if(modeOf(s)!=='video')setMode(s,'video');s.cuts=s.cuts||[];const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const th=(TH[F.id]||[])[i]||'';
-    s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:len,start:0,end:len>FMAX?FMAX:null,kb:'none',from:'file',ext:/mp4/.test(blob.type)?'mp4':'webm',cap:capOf(F),credit:`영화 · ${F.title||F.name} · ${mmss(F.shots[i][0])}`,film:{id:F.id,t:F.shots[i][0]}});
-    cutSel=s.cuts.length-1;changed(true);thLabel();if(step===3)renderBoard();toast(`장면 ${sel+1}에 ${Math.min(len,FMAX).toFixed(1)}초 넣었어요 · 출처 자막이 붙어요`,'창 닫기',()=>$('filmDlg').close())}
-  catch(e){toast(e&&e.message||'넣지 못했어요')}finally{if(own)JOB=null;if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=lb}if(own)render()}}
-
-/* 화면 */
+const C=window.FilmCore&&FilmCore({idbGet,idbPut,ask,toast,gGet,openAiDlg,loadJs,driveToken,GD_CID_DEF,MURL});
+let FID='',RES=null,SHOWN=60,busyPut=false;
+async function put(fid,i,btn){if(busyPut)return;const F=C.fAll()[fid];if(!F||!F.shots[i])return;busyPut=true;const s=cur(),FMAX=C.FMAX;if(btn)btn.disabled=true;
+  try{let blob,len;const cid=(F.clips||[])[i],[t0,t1]=F.shots[i];
+    if(cid){toast('드라이브에서 장면 파일을 받는 중이에요…');blob=await C.dGet(cid);len=Math.min(12,t1-t0)}
+    else{toast(`장면을 잘라 오는 중이에요… (약 ${Math.ceil(Math.min(FMAX,t1-t0))}초)`);({blob,len}=await C.clip(F,i))}
+    if(!blob.size)throw {message:'잘라 내지 못했어요. 다시 눌러 주세요'};
+    if(modeOf(s)!=='video')setMode(s,'video');s.cuts=s.cuts||[];const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const th=(C.TH[fid]||[])[i]||'';
+    s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:len,start:0,end:len>FMAX?FMAX:null,kb:'none',from:'file',ext:/mp4/.test(blob.type)?'mp4':'webm',cap:C.capOf(F),credit:`영화 · ${F.title||F.name} · ${mmss(t0)}`,film:{id:fid,t:t0}});
+    cutSel=s.cuts.length-1;changed(true);thLabel();if(step===3)renderBoard();toast(`장면 ${sel+1}에 ${Math.min(len,FMAX).toFixed(1)}초 넣었어요`,'창 닫기',()=>$('filmDlg').close())}
+  catch(e){toast(e&&e.message||'넣지 못했어요')}finally{busyPut=false;if(btn&&btn.isConnected)btn.disabled=false}}
 function mount(){if($('filmDlg'))return;const st=document.createElement('style');st.textContent=`dialog#filmDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(1100px,95vw);max-height:92vh;padding:18px}dialog#filmDlg::backdrop{background:rgba(0,0,0,.5)}
 #filmDlg .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}#filmDlg .fc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
-#filmDlg .fc button.fth{border:0;padding:0;background:#000;aspect-ratio:16/9;cursor:pointer;position:relative;display:block;width:100%}#filmDlg .fc img{width:100%;height:100%;object-fit:cover;display:block}#filmDlg .fc .ft{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px}
-#filmDlg .fc .fno{color:#ccc;font-size:13px;display:flex;align-items:center;justify-content:center;height:100%}#filmDlg .fc .fb{padding:6px 8px;font-size:12px;line-height:1.4}#filmDlg .fc .fd{font-weight:700}#filmDlg .fc .fg{color:var(--mute)}#filmDlg .frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}#filmDlg .fbar{height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px}#filmDlg .fbar i{display:block;height:100%;background:var(--ac);width:0}`;document.head.appendChild(st);
-  const d=document.createElement('dialog');d.id='filmDlg';d.setAttribute('aria-labelledby','filmT');d.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="filmT" style="margin:0">영화 장면</h2><button class="btn sm" id="filmClose">닫기</button></div><div id="filmBody"></div><input type="file" id="filmFile" accept="video/*,.mkv,.webm,.mp4,.mov" hidden>`;document.body.appendChild(d);
-  d.addEventListener('click',onClick);$('filmFile').addEventListener('change',onFile);
+#filmDlg .fc button.fth{border:0;padding:0;background:#000;aspect-ratio:16/9;cursor:pointer;position:relative;display:block;width:100%}#filmDlg .fc button.fth:disabled{opacity:.5}#filmDlg .fc img{width:100%;height:100%;object-fit:cover;display:block}#filmDlg .fc .ft{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px}
+#filmDlg .fc .fno{color:#ccc;font-size:13px;display:flex;align-items:center;justify-content:center;height:100%}#filmDlg .fc .fb{padding:6px 8px;font-size:12px;line-height:1.4}#filmDlg .fc .fw{font-weight:700;color:var(--ac)}#filmDlg .fc .fd{font-weight:700}#filmDlg .fc .fg{color:var(--mute)}#filmDlg .frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}#filmDlg #filmSel{width:auto;max-width:260px}#filmDlg #filmQ{flex:1;min-width:180px;width:auto}#filmDlg a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}`;document.head.appendChild(st);
+  const d=document.createElement('dialog');d.id='filmDlg';d.setAttribute('aria-labelledby','filmT');d.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="filmT" style="margin:0"></h2><div class="row"><a class="btn sm" href="db.html" target="_blank">DB 열기</a><button class="btn sm" id="filmClose">닫기</button></div></div>
+  <div class="frow"><select id="filmSel" aria-label="영상"></select><input type="text" id="filmQ" aria-label="찾을 낱말" placeholder="예: 올리브 나무숲" autocomplete="off"><button class="btn pri" data-f="find">찾기</button><button class="btn" data-f="aifind">AI로 찾기</button><button class="btn ghost" data-f="all" hidden>전체 보기</button></div><div id="filmBody"></div>`;document.body.appendChild(d);
+  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='filmClose'){d.close();return}
+    if(b.dataset.put){const [f,i]=b.dataset.put.split('|');put(f,+i,b);return}
+    const f=b.dataset.f;if(f==='find')doFind(false);else if(f==='aifind')doFind(true);else if(f==='all'){RES=null;SHOWN=60;$('filmQ').value='';render()}else if(f==='more'){SHOWN+=60;render()}});
   d.addEventListener('keydown',e=>{if(e.target.id==='filmQ'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();doFind(false)}});
-  d.addEventListener('change',e=>{const F=F0();if(!F)return;if(e.target.id==='filmTitle'){F.title=e.target.value.trim();fPut(F)}if(e.target.id==='filmCap'){F.cap=e.target.value.trim();fPut(F)}if(e.target.id==='filmSel'){FID=e.target.value;RES=null;SHOWN=60;render()}});
-  d.addEventListener('close',()=>{if(JOB&&!JOB.bg)JOB.stop=1})}
-async function render(){const b=$('filmBody');if(!b)return;const a=fAll(),F=F0(),ids=Object.keys(a);$('filmT').textContent=`영화 장면 · 장면 ${sel+1}에 넣기`;
-  if(!F){b.innerHTML=`<p class="hint">영화를 한 번 불러오면 장면을 자동으로 나누고 AI가 태그를 붙여요. 그다음 낱말이나 문장으로 찾아 장면에 몇 초씩 넣을 수 있어요.</p><div class="frow"><button class="btn pri" data-f="newDrive">드라이브에서 영화 불러오기</button><button class="btn" data-f="newFile">내 컴퓨터 파일로</button></div>`;return}
-  const have=await fHave(F.id),th=await thLoad(F.id),ns=(F.shots||[]).length,untag=(F.shots||[]).filter(s=>!s[2]).length,nc=(F.clips||[]).filter(Boolean).length;
-  const job=JOB&&JOB.name?`<div class="frow"><b id="filmJob">${esc(JOB.name)}</b><button class="btn sm" data-f="stop">멈추기</button></div><div class="fbar"><i id="filmBar"></i></div>`:'';
-  let h=`<div class="frow">${ids.length>1?`<select id="filmSel">${ids.map(k=>`<option value="${k}"${k===F.id?' selected':''}>${esc(a[k].title||a[k].name)}</option>`).join('')}</select>`:''}<label class="hint" style="margin:0">제목</label><input type="text" id="filmTitle" value="${esc(F.title||'')}" style="width:180px"><label class="hint" style="margin:0">출처 자막</label><input type="text" id="filmCap" value="${esc(F.cap||'')}" placeholder="${esc(capOf(F))}" style="width:220px"><button class="btn sm ghost" data-f="newDrive">+ 다른 영화</button></div>
-  <div class="frow"><span class="hint" style="margin:0">원본: ${have?'이 컴퓨터에 있어요 ✓':(F.clips||[]).filter(Boolean).length>=(F.shots||[]).length&&(F.shots||[]).length?'이 컴퓨터에 없어도 돼요 (장면 파일을 드라이브에서 받아요)':'이 컴퓨터에 없어요 · 장면 파일이 없는 장면을 넣으려면 불러와 주세요'}</span>${have?'':`<button class="btn sm pri" data-f="getDrive">${F.driveId?'드라이브에서 불러오기':'드라이브에서 고르기'}</button><button class="btn sm" data-f="getFile">내 컴퓨터 파일로</button>`}</div>`;
-  if(!ns)h+=`<div class="frow"><button class="btn pri" data-f="scan"${have&&!JOB?'':' disabled'}>장면 나누기 시작</button><span class="hint" style="margin:0">영화를 1초 간격으로 훑어요. 두 시간짜리면 5~10분쯤 걸려요. 이 창을 열어 두세요.</span></div>`;
-  else h+=`<div class="frow"><span class="hint" style="margin:0">장면 ${ns}개 · 태그 ${ns-untag}개${F.dur?` · ${mmss(F.dur)}`:''}</span>${untag?`<button class="btn sm pri" data-f="tag"${th.length&&!JOB?'':' disabled'}>AI 태그 붙이기 (${untag}개 남음)</button>`:''}${noTitle(F).length?`<button class="btn sm" data-f="titles"${(have||nc===ns)&&!JOB?'':' disabled'}>작품 제목 붙이기 (${noTitle(F).length}개)</button>`:''}${th.length?'':`<button class="btn sm" data-f="rethumb"${have&&!JOB?'':' disabled'}>썸네일 만들기</button>`}<button class="btn sm ghost" data-f="rescan"${have&&!JOB?'':' disabled'}>장면 다시 나누기</button></div>
-  <div class="frow"><span class="hint" style="margin:0">장면 파일(드라이브) ${nc}/${ns}개${nc===ns?' ✓ 어느 컴퓨터에서든 원본 없이 넣을 수 있어요':' · 다 만들면 다른 컴퓨터에서 원본 없이 넣을 수 있어요'}</span>${nc<ns?`<button class="btn sm${nc?'':' pri'}" data-f="conv"${have&&!JOB?'':' disabled'}>${nc?'이어서 만들기':'장면 파일 만들기'}</button><span class="hint" style="margin:0">영화를 처음부터 한 번 재생하며 만들어요 (약 ${mmss((F.dur||0)*(ns-nc)/ns)}). 이 탭을 화면에 띄워 두세요.</span>`:''}${nc===ns&&have?'<button class="btn sm ghost" data-f="drop">이 컴퓨터의 원본 지우기</button>':''}</div>
-  <div class="frow"><input type="text" id="filmQ" class="grow" placeholder="예: 까마귀 밀밭 · 고흐가 괴로워하는 장면" autocomplete="off" value="${esc(RES?RES.q:'')}"><button class="btn pri" data-f="find">찾기</button><button class="btn" data-f="aifind">AI로 찾기</button>${RES?'<button class="btn sm ghost" data-f="all">전체 보기</button>':''}</div>`;
-  h+=job;
-  if(ns){const list=RES?RES.ids:F.shots.map((s,i)=>i),show=list.slice(0,SHOWN);
-    h+=RES?`<p class="hint" style="margin:8px 0 0">「${esc(RES.q)}」 ${list.length}개${RES.ai?' · AI가 고른 순서':''}</p>`:'';
-    h+=`<div class="fgrid">${show.map(i=>{const s=F.shots[i];return `<div class="fc"><button class="fth" data-put="${i}" title="이 장면을 지금 장면에 넣어요">${th[i]?`<img src="${th[i]}" alt="" loading="lazy">`:'<span class="fno">썸네일 없음</span>'}<span class="ft">${mmss(s[0])} · ${Math.min(FMAX,s[1]-s[0]).toFixed(0)}초</span></button><div class="fb">${s[3]?`<div class="fd">${esc(s[3])}</div>`:''}<div class="fg">${esc(s[2]||'태그 없음')}</div><button class="btn sm ghost" data-edit="${i}" style="margin-top:4px">태그 고치기</button></div></div>`}).join('')||'<p class="hint">찾은 장면이 없어요. 다른 낱말로 찾거나 「AI로 찾기」를 눌러 보세요.</p>'}</div>`;
-    if(list.length>SHOWN)h+=`<div class="frow"><button class="btn sm" data-f="more">더 보기 (${list.length-SHOWN}개)</button></div>`}
-  b.innerHTML=h}
-function onFile(e){const f=e.target.files[0];e.target.value='';if(!f)return;const a=fAll();let F=e.target.dataset.attach&&a[e.target.dataset.attach];
-  (async()=>{if(!F){F={id:'f'+uid(),name:f.name,title:f.name.replace(/\.[^.]+$/,''),cap:'',shots:[]};fPut(F);FID=F.id}await fStore(F,/\.mkv$/i.test(f.name)||/matroska/i.test(f.type)?new Blob([f],{type:'video/webm'}):f);toast('영화를 불러왔어요');render()})()}
-async function fromDrive(F){$('filmDlg').close();let pick=F&&F.driveId?{id:F.driveId,name:F.name}:null;
-  try{if(!pick)pick=await drivePick();if(!pick){$('filmDlg').showModal();render();return}
-    if(!F){F={id:'f'+uid(),name:pick.name,title:pick.name.replace(/\.[^.]+$/,''),cap:'',shots:[],driveId:pick.id};fPut(F);FID=F.id}else{F.driveId=pick.id;fPut(F)}
-    $('filmDlg').showModal();JOB={name:'드라이브에서 받는 중…'};await render();
-    const blob=await driveGet(pick.id,(g,t)=>{const j=$('filmJob'),bar=$('filmBar');if(j)j.textContent=`드라이브에서 받는 중… ${(g/1e6).toFixed(0)}MB${t?` / ${(t/1e6).toFixed(0)}MB`:''}`;if(bar&&t)bar.style.width=(g/t*100)+'%'});
-    await fStore(F,blob);toast('영화를 불러왔어요')}
-  catch(e){toast(e&&e.message||'드라이브에서 불러오지 못했어요')}finally{JOB=null;if(!$('filmDlg').open)$('filmDlg').showModal();render()}}
-async function runJob(name,fn){if(JOB)return;JOB={name,onP:(p,tx)=>{const bar=$('filmBar');if(bar)bar.style.width=Math.round(p*100)+'%';if(tx){JOB.name=tx;const j=$('filmJob');if(j)j.textContent=tx}}};await render();
-  try{await fn()}catch(e){toast(e&&e.message||'멈췄어요')}finally{JOB=null;render()}}
-async function doFind(ai){const F=F0(),q=($('filmQ').value||'').trim();if(!F||!q){toast('찾을 낱말을 적어 주세요');return}
-  if(!ai){RES={q,ids:kwFind(F,q)||[],ai:0};SHOWN=60;render();return}
-  const btn=document.querySelector('#filmDlg [data-f="aifind"]');if(btn){btn.disabled=true;btn.textContent='AI가 찾는 중…'}
-  try{RES={q,ids:await aiFind(F,q),ai:1};SHOWN=60}catch(e){toast(e&&e.message||'AI로 찾지 못했어요')}render()}
-function onClick(e){const b=e.target.closest('button');if(!b)return;const F=F0();
-  if(b.id==='filmClose'){$('filmDlg').close();return}
-  if(b.dataset.put!=null){put(F,+b.dataset.put,b);return}
-  if(b.dataset.edit!=null){const i=+b.dataset.edit,s=F.shots[i],v=prompt(`${mmss(s[0])} 장면 태그 (쉼표로 구분)`,s[2]);if(v==null)return;s[2]=v.trim();fPut(F);render();return}
-  const f=b.dataset.f;if(!f)return;
-  if(f==='newFile'){$('filmFile').dataset.attach='';$('filmFile').click()}
-  else if(f==='getFile'){$('filmFile').dataset.attach=F.id;$('filmFile').click()}
-  else if(f==='newDrive')fromDrive(null);
-  else if(f==='getDrive')fromDrive(F);
-  else if(f==='scan'||f==='rescan'){if(f==='rescan'&&!confirm('장면을 다시 나누면 지금 태그가 모두 지워져요. 계속할까요?'))return;runJob('장면 나누는 중…',async()=>{const n=await scan(F);toast(`장면 ${n}개로 나눴어요. 이제 「AI 태그 붙이기」를 눌러 주세요`)})}
-  else if(f==='rethumb')runJob('썸네일 만드는 중…',()=>rethumb(F));
-  else if(f==='conv')runJob('장면 파일 만드는 중…',async()=>{JOB.bg=1;const n=await convert(F);toast(n>=F.shots.length?`장면 파일 ${n}개를 드라이브에 다 올렸어요`:`장면 파일 ${n}/${F.shots.length}개까지 올렸어요. 「이어서 만들기」로 계속할 수 있어요`)});
-  else if(f==='drop'){if(!confirm('이 컴퓨터 브라우저에 저장한 영화 원본을 지울까요? 장면 파일은 드라이브에 있어서 계속 넣을 수 있어요. 장면을 다시 나누려면 원본을 다시 불러와야 해요.'))return;(async()=>{const k='film:'+F.id;await idbDel(k);if(MURL[k]){URL.revokeObjectURL(MURL[k]);delete MURL[k]}toast('원본을 지웠어요');render()})()}
-  else if(f==='tag')runJob('AI가 태그 붙이는 중…',async()=>{const n=await tag(F),C=fAll()[F.id];let h=0;if(C&&!(JOB&&JOB.stop)&&noTitle(C).length&&(await fHave(C.id)||(C.clips||[]).filter(Boolean).length===C.shots.length))h=await titles(C);toast(`장면 ${n}개에 태그를 붙였어요${h?` · 작품 제목 ${h}개`:''}`)});
-  else if(f==='titles')runJob('작품 제목 찾는 중…',async()=>{const h=await titles(F);toast(h?`장면 ${h}개에 작품 제목을 붙였어요`:'확실한 작품 제목을 찾지 못했어요')});
-  else if(f==='stop'){if(JOB)JOB.stop=1}
-  else if(f==='find')doFind(false);else if(f==='aifind')doFind(true);
-  else if(f==='all'){RES=null;SHOWN=60;render()}else if(f==='more'){SHOWN+=60;render()}}
-window.filmOpen=()=>{mount();$('filmDlg').showModal();render()};
+  $('filmSel').onchange=e=>{FID=e.target.value;RES=null;SHOWN=60;if($('filmQ').value.trim())doFind(false);else render()};
+  window.addEventListener('storage',e=>{if(d.open&&(e.key==='longform-studio.films'||e.key==='longform-studio.works'))render()})}
+async function render(){const A=C.fAll(),ws=C.wAll();if(FID&&!A[FID])FID='';$('filmT').textContent=`DB에서 가져오기 · 장면 ${sel+1}에 넣기`;
+  $('filmSel').innerHTML=`<option value="">모든 영상</option>`+Object.values(A).map(F=>`<option value="${F.id}"${F.id===FID?' selected':''}>${esc(F.title||F.name)}</option>`).join('');
+  document.querySelector('#filmDlg [data-f="all"]').hidden=!RES;
+  const list=(RES?RES.ids:C.pool(FID)).filter(([f,i])=>A[f]&&A[f].shots[i]),show=list.slice(0,SHOWN);for(const f of new Set(show.map(x=>x[0])))await C.thLoad(f);
+  $('filmBody').innerHTML=(RES?`<p class="hint" style="margin:8px 0 0">「${esc(RES.q)}」 ${list.length}개</p>`:'')+(show.length?`<div class="fgrid">${show.map(([f,i])=>{const s=A[f].shots[i],th=(C.TH[f]||[])[i],w=C.linked(s,ws);return `<div class="fc"><button class="fth" data-put="${f}|${i}" title="이 장면을 지금 장면에 넣어요">${th?`<img src="${th}" alt="" loading="lazy">`:'<span class="fno">썸네일 없음</span>'}<span class="ft">${mmss(s[0])} · ${Math.min(C.FMAX,s[1]-s[0]).toFixed(0)}초</span></button><div class="fb">${w.length?`<div class="fw">${esc(w.map(C.wLabel).join(' · '))}${s[6]?'':' <span class="fg">확인 전</span>'}</div>`:''}${s[3]?`<div class="fd">${esc(s[3])}</div>`:''}<div class="fg">${esc(s[2]||'')}</div></div></div>`}).join('')}</div>`:`<p class="hint">${RES?'찾은 장면이 없어요.':'DB에 장면이 없어요.'}</p>`)
+    +(list.length>SHOWN?`<div class="frow"><button class="btn sm" data-f="more">더 보기 (${list.length-SHOWN}개)</button></div>`:'')}
+async function doFind(ai){const q=$('filmQ').value.trim();if(!q){toast('찾을 낱말을 적어 주세요');return}
+  const b=document.querySelector('#filmDlg [data-f="aifind"]');if(ai){b.disabled=true;b.textContent='AI가 찾는 중…'}
+  try{RES={q,ids:ai?await C.aiFind(q,FID):C.kwFind(q,FID)};SHOWN=60}catch(e){toast(e&&e.message||'AI로 찾지 못했어요')}
+  b.disabled=false;b.textContent='AI로 찾기';render()}
+window.filmOpen=()=>{if(!C){toast('DB는 깃허브 페이지 주소(redica1.github.io/video-studio)에서 쓸 수 있어요');return}mount();$('filmDlg').showModal();render()};
 })();
 }
 </script>
