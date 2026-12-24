@@ -653,7 +653,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="rich.js"></script>
+<script src="rich.js?v=2"></script>
 <script src="gdsync.js?v=4"></script>
 <script src="quick.js?v=2"></script>
 <script src="filmdb.js?v=1"></script>
@@ -804,6 +804,18 @@ const TPL={
   ai:'review (후기 카드, 실제 후기나 반응이 여러 개 쌓이는 모습을 보여줄 때. 원문에 없는 후기는 지어내지 마): f={"title":"14자 이내, 핵심어 {중괄호}","items":["14자 이내 후기",...] 2~3개}',
   d:{title:'이런 {후기}가 쌓여요',items:'설명이 쉽다\n다시 보고 싶다'},
   ic:'<rect x="5" y="6" width="34" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="25" width="34" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12.5" r="2.5" fill="currentColor"/><circle cx="12" cy="31.5" r="2.5" fill="currentColor"/>'},
+ notice:{n:'안내문',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['text','안내문에 적힌 글','area'],['act','움직임 · 붙이기, 떼기, 바꾸기, 빈자리','text'],['text2','바꿔 붙일 새 글 (바꾸기일 때)','area'],['days','달력에 표시할 날 수 (선택)','text'],['cue','움직일 때 나오는 말 (선택)','text']],
+  ai:'notice (안내문, 벽에 붙인 종이를 붙이거나 떼거나 바꾸는 모습): f={"title":"14자 이내, 핵심어 {중괄호}","text":"12자 이내 안내문 글, 줄바꿈 \\n","act":"붙이기|떼기|바꾸기|빈자리","text2":"바꾸기일 때 새 글","days":"기간이 핵심이면 7·14 같은 숫자, 아니면 빈칸","cue":"움직일 때 나오는 내레이션 낱말"}',
+  d:{title:'안내문 {붙이기}',text:'새로운\n소식',act:'붙이기',text2:'',days:'',cue:''},
+  ic:'<rect x="10" y="6" width="24" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="17" y="2" width="10" height="6" rx="1" fill="currentColor"/>'},
+ sign:{n:'밤거리 간판',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['items','간판 글 · 한 줄에 하나, 켤 간판은 {중괄호}','area'],['walk','지나가는 사람 · 많음, 적음','text'],['cue','간판이 켜질 때 나오는 말 (선택)','text']],
+  ai:'sign (밤거리 간판, 광고·노출·눈에 띄는 것을 간판에 빗댈 때): f={"title":"14자 이내, 핵심어 {중괄호}","items":["10자 이내 간판 글, 주인공은 {중괄호}",...] 1~4개,"walk":"많음|적음","cue":"켜질 때 나오는 내레이션 낱말"}',
+  d:{title:'눈에 띄는 {간판}',items:'책방\n{우리 가게}\n꽃집',walk:'많음',cue:''},
+  ic:'<rect x="5" y="4" width="34" height="10" rx="2" fill="currentColor"/><path d="M9 14v9M35 14v9M4 23h36" stroke="currentColor" stroke-width="2"/>'},
+ board:{n:'메뉴판',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['name','메뉴 이름','text'],['items','이름표 | 설명 (한 줄에 하나, 차례로 바뀌어요)','area']],
+  ai:'board (메뉴판, 같은 메뉴·상품의 설명이 바뀌는 모습): f={"title":"14자 이내, 핵심어 {중괄호}","name":"8자 이내 이름","items":[{"when":"5자 이내 이름표","what":"18자 이내 설명, 핵심어 {중괄호}"},...] 1~3개}',
+  d:{title:'설명을 {바꾸면}',name:'커피',items:'전 | 원두 20g\n후 | {비 오는 날} 따뜻하게'},
+  ic:'<rect x="6" y="3" width="32" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="8" width="16" height="3" rx="1.5" fill="currentColor"/><rect x="12" y="15" width="20" height="2" rx="1" fill="currentColor" opacity=".5"/>'},
  search:{n:'검색창',fields:[['site','검색하는 곳','text'],['query','검색어','text'],['items','검색 결과 · 한 줄에 하나 (선택)','area']],
   ai:'search (검색창, 사람들이 무엇을 검색하는지 보여줄 때): f={"site":"네이버 등","query":"20자 이내 검색어","items":["18자 이내 결과 제목",...] 0~3개}',
   d:{site:'유튜브',query:'영상 편집 쉽게 하는 법',items:'초보도 하는 컷 편집 5분 정리\n자막 빨리 넣는 방법'},
@@ -842,7 +854,7 @@ const CAT_SHOW=['explain','article','list','store'];
 const catList=()=>CAT_SHOW.filter(k=>CATS[k]).map(k=>[k,CATS[k]]);
 const CATS={
  explain:{n:'설명 영상',desc:'방법·개념·소식을 글자·아이콘·그래프로 쉽게 풀어 주는 영상',
-  tpls:['title','focus','iconrow','flow','check','review','strike','search','donut','rank','timeline','quote','steps','count','bars','compare','chat','question','image'],
+  tpls:['title','focus','iconrow','flow','check','review','notice','sign','board','strike','search','donut','rank','timeline','quote','steps','count','bars','compare','chat','question','image'],
   presets:[{n:'깔끔 파랑',style:{bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false}},{n:'차분한 강의',style:{bg:'gray',ac:'#16a34a',font:'Gothic A1',motion:'up',zoom:false}},{n:'강한 헤드라인',style:{bg:'white',ac:'#ef4444',font:'Black Han Sans',motion:'cut',zoom:false}},{n:'다크 테크',style:{bg:'black',ac:'#8b5cf6',font:'Noto Sans KR',motion:'fade',zoom:false}},{n:'민트 프레시',style:{bg:'white',ac:'#0d9488',font:'Pretendard',motion:'pop',zoom:false}},{n:'코랄 크림',style:{bg:'cream',ac:'#f0644f',font:'Pretendard',motion:'up',zoom:false}},{n:'보라 크리에이터',style:{bg:'white',ac:'#7c3aed',font:'Pretendard',motion:'mask',zoom:false}},{n:'네이비 골드',style:{bg:'navy',ac:'#fbbf24',font:'Noto Sans KR',motion:'blur',zoom:false}},{n:'오렌지 에너지',style:{bg:'white',ac:'#f97316',font:'Black Han Sans',motion:'zoom',zoom:false}},{n:'모노 블랙',style:{bg:'white',ac:'#111318',font:'Pretendard',motion:'mask',zoom:false}},{n:'숲 라임',style:{bg:'forest',ac:'#a3e635',font:'Pretendard',motion:'up',zoom:false}},{n:'핑크 발랄',style:{bg:'cream',ac:'#ec4899',font:'Jua',motion:'pop',zoom:false}}],
   rules:BASERULES,
   intro:`너는 얼굴 없이 내레이션과 모션그래픽으로 만드는 한국어 유튜브 롱폼 설명 영상의 작가 겸 디자이너야.
@@ -1023,6 +1035,7 @@ function build(s){
     const dpath=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ');
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="flw" style="height:${H+150}px" data-d="0.2" data-m="fade" data-flow data-len="${Math.max(1.2,(n-1)*.55).toFixed(2)}"><svg class="fl-l" viewBox="-75 -75 ${W+150} ${H+150}" style="left:-75px;top:-75px;width:${W+150}px;height:${H+150}px"><path d="${dpath}" class="trk"/><path d="${dpath}" class="prg" pathLength="1"/></svg>${it.map((x,i)=>`<div class="nd${Math.floor(i/cols)%2?' lo':''}" data-at="${at[i].toFixed(3)}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">${icSvg(x.ic)}<b>${esc(x.lb)}</b></div>`).join('')}</div>`}
   case 'focus':return `<div class="fc" data-d="0" data-m="pop"><span data-d="0.15" data-draw data-len="1">${icSvg(ICONS[f.icon]?f.icon:'sparkles')}</span></div><div class="hd fhd" data-d="0.6">${hlText(f.headline)}</div>`;
+  case 'notice':case 'sign':case 'board':return build({...s,...(s.tpl==='notice'?{tpl:'title',f:{kicker:f.title.replace(/[{}]/g,''),headline:f.text2||f.text,sub:''}}:{tpl:'check',f:{title:f.title,items:lines(f.items).map(x=>x.replace(/[{}]/g,'').replace(/\s*\|\s*/,': ')).join('\n')}})});
   case 'review':case 'check':{const it=lines(f.items).slice(0,5),gap=Math.min(1,Math.max(.4,(dur*.55)/Math.max(1,it.length)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="ckl">${it.map((x,i)=>`<div class="ck" data-d="${(.3+i*gap).toFixed(2)}" data-m="left"><span class="bx"><span data-d="${(.55+i*gap).toFixed(2)}" data-draw data-len=".45">${icSvg('check')}</span></span><p>${esc(x)}</p></div>`).join('')}</div>`}
   case 'search':{const it=lines(f.items).map(x=>x.replace(/[{}]/g,'')).filter(x=>x!=='-'&&x[0]!=='#').slice(0,3),q=String(f.query||''),tl=Math.max(.8,q.length*.09);
