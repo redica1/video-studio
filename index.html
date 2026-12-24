@@ -653,6 +653,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
+<script src="rich.js"></script>
 <script src="gdsync.js?v=3"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
@@ -798,6 +799,10 @@ const TPL={
   ai:'check (체크리스트, 해야 할 일·조건·확인할 것): f={"title":"16자 이내, 핵심어 {중괄호}","items":["14자 이내",...] 2~5개}',
   d:{title:'좋은 대본의 {세 가지 조건}',items:'첫마디가 궁금하다\n문장이 짧다\n끝에 정리가 있다'},
   ic:'<rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor"/><rect x="15" y="6" width="25" height="3" rx="1.5" fill="currentColor" opacity=".5"/><rect x="4" y="15" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="17" width="20" height="3" rx="1.5" fill="currentColor" opacity=".5"/>'},
+ review:{n:'후기 카드',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['items','후기 · 한 줄에 하나','area']],
+  ai:'review (후기 카드, 실제 후기나 반응이 여러 개 쌓이는 모습을 보여줄 때. 원문에 없는 후기는 지어내지 마): f={"title":"14자 이내, 핵심어 {중괄호}","items":["14자 이내 후기",...] 2~3개}',
+  d:{title:'이런 {후기}가 쌓여요',items:'설명이 쉽다\n다시 보고 싶다'},
+  ic:'<rect x="5" y="6" width="34" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="25" width="34" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12.5" r="2.5" fill="currentColor"/><circle cx="12" cy="31.5" r="2.5" fill="currentColor"/>'},
  search:{n:'검색창',fields:[['site','검색하는 곳','text'],['query','검색어','text'],['items','검색 결과 · 한 줄에 하나 (선택)','area']],
   ai:'search (검색창, 사람들이 무엇을 검색하는지 보여줄 때): f={"site":"네이버 등","query":"20자 이내 검색어","items":["18자 이내 결과 제목",...] 0~3개}',
   d:{site:'유튜브',query:'영상 편집 쉽게 하는 법',items:'초보도 하는 컷 편집 5분 정리\n자막 빨리 넣는 방법'},
@@ -836,7 +841,7 @@ const CAT_SHOW=['explain','article','list','store'];
 const catList=()=>CAT_SHOW.filter(k=>CATS[k]).map(k=>[k,CATS[k]]);
 const CATS={
  explain:{n:'설명 영상',desc:'방법·개념·소식을 글자·아이콘·그래프로 쉽게 풀어 주는 영상',
-  tpls:['title','focus','iconrow','flow','check','strike','search','donut','rank','timeline','quote','steps','count','bars','compare','chat','question','image'],
+  tpls:['title','focus','iconrow','flow','check','review','strike','search','donut','rank','timeline','quote','steps','count','bars','compare','chat','question','image'],
   presets:[{n:'깔끔 파랑',style:{bg:'white',ac:'#2563eb',font:'Pretendard',motion:'pop',zoom:false}},{n:'차분한 강의',style:{bg:'gray',ac:'#16a34a',font:'Gothic A1',motion:'up',zoom:false}},{n:'강한 헤드라인',style:{bg:'white',ac:'#ef4444',font:'Black Han Sans',motion:'cut',zoom:false}},{n:'다크 테크',style:{bg:'black',ac:'#8b5cf6',font:'Noto Sans KR',motion:'fade',zoom:false}},{n:'민트 프레시',style:{bg:'white',ac:'#0d9488',font:'Pretendard',motion:'pop',zoom:false}},{n:'코랄 크림',style:{bg:'cream',ac:'#f0644f',font:'Pretendard',motion:'up',zoom:false}},{n:'보라 크리에이터',style:{bg:'white',ac:'#7c3aed',font:'Pretendard',motion:'mask',zoom:false}},{n:'네이비 골드',style:{bg:'navy',ac:'#fbbf24',font:'Noto Sans KR',motion:'blur',zoom:false}},{n:'오렌지 에너지',style:{bg:'white',ac:'#f97316',font:'Black Han Sans',motion:'zoom',zoom:false}},{n:'모노 블랙',style:{bg:'white',ac:'#111318',font:'Pretendard',motion:'mask',zoom:false}},{n:'숲 라임',style:{bg:'forest',ac:'#a3e635',font:'Pretendard',motion:'up',zoom:false}},{n:'핑크 발랄',style:{bg:'cream',ac:'#ec4899',font:'Jua',motion:'pop',zoom:false}}],
   rules:BASERULES,
   intro:`너는 얼굴 없이 내레이션과 모션그래픽으로 만드는 한국어 유튜브 롱폼 설명 영상의 작가 겸 디자이너야.
@@ -1000,7 +1005,7 @@ function build(s){
   case 'bars':{const it=lines(f.items).slice(0,6).map(l=>{const i=l.lastIndexOf(':');const name=i>=0?l.slice(0,i):l;const n=parseNum(i>=0?l.slice(i+1):'0')||{v:0,dec:0};return{name:name.trim(),...n}});
     const mx=Math.max(1,...it.map(x=>x.v));
     return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="bars">${it.map((x,i)=>{const d=.35+i*.3;return `<div class="br${x.v===mx?' top':''}" data-d="${d.toFixed(2)}"><div class="n">${esc(x.name)}</div><div class="tr"><div class="fl" data-d="${(d+.1).toFixed(2)}" data-len="1" data-w="${(x.v/mx*100).toFixed(1)}"></div></div><div class="v"><span data-d="${(d+.1).toFixed(2)}" data-len="1" data-count="${x.v}" data-dec="${x.dec}">${fmt(x.v,x.dec)}</span></div></div>`}).join('')}</div>`}
-  case 'chat':{const it=lines(f.items).slice(0,6).map(l=>{const m=l.match(/^([^:：]{1,10})[:：]\s*(.*)$/);const who=m?m[1].trim():'';return{me:/^(나|me|저|내)$/i.test(who),t:m?m[2]:l}});
+  case 'chat':{const it=lines(f.items).slice(0,6).map(l=>{const m=l.match(/^([^:：]{1,10})[:：]\s*(.*)$/);const who=m?m[1].trim():'';return{me:/^(나|me|저|내)$/i.test(who),t:(m?m[2]:l).replace(/[{}]/g,'')}});
     const gap=Math.min(1.4,Math.max(.5,(dur*.65)/Math.max(1,it.length)));
     return `<div class="phone" data-d="0"><div class="ph">${esc(f.title||'채팅')}</div><div class="msgs">${it.map((x,i)=>`<div class="m${x.me?' me':''}" data-d="${(.4+i*gap).toFixed(2)}">${esc(x.t)}</div>`).join('')}</div></div>`}
   case 'compare':{const L=lines(f.li).slice(0,5),R=lines(f.ri).slice(0,5);
@@ -1017,9 +1022,9 @@ function build(s){
     const dpath=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ');
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="flw" style="height:${H+150}px" data-d="0.2" data-m="fade" data-flow data-len="${Math.max(1.2,(n-1)*.55).toFixed(2)}"><svg class="fl-l" viewBox="-75 -75 ${W+150} ${H+150}" style="left:-75px;top:-75px;width:${W+150}px;height:${H+150}px"><path d="${dpath}" class="trk"/><path d="${dpath}" class="prg" pathLength="1"/></svg>${it.map((x,i)=>`<div class="nd${Math.floor(i/cols)%2?' lo':''}" data-at="${at[i].toFixed(3)}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">${icSvg(x.ic)}<b>${esc(x.lb)}</b></div>`).join('')}</div>`}
   case 'focus':return `<div class="fc" data-d="0" data-m="pop"><span data-d="0.15" data-draw data-len="1">${icSvg(ICONS[f.icon]?f.icon:'sparkles')}</span></div><div class="hd fhd" data-d="0.6">${hlText(f.headline)}</div>`;
-  case 'check':{const it=lines(f.items).slice(0,5),gap=Math.min(1,Math.max(.4,(dur*.55)/Math.max(1,it.length)));
+  case 'review':case 'check':{const it=lines(f.items).slice(0,5),gap=Math.min(1,Math.max(.4,(dur*.55)/Math.max(1,it.length)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="ckl">${it.map((x,i)=>`<div class="ck" data-d="${(.3+i*gap).toFixed(2)}" data-m="left"><span class="bx"><span data-d="${(.55+i*gap).toFixed(2)}" data-draw data-len=".45">${icSvg('check')}</span></span><p>${esc(x)}</p></div>`).join('')}</div>`}
-  case 'search':{const it=lines(f.items).slice(0,3),q=String(f.query||''),tl=Math.max(.8,q.length*.09);
+  case 'search':{const it=lines(f.items).map(x=>x.replace(/[{}]/g,'')).filter(x=>x!=='-'&&x[0]!=='#').slice(0,3),q=String(f.query||''),tl=Math.max(.8,q.length*.09);
     return `${f.site?`<div class="srs" data-d="0">${esc(f.site)}</div>`:''}<div class="sbx" data-d="0.1" data-m="pop"><span class="si">${icSvg('search')}</span><span class="sq" data-d="0.45" data-type="${esc(q)}" data-len="${tl.toFixed(2)}">${esc(q)}</span><i class="caret"></i></div><div class="srl">${it.map((x,i)=>`<div class="sr" data-d="${(.7+tl+i*.35).toFixed(2)}" data-m="up"><b></b><p>${esc(x)}</p></div>`).join('')}</div>`}
   case 'donut':{const n=parseNum(f.pct)||{v:0,dec:0},pc=Math.max(0,Math.min(100,n.v));
     return `${f.label?`<div class="lb" data-d="0">${esc(f.label)}</div>`:''}<div class="dn" data-d="0.15" data-m="pop"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" class="dt"/><circle cx="100" cy="100" r="80" class="dp" pathLength="1" data-d="0.35" data-ring="${(pc/100).toFixed(4)}" data-len="1.4" transform="rotate(-90 100 100)"/></svg><div class="dv"><span data-d="0.35" data-len="1.4" data-count="${pc}" data-dec="${n.dec}">${fmt(pc,n.dec)}</span><small>%</small></div></div>${f.caption?`<div class="cap" data-d="1.6">${esc(f.caption)}</div>`:''}`}
@@ -1089,9 +1094,15 @@ function kinWords(root){
       else if(c.nodeType===1&&c.tagName!=='BR')walk(c)})};
     walk(el);if(n>1)el.dataset.kin=n});
 }
-function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s);stageEl.classList.toggle('v',VERT());stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
+const richOn=s=>!!(window.RICH&&(s.style||{}).look==='rich'&&!VERT()&&!hasCuts(s)&&modeOf(s)==='tpl');
+const setLook=(s,v)=>{s.style={...DSTYLE,...s.style,look:v};if(v==='rich')s.style.trans='cut';else if(s.style.trans==='cut')s.style.trans=DSTYLE.trans};
+const richOwn=s=>richOn(s)&&RICH.has(s);
+/* 장면 효과음 목록 [시각(초), 종류, 크기]. 「움직임에 맞춤」이면 요소가 나타나는 때마다, 아니면 장면 시작에 하나 */
+const sfxList=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(!richOn(s))return P.scenes[0]===s?[]:[[.05,'swish',.45]];RICH.setup(richCtx);return RICH.sfx(s,D(s),P.scenes[0]===s)};
+const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x)};
+function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
-  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':build(s)}</div><div class="xov"></div>`;
+  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
   const fr=frOn();stageEl.classList.toggle('fr',fr);
   stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span></div>`
     :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
@@ -1190,6 +1201,7 @@ function anim(stageEl,s,t,showSub){
     const r=ENT(m,p);if(E>1.5&&p<1&&m!=='cut'&&m!=='fade'){const ie=1-eo(p),sg=kk%2?1:-1;r.tf=(r.tf||'')+` rotate(${ie*sg*10*E}deg)`}
     if(xo>0)r.o*=1-xo;setE(el,r,fl);if(r.cp)el.style.clipPath=r.cp;
   }
+  if(richOn(s))RICH.anim(stageEl,s,t,dur,P.scenes[P.scenes.indexOf(s)-1],live&&s!==P.scenes[P.scenes.length-1]);
   const sp=stageEl.querySelector('.sub span');
   if(sp){let c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;
     /* 멈춰 있을 때·작은 화면에서도 자막 모양을 볼 수 있게 가까운 자막을 보여 줘요 (내보내기는 그대로) */
@@ -1634,9 +1646,11 @@ function renderInsp(){
   <label class="f" for="fld-dur">장면 길이 (초) · 비우면 자동 ${baseDur(s).toFixed(1)}초${ttsOk(s)?' (목소리 길이)':''}</label><input type="number" id="fld-dur" min="1" max="120" step="0.5" value="${s.dur??''}" placeholder="자동">
   <label class="f">TTS 목소리</label><div class="row"><span class="hint grow" style="margin:0">${ttsOk(s)?`만들어짐 · ${ttsD(s).toFixed(1)}초`:String(s.narration||'').trim()?'아직 안 만들었어요':'내레이션이 없어요'}</span>${!ttsOk(s)&&String(s.narration||'').trim()?'<button class="btn sm" id="voice1">이 장면 목소리 만들기</button>':''}</div>
   <label class="f" for="fld-bgmlv">배경음 크기</label><select id="fld-bgmlv">${BGMLV.map(([k,n])=>`<option value="${k}"${(s.bgmLv==null?'':String(s.bgmLv))===k?' selected':''}>${n}</option>`).join('')}</select>
-  <label class="f" for="fld-sfx">효과음 · 장면 시작에 나와요</label><div class="row"><select id="fld-sfx" class="grow">${SFXS.map(([k,n])=>`<option value="${k}"${(s.sfx||'')===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="sfxPv">듣기</button></div>
+  <label class="f" for="fld-sfx">효과음 · 「움직임에 맞춤」은 「입체 모션」 화면에서 요소마다 나와요</label><div class="row"><select id="fld-sfx" class="grow">${SFXS.map(([k,n])=>`<option value="${k}"${(s.sfx||'')===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="sfxPv">듣기</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn sm grow" id="sfxAutoAll">모든 장면 효과음을 움직임에 맞추기</button></div>
   <hr>
   <label class="f" for="fld-pre">스타일 묶음 · 모든 장면에 적용</label><div class="row"><select id="fld-pre" class="grow">${c.presets.map((p,i)=>`<option value="${i}"${(P.preset|0)===i?' selected':''}>${esc(p.n)}</option>`).join('')}</select><button class="btn sm" id="preGo">적용</button></div>
+  <label class="f" for="fld-look">화면 꾸미기</label><div class="row"><select id="fld-look" class="grow"><option value="">기본 (흰 바탕·글자)</option><option value="rich"${st.look==='rich'?' selected':''}>입체 모션 (카드·색면·말에 맞춘 움직임)</option></select><button class="btn sm" id="lookAll">모든 장면에</button></div>${st.look==='rich'&&VERT()?'<p class="hint">입체 모션은 지금 가로 영상에서만 보여요.</p>':''}
   <label class="f">배경</label><div class="chips">${Object.entries(BG).map(([k,v])=>`<button class="chip" data-bg="${k}" aria-pressed="${st.bg===k}">${v.n}</button>`).join('')}</div>
   <label class="f">포인트 색</label><div class="chips">${ACS.map(([c,n])=>`<button class="sw" data-ac="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${st.ac===c}"></button>`).join('')}<input type="color" id="fld-ac" value="${esc(st.ac)}" aria-label="색 직접 고르기"></div>
   <label class="f" for="fld-font">글꼴</label><select id="fld-font">${FONTS.map(([f,n])=>`<option value="${f}"${st.font===f?' selected':''} style="font-family:'${f}'">${n}</option>`).join('')}</select>
@@ -1704,6 +1718,7 @@ insp.addEventListener('change',e=>{
   else if(el.id==='fld-mo'){s.style.motion=el.value;t=0;playing=true;mountMain();touch()}
   else if(el.id==='fld-zoom'){s.style.zoom=el.checked;changed()}
   else if(el.id==='fld-submax'){P.subMax=+el.value;changed(true);renderThumbs&&renderThumbs()}
+  else if(el.id==='fld-look'){setLook(s,el.value);t=0;playing=true;mountMain();touch();renderInsp()}
   else if(el.id==='fld-bgfx'){s.style.bgfx=el.value;changed()}
   else if(el.id==='fld-energy'){s.style.energy=el.value;t=0;playing=true;mountMain();touch()}
   else if(el.id==='fld-trans'){s.style.trans=el.value;touch();toast('전환은 「재생」 중에 장면이 바뀔 때 보여요')}
@@ -1749,12 +1764,13 @@ insp.addEventListener('click',e=>{
   else if(b.dataset.mvp!=null){const v={...MV_PRE[+b.dataset.mvp][1]};mvSet(b.dataset.mvk,v,true)}
   else if(b.id==='ill1'){makeIlls([s],b)}
   else if(b.id==='ipCopy'){navigator.clipboard.writeText(s.imgPrompt||'').then(()=>toast('프롬프트를 복사했어요'),()=>toast('복사가 막혀 있어요. 글자를 직접 선택해 복사해 주세요'))}
+  else if(b.id==='lookAll'){const v=$('fld-look').value;P.scenes.forEach(x=>setLook(x,v));renderThumbs();renderInsp();mountMain();touch();toast('화면 꾸미기를 모든 장면에 적용했어요')}
   else if(b.id==='preGo'){applyPreset(+$('fld-pre').value);renderThumbs();renderInsp();mountMain();touch();toast('스타일 묶음을 모든 장면에 적용했어요')}
   else if(b.dataset.tpl){if(b.dataset.tpl===s.tpl)return;s.tpl=b.dataset.tpl;s.f={...TPL[s.tpl].d,...(s.f._keep||{})};changed(true);thLabel();t=0;playing=true}
   else if(b.dataset.bg){s.style.bg=b.dataset.bg;insp.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.dataset.ac){s.style.ac=b.dataset.ac;$('fld-ac').value=b.dataset.ac;insp.querySelectorAll('[data-ac]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.id==='fxOffAll'){const old=JSON.parse(JSON.stringify(P.scenes.map(x=>({style:x.style,imgMv:x.imgMv,sfx:x.sfx,cuts:(x.cuts||[]).map(c=>c.kb)}))));
-    P.scenes.forEach(x=>{x.style={...x.style,motion:'cut',energy:'low',bgfx:'none',trans:'cut',kin:false,float:false,zoom:false};if(x.imgMv)x.imgMv={z:0,x:0,y:0};(x.cuts||[]).forEach(c=>{c.kb='none'})});
+    P.scenes.forEach(x=>{x.style={...x.style,motion:'cut',energy:'low',bgfx:'none',trans:'cut',kin:false,float:false,zoom:false,look:''};if(x.imgMv)x.imgMv={z:0,x:0,y:0};(x.cuts||[]).forEach(c=>{c.kb='none'})});
     changed(true);renderThumbs();toast('모든 장면의 등장·움직임·배경 움직임·전환 효과를 없앴어요','되돌리기',()=>{P.scenes.forEach((x,i)=>{x.style=old[i].style;x.imgMv=old[i].imgMv;(x.cuts||[]).forEach((c,j)=>c.kb=old[i].cuts[j])});changed(true);renderThumbs()});return}
   else if(b.id==='transAll'||b.id==='transOff'){const v=b.id==='transOff'?'cut':(s.style.trans&&s.style.trans!=='cut'?s.style.trans:'dissolve'),old=P.scenes.map(x=>x.style.trans);P.scenes.forEach(x=>x.style={...x.style,trans:v});if(b.id==='transOff')renderInsp();touch();toast(b.id==='transOff'?'모든 장면 전환을 껐어요 (바로 넘어가기)':`모든 장면 전환을 「${TRANS.find(x=>x[0]===v)[1]}」로 맞췄어요`,'되돌리기',()=>{P.scenes.forEach((x,i)=>x.style={...x.style,trans:old[i]});renderInsp();touch()})}
   else if(b.id==='applyAll'){P.scenes.forEach(x=>x.style={...s.style});renderThumbs();touch();toast(`${P.scenes.length}개 장면에 같은 스타일을 적용했어요`)}
@@ -2380,7 +2396,7 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
   ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
 VTONES.push(['drama','드라마','Read this aloud in Korean as a cinematic film voice-over: low, intimate and restrained, close to the microphone, slow with audible breaths and lingering pauses, deep emotion held back. Read only the text after the colon']);
 const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스']];
-const SFXS=[['','없음'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
+const SFXS=[['','없음'],['auto','움직임에 맞춤 (자동)'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
 const AUD=()=>{P.audio=P.audio||{};const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'none';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
 const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
@@ -2590,6 +2606,9 @@ const BGM_DEF={
       for(let k=0;k<16;k++)nz(c,o,t+k*b/4,.03,{v:k%4===2?.05:.025,f:8000})})}},
 };
 const SFX_DEF={
+  swish:[.45,(c,o)=>{nz(c,o,0,.42,{ft:'bandpass',f:700,f2:2600,glide:.22,q:.9,v:.32,a:.13})}],
+  key:[.06,(c,o)=>{nz(c,o,0,.022,{ft:'bandpass',f:2300,q:1.4,v:.5});tone(c,o,420,0,.03,{v:.12,r:.02})}],
+  spark:[.9,(c,o)=>{[1568,1975.5,2349.3,3136].forEach((f,i)=>tone(c,o,f,i*.07,.55,{v:.13,a:.004,r:.4,sus:.02}))}],
   whoosh:[.9,(c,o)=>{nz(c,o,0,.85,{ft:'bandpass',f:300,f2:3500,glide:.45,q:1.2,v:.5,a:.35});}],
   pop:[.25,(c,o)=>{tone(c,o,900,0,.16,{f2:250,glide:.1,v:.6,r:.08});nz(c,o,0,.05,{v:.15,f:3000})}],
   ding:[1.6,(c,o)=>{tone(c,o,1318.5,0,1.5,{v:.35,r:1.2,sus:.01});tone(c,o,2637,0,1,{v:.12,r:.8,sus:.01});tone(c,o,3951,0,.6,{v:.05,r:.5})}],
@@ -2599,6 +2618,7 @@ const SFX_DEF={
   tick:[.5,(c,o)=>{[0,.25].forEach(t=>{nz(c,o,t,.03,{v:.5,f:4000});tone(c,o,3000,t,.05,{v:.2,r:.04})})}],
 };
 const BUF={};
+const sfxWarm=async()=>{for(const s of P.scenes)for(const x of sfxList(s))await sfxBuf(x[1])};
 /* 내 음악: P.audio.my={k,name}, 고르면 a.bgm='my:열쇠'. 파일은 목소리와 같은 저장소에 두고 드라이브로 올라가요 */
 const myBgm=k=>String(k||'').startsWith('my:');
 async function myBuf(k){const r=await idbGet(k.slice(3));if(!r||!r.blob)return null;const b=await AC().decodeAudioData(await r.blob.arrayBuffer());
@@ -2627,8 +2647,7 @@ function auStart(){
   const c=AC();if(c.state==='suspended')c.resume();
   auStopScene();PL.on=true;PL.sel=sel;PL.t0=c.currentTime-t;const s=cur(),a=AUD();
   const nb=nbuf(s);if(nb&&t<NAR_OFF+nb.duration)play1(nb,NAR_OFF-t,t-NAR_OFF,1);
-  const sb=s.sfx&&BUF['s'+s.sfx];if(sb&&t<.15)play1(sb,.05-t,0,a.sfxVol);
-  else if(s.sfx&&!sb)sfxBuf(s.sfx);
+  for(const [at,k,v] of sfxList(s)){const sb=BUF['s'+k];if(sb){if(at>=t-.1)play1(sb,Math.max(0,at-t),0,a.sfxVol*v)}else sfxBuf(k)}
   const bb=a.bgm!=='none'&&BUF['b'+a.bgm];
   if(bb&&(!PL.bgm||PL.bk!==a.bgm)){if(PL.bgm)try{PL.bgm.stop()}catch{};const src=c.createBufferSource(),g=c.createGain();src.buffer=bb;src.loop=true;g.gain.value=0;src.connect(g);g.connect(OUT());
     const gt=P.scenes.slice(0,sel).reduce((x,y)=>x+D(y),0)+t;src.start(0,gt%bb.duration);PL.bgm=src;PL.bg=g;PL.bk=a.bgm}
@@ -2661,7 +2680,7 @@ async function renderTrack(kind){
   if(bb){const s=ctx.createBufferSource();s.buffer=bb;s.loop=true;s.connect(g);s.start(0);g.gain.setValueAtTime(0,0);}
   for(const s of P.scenes){
     if(kind==='nar'){const b=await narBuf(s);if(b){const x=ctx.createBufferSource();x.buffer=b;x.connect(ctx.destination);x.start(off+NAR_OFF)}else if(String(s.narration||'').trim())miss++}
-    else if(kind==='sfx'&&s.sfx){const b=await sfxBuf(s.sfx);if(b){const x=ctx.createBufferSource(),v=ctx.createGain();v.gain.value=a.sfxVol;x.buffer=b;x.connect(v);v.connect(ctx.destination);x.start(off+.05)}}
+    else if(kind==='sfx'){for(const [at,k,vv] of sfxList(s)){const b=await sfxBuf(k);if(b){const x=ctx.createBufferSource(),v=ctx.createGain();v.gain.value=a.sfxVol*vv;x.buffer=b;x.connect(v);v.connect(ctx.destination);x.start(off+at)}}}
     else if(bb){g.gain.setTargetAtTime(bgmLevel(s),off,bgmTau(s))}
     off+=D(s);
   }
@@ -2711,7 +2730,7 @@ document.addEventListener('change',e=>{const el=e.target,a=P&&AUD();if(!a)return
   if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;syncCps(a);touch();renderStats();drawTL();auRender();mountMain()}
   else if(el.id==='myBgm'){const f=el.files[0];el.value='';myAdd(f)}
   else if(el.id==='fld-bgmlv'){const s=cur();if(el.value==='')delete s.bgmLv;else s.bgmLv=+el.value;if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(s),AC().currentTime,.3);touch()}
-  else if(el.id==='fld-sfx'){cur().sfx=el.value;touch();drawThumb&&drawThumb(sel);if(el.value)sfxBuf(el.value).then(b=>{auStopScene();play1(b,0,0,a.sfxVol)})}});
+  else if(el.id==='fld-sfx'){cur().sfx=el.value;touch();drawThumb&&drawThumb(sel);if(el.value==='auto')sfxWarm();else if(el.value)sfxBuf(el.value).then(b=>{auStopScene();play1(b,0,0,a.sfxVol)})}});
 document.addEventListener('input',e=>{const el=e.target;if(!P)return;const a=AUD();
   if(el.id==='auRate'){a.rate=Math.round(+el.value*100)/100;const v=$('auRateV');if(v)v.textContent=a.rate.toFixed(2)+'배';clearTimeout(window._rateT);window._rateT=setTimeout(()=>{touch();renderStats();drawTL();mountMain();auStop&&auStop()},250)}
   else if(el.id==='auNarVol'){a.narVol=+el.value;const v=$('auNarVolV');if(v)v.textContent=Math.round(a.narVol*100)+'%';touch()}
@@ -2723,7 +2742,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     try{await voicePreview(a.voice,a.tone,w=>auMsg(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중…`))}
     catch(x){toast(x&&x.message||'미리듣기를 만들지 못했어요')}finally{b.disabled=false;b.textContent='미리듣기'}}
   else if(b.dataset.bgm!=null&&b.closest('#auBox')){a.bgm=b.dataset.bgm;touch();auRender();auStop();if(a.bgm!=='none'){const bb=await bgmBuf(a.bgm);if(!playing){const s=play1(bb,0,0,a.bgmVol);setTimeout(()=>{try{s.stop()}catch{}},6000)}}}
-  else if(b.id==='sfxPv'){const k=cur().sfx;if(k){const bb=await sfxBuf(k);play1(bb,0,0,a.sfxVol)}}
+  else if(b.id==='sfxAutoAll'){P.scenes.forEach(x=>x.sfx='auto');renderInsp();touch();sfxWarm();toast('모든 장면 효과음을 움직임에 맞췄어요')}
+  else if(b.id==='sfxPv'){const k=cur().sfx;if(k==='auto'){t=0;playing=true;mountMain();sfxWarm().then(()=>{if(playing)auStart()})}else if(k){const bb=await sfxBuf(k);play1(bb,0,0,a.sfxVol)}}
   else if(b.id==='voice1'){makeAllVoices(sel)}
   else if(b.dataset.au){auExport(b.dataset.au,b)}
 });
@@ -2774,7 +2794,7 @@ async function vxAudio(tot){
   const R=48000,a=AUD(),bb=a.bgm!=='none'?await bgmBuf(a.bgm):null,c=new OfflineAudioContext(2,Math.ceil(tot*R),R);let off=0;
   const at=(b,w,v)=>{const x=c.createBufferSource(),g=c.createGain();x.buffer=b;g.gain.value=v;x.connect(g);g.connect(c.destination);x.start(w)};
   let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,0);x.connect(bg);bg.connect(c.destination);x.start(0)}
-  for(const s of P.scenes){const n=await narBuf(s);if(n)at(n,off+NAR_OFF,1);if(s.sfx){const b=await sfxBuf(s.sfx);if(b)at(b,off+.05,a.sfxVol)}if(bg)bg.gain.setTargetAtTime(bgmLevel(s),off,bgmTau(s));off+=D(s)}
+  for(const s of P.scenes){const n=await narBuf(s);if(n)at(n,off+NAR_OFF,1);for(const [w,k,v] of sfxList(s)){const b=await sfxBuf(k);if(b)at(b,off+w,a.sfxVol*v)}if(bg)bg.gain.setTargetAtTime(bgmLevel(s),off,bgmTau(s));off+=D(s)}
   if(bg)bg.gain.setTargetAtTime(0,Math.max(0,off-1.5),.4);return c.startRendering()}
 async function exportFast(){
   vidBusy=true;const dlg=$('vxDlg'),FPS=30,W=SW(),H=SH();let stop=false,err=null,A=null,B=null,ve=null,ae=null;
@@ -2826,7 +2846,7 @@ async function exportVideo(rec0){
   const onKey=e=>{if(e.key==='Escape'){stopped=true;e.preventDefault()}};
   try{
     auStop();await auPreload();const a=AUD(),bb=a.bgm!=='none'?await bgmBuf(a.bgm):null;
-    for(const sc of P.scenes)if(sc.sfx)await sfxBuf(sc.sfx);
+    await sfxWarm();
     toast('「이 탭」을 고르고 「공유」를 누르세요. 녹화하는 동안 이 탭에 그대로 있어 주세요');
     try{stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',frameRate:{ideal:30,max:30},cursor:'never'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'})}
     catch(e){toast('화면 녹화를 허용해야 영상 파일을 만들 수 있어요');cleanup();return}
@@ -2852,7 +2872,7 @@ async function exportVideo(rec0){
     let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,t0);x.connect(bg);bg.connect(OUT());x.start(t0);srcs.push(x)}
     for(const sc of P.scenes){
       const nb=nbuf(sc);if(nb)at(nb,t0+off+NAR_OFF,1);
-      if(sc.sfx&&BUF['s'+sc.sfx])at(BUF['s'+sc.sfx],t0+off+.05,a.sfxVol);
+      for(const [w,k,v] of sfxList(sc))if(BUF['s'+k])at(BUF['s'+k],t0+off+w,a.sfxVol*v);
       if(bg)bg.gain.setTargetAtTime(bgmLevel(sc),t0+off,bgmTau(sc));
       off+=D(sc);
     }
@@ -2907,7 +2927,7 @@ const TONES=['다큐 해설 (~습니다)','친근한 존댓말','차분한 강�
 const FLOW_RULE='\n문장 흐름: 장면은 따로 노는 문장이 아니라 한 편의 내레이션처럼 이어지게 써. 앞 장면을 쉼표로 열어 두고 다음 장면에서 받는 식("~했지만," → "~했습니다."), 접속어(그런데·하지만·그 뒤·그러니)를 자연스럽게 섞어. 끝맺음을 다양하게: ~습니다/~였습니다/~입니다, 명사로 끝내기("생레미의 정신병원."), 짧은 인용이나 혼잣말 같은 물음("왜 하필 ~이었을까.")을 섞고, 같은 끝맺음이 세 번 넘게 이어지지 않게. "~요"로 끝나는 말투는 말투를 "친근한 존댓말"로 고른 때만 써.';
 const nScenes=m=>Math.min(120,Math.max(3,Math.round(m*60/(VERT()?4:5))));
 const W=()=>(P.wiz=P.wiz||{stage:'chan'});
-function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy'])if(x in k)s.style[x]=k[x]})}
+function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy','look'])if(x in k)s.style[x]=k[x]})}
 const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기'];
 const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,review:3,design:4,finish:4,remake:2};
 function wizProg(w){
