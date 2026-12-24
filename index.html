@@ -654,7 +654,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js"></script>
-<script src="gdsync.js?v=3"></script>
+<script src="gdsync.js?v=4"></script>
+<script src="quick.js?v=1"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -3658,6 +3659,7 @@ async function connect(restored){
   gdsInit();
   try{const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'',location.pathname+location.hash);if(GDU)await GDS.ready;await switchTo(q)}}catch{}
   try{const q=new URLSearchParams(location.search).get('importShorts');if(q){history.replaceState(null,'',location.pathname);if(GDU)await GDS.full;await importShorts(q)}}catch{}
+  try{const q=new URLSearchParams(location.search).get('drive');if(q&&GDU&&window.quickOpen){await GDS.ready;await quickOpen(q,{P:()=>P,narNorm,ttsOk,AUD,gGet,openAiDlg,makeAllVoices,busy:()=>auBusy,note:()=>[auBase,auT0],saveNow,renderTrack,safeName,wav,uid,lsGet,lsSet,switchTo,touch,setStep,toast})}}catch{}
   aiState();const g0=gGet();if(!(g0.provider==='claude'?g0.ckey:g0.key))$('aiProg').textContent='AI 기능을 쓰려면 오른쪽 위 AI 설정에 API 키를 넣어 주세요. 대본 붙여넣기는 키 없이도 돼요.';
 }
 /* 구글 드라이브 저장 (gdsync.js) */
