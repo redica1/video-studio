@@ -653,6 +653,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
+<script src="rich.js"></script>
 <script src="gdsync.js?v=3"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
@@ -798,6 +799,10 @@ const TPL={
   ai:'check (체크리스트, 해야 할 일·조건·확인할 것): f={"title":"16자 이내, 핵심어 {중괄호}","items":["14자 이내",...] 2~5개}',
   d:{title:'좋은 대본의 {세 가지 조건}',items:'첫마디가 궁금하다\n문장이 짧다\n끝에 정리가 있다'},
   ic:'<rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor"/><rect x="15" y="6" width="25" height="3" rx="1.5" fill="currentColor" opacity=".5"/><rect x="4" y="15" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="17" width="20" height="3" rx="1.5" fill="currentColor" opacity=".5"/>'},
+ review:{n:'후기 카드',fields:[['title','제목 · 강조할 말은 {중괄호}','text'],['items','후기 · 한 줄에 하나','area']],
+  ai:'review (후기 카드, 실제 후기나 반응이 여러 개 쌓이는 모습을 보여줄 때. 원문에 없는 후기는 지어내지 마): f={"title":"14자 이내, 핵심어 {중괄호}","items":["14자 이내 후기",...] 2~3개}',
+  d:{title:'이런 {후기}가 쌓여요',items:'설명이 쉽다\n다시 보고 싶다'},
+  ic:'<rect x="5" y="6" width="34" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="25" width="34" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12.5" r="2.5" fill="currentColor"/><circle cx="12" cy="31.5" r="2.5" fill="currentColor"/>'},
  search:{n:'검색창',fields:[['site','검색하는 곳','text'],['query','검색어','text'],['items','검색 결과 · 한 줄에 하나 (선택)','area']],
   ai:'search (검색창, 사람들이 무엇을 검색하는지 보여줄 때): f={"site":"네이버 등","query":"20자 이내 검색어","items":["18자 이내 결과 제목",...] 0~3개}',
   d:{site:'유튜브',query:'영상 편집 쉽게 하는 법',items:'초보도 하는 컷 편집 5분 정리\n자막 빨리 넣는 방법'},
@@ -1017,7 +1022,7 @@ function build(s){
     const dpath=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ');
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="flw" style="height:${H+150}px" data-d="0.2" data-m="fade" data-flow data-len="${Math.max(1.2,(n-1)*.55).toFixed(2)}"><svg class="fl-l" viewBox="-75 -75 ${W+150} ${H+150}" style="left:-75px;top:-75px;width:${W+150}px;height:${H+150}px"><path d="${dpath}" class="trk"/><path d="${dpath}" class="prg" pathLength="1"/></svg>${it.map((x,i)=>`<div class="nd${Math.floor(i/cols)%2?' lo':''}" data-at="${at[i].toFixed(3)}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">${icSvg(x.ic)}<b>${esc(x.lb)}</b></div>`).join('')}</div>`}
   case 'focus':return `<div class="fc" data-d="0" data-m="pop"><span data-d="0.15" data-draw data-len="1">${icSvg(ICONS[f.icon]?f.icon:'sparkles')}</span></div><div class="hd fhd" data-d="0.6">${hlText(f.headline)}</div>`;
-  case 'check':{const it=lines(f.items).slice(0,5),gap=Math.min(1,Math.max(.4,(dur*.55)/Math.max(1,it.length)));
+  case 'review':case 'check':{const it=lines(f.items).slice(0,5),gap=Math.min(1,Math.max(.4,(dur*.55)/Math.max(1,it.length)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="ckl">${it.map((x,i)=>`<div class="ck" data-d="${(.3+i*gap).toFixed(2)}" data-m="left"><span class="bx"><span data-d="${(.55+i*gap).toFixed(2)}" data-draw data-len=".45">${icSvg('check')}</span></span><p>${esc(x)}</p></div>`).join('')}</div>`}
   case 'search':{const it=lines(f.items).slice(0,3),q=String(f.query||''),tl=Math.max(.8,q.length*.09);
     return `${f.site?`<div class="srs" data-d="0">${esc(f.site)}</div>`:''}<div class="sbx" data-d="0.1" data-m="pop"><span class="si">${icSvg('search')}</span><span class="sq" data-d="0.45" data-type="${esc(q)}" data-len="${tl.toFixed(2)}">${esc(q)}</span><i class="caret"></i></div><div class="srl">${it.map((x,i)=>`<div class="sr" data-d="${(.7+tl+i*.35).toFixed(2)}" data-m="up"><b></b><p>${esc(x)}</p></div>`).join('')}</div>`}
@@ -1089,9 +1094,10 @@ function kinWords(root){
       else if(c.nodeType===1&&c.tagName!=='BR')walk(c)})};
     walk(el);if(n>1)el.dataset.kin=n});
 }
-function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s);stageEl.classList.toggle('v',VERT());stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
+const richOn=s=>!!(window.RICH&&(s.style||{}).look==='rich'&&!VERT()&&!hasCuts(s)&&modeOf(s)==='tpl'&&RICH.has(s.tpl));
+function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup({esc,lines,subs,ic:icSvg,icItem});stageEl.classList.toggle('rich',ri);if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
-  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':build(s)}</div><div class="xov"></div>`;
+  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':ri?RICH.build(s):build(s)}</div><div class="xov"></div>`;
   const fr=frOn();stageEl.classList.toggle('fr',fr);
   stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span></div>`
     :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
@@ -1190,6 +1196,7 @@ function anim(stageEl,s,t,showSub){
     const r=ENT(m,p);if(E>1.5&&p<1&&m!=='cut'&&m!=='fade'){const ie=1-eo(p),sg=kk%2?1:-1;r.tf=(r.tf||'')+` rotate(${ie*sg*10*E}deg)`}
     if(xo>0)r.o*=1-xo;setE(el,r,fl);if(r.cp)el.style.clipPath=r.cp;
   }
+  if(richOn(s))RICH.anim(stageEl,s,t,dur,P.scenes[P.scenes.indexOf(s)-1]);
   const sp=stageEl.querySelector('.sub span');
   if(sp){let c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;
     /* 멈춰 있을 때·작은 화면에서도 자막 모양을 볼 수 있게 가까운 자막을 보여 줘요 (내보내기는 그대로) */
