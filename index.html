@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,'No
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 0 8px}
-.hbrand{padding:0 16px 4px}
+.hbrand{padding:0 16px 4px;display:flex;align-items:center;gap:14px}body.athome #toHome{display:none}
 /* 단계 탭·톱니를 아래 내용(제목 줄·카드)과 같은 폭·같은 줄에 맞춰요 */
 .hgrid{max-width:1680px;margin:0 auto;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 body:has(#v1.solo.on) .hgrid{max-width:calc(760px + 32px)}
@@ -26,7 +26,7 @@ body:has(#v1.solo.on) .hgrid{max-width:calc(760px + 32px)}
 main:has(#v1.solo.on) .titlebar{max-width:760px;margin-inline:auto}
 #ptitle:hover{border-color:var(--mute)}#ptitle:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
 nav.steps{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px;overflow-x:auto}
-nav.steps button{border:0;background:transparent;color:var(--mute);font-weight:700;padding:6px 10px;border-radius:9px;min-height:40px;cursor:pointer;white-space:nowrap}
+nav.steps button{flex:none;border:0;background:transparent;color:var(--mute);font-weight:700;padding:6px 10px;border-radius:9px;min-height:40px;cursor:pointer;white-space:nowrap}
 nav.steps button[aria-current=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
 nav.steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font-size:12px;margin-right:6px}
 nav.steps button[aria-current=true] b{background:var(--ac);color:#fff}
@@ -457,9 +457,10 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </style></head>
 <body>
 <header>
-  <div class="hbrand"><a class="brand" href="#scenario" id="homeLink" title="처음 화면(시나리오)으로"><i></i>롱폼 영상 스튜디오</a></div>
+  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="영상 목록으로"><i></i>롱폼 영상 스튜디오</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button></div>
   <div class="hgrid">
   <nav class="steps" aria-label="단계">
+    <button data-step="5">확인하기</button>
     <button data-step="1"><b>1</b>시나리오</button>
     <button data-step="2"><b>2</b>장면 스타일</button>
     <button data-step="3"><b>3</b>스토리보드</button>
@@ -476,6 +477,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </header>
 
 <main>
+<section class="view" id="v0" aria-label="영상 목록"></section>
+<section class="view" id="v5" aria-label="확인하기"></section>
 <!-- 1. 시나리오 -->
 <section class="view" id="v1">
   <div class="card">
@@ -654,8 +657,9 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=2"></script>
-<script src="gdsync.js?v=4"></script>
-<script src="quick.js?v=2"></script>
+<script src="gdsync.js?v=5"></script>
+<script src="quick.js?v=3"></script>
+<script src="board.js?v=1"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -1311,10 +1315,10 @@ function drawMain(){
 /* 페이지마다 주소: #scenario · #style/장면번호 · #storyboard · #export — 브라우저 앞으로·뒤로가 돼요 */
 const ROUTES=['scenario','style','storyboard','export'];
 let routeLock=false;
-const routeOf=()=>step===2?`#style/${sel+1}`:'#'+ROUTES[step-1];
+const routeOf=()=>step===0?'#home':step===5?'#review':step===2?`#style/${sel+1}`:'#'+ROUTES[step-1];
 let routeInit=false;
 function pushRoute(replace){if(routeLock||!P)return;const h=routeOf();if(location.hash===h)return;if(replace||!routeInit){history.replaceState({step,sel},'',h);routeInit=true}else history.pushState({step,sel},'',h)}
-function readRoute(){const m=String(location.hash||'').match(/^#(scenario|style|storyboard|export)(?:\/(\d+))?$/);if(!m)return null;return {step:ROUTES.indexOf(m[1])+1,sel:m[2]?+m[2]-1:null}}
+function readRoute(){if(location.hash==='#home')return {step:0,sel:null};if(location.hash==='#review')return {step:5,sel:null};const m=String(location.hash||'').match(/^#(scenario|style|storyboard|export)(?:\/(\d+))?$/);if(!m)return null;return {step:ROUTES.indexOf(m[1])+1,sel:m[2]?+m[2]-1:null}}
 function goRoute(){const r=readRoute();if(!r||!P)return;routeLock=true;try{if(r.sel!=null&&r.sel>=0&&r.sel<P.scenes.length&&r.sel!==sel){sel=r.sel;cutSel=0;t=D(cur())}if(r.step!==step||r.step===2)setStep(r.step)}finally{routeLock=false}}
 addEventListener('popstate',goRoute);
 let phFrom=null; /* 사진 복제 중인 장면 */
@@ -1332,20 +1336,23 @@ let sbT=0;function sbSync(i){if(step!==3||!sbOpen)return;clearTimeout(sbT);sbT=s
 $('sbClose').onclick=()=>sbHide();$('sbBig').onclick=()=>setStep(2);
 function setStep(n){
   if(n!==3){phFrom=null;sbOpen=false;sbSc=null;sbSideLay()}
-  step=n; playing=false;setTimeout(pushRoute,0);
+  if(step===5&&n!==5)BOARD.leave();
+  step=n; playing=false;setTimeout(pushRoute,0);document.body.classList.toggle('athome',n===0);
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===n));
-  ['v1','v2','v3','v4'].forEach((v,i)=>$(v).classList.toggle('on',i+1===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
+  ['v0','v1','v2','v3','v4','v5'].forEach((v,i)=>$(v).classList.toggle('on',i===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
   const box=$('stageBox');
   if(n===2) $('slot2').appendChild(box); else if(n===4) $('slot3').appendChild(box);
-  if(!(n===3&&sbOpen)){box.style.display=n===1||n===3?'none':'';
-  if(n===1||n===3)document.body.appendChild(box)}
+  if(!(n===3&&sbOpen)){box.style.display=[0,1,3,5].includes(n)?'none':'';
+  if([0,1,3,5].includes(n))document.body.appendChild(box)}
+  if(n===0)BOARD.home();
   if(n===1){renderWiz();renderList()}
   if(n===2){renderThumbs();renderInsp()}
   if(n===3){renderBoard()}
   if(n===4){renderStats();renderBanner();auRender()}
-  if(n===2||n===4){auPreload();const a=AUD();if(a.bgm!=='none')bgmBuf(a.bgm)}
+  if(n===2||n===4||n===5){auPreload();const a=AUD();if(a.bgm!=='none')bgmBuf(a.bgm)}
   $('tlBox').innerHTML=n===4?'<div class="tl" id="tl"></div>':'';
   requestAnimationFrame(()=>{stage.style.transform=`scale(${sw.clientWidth/SW()})`;stage.dataset.base=`transform:scale(${sw.clientWidth/SW()});`;mountMain();renderNarr()});
+  if(n===5)BOARD.review();
 }
 function renderAll(){refreshPlist();setStep(step)}
 
@@ -1815,7 +1822,7 @@ function frame(ts){
   if(playing){
     t+=dt; const dur=D(cur());
     if(t>=dur){
-      if(playAll&&sel<(playTo??P.scenes.length-1)){sel++;t=0;if(step===2){selectScene(sel);t=0;playing=true}mountMain();renderNarr()}
+      if(playAll&&sel<(playTo??P.scenes.length-1)){sel++;t=0;if(step===2){selectScene(sel);t=0;playing=true}mountMain();renderNarr();if(step===5)BOARD.hi(sel)}
       else{t=dur;playing=false;playAll=false;playTo=null;upToLbl()}
     }
     drawMain();
@@ -1826,13 +1833,13 @@ function frame(ts){
 /* 장면 스타일: 1번부터 지금 장면까지 이어 보기 */
 function upToLbl(){const b=$('playUpTo');if(!b)return;b.hidden=step!==2||sel<1;b.textContent=playTo!=null&&playing?'■ 멈추기':`▶ 1~${sel+1} 이어 보기`}
 $('playUpTo').onclick=()=>{if(playTo!=null&&playing){playing=false;playAll=false;playTo=null;upToLbl();return}const to=sel;playTo=to;playAll=true;selectScene(0);t=0;playing=true;mountMain();renderNarr();upToLbl()};
-$('playBtn').onclick=()=>{playTo=null;if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4}drawMain()};
+$('playBtn').onclick=()=>{playTo=null;if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4||step===5}drawMain()};
 $('scrub').addEventListener('input',e=>{t=+e.target.value;playing=false;drawMain()});
 $('subBtn').onclick=e=>{showSub=!showSub;e.currentTarget.setAttribute('aria-pressed',showSub);e.currentTarget.textContent=showSub?'자막 켬':'자막 끔';drawMain()};
 $('fsBtn').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():sw.requestFullscreen())?.catch?.(()=>toast('이 화면에서는 전체화면을 쓸 수 없어요'))}catch{toast('이 화면에서는 전체화면을 쓸 수 없어요')}};
 document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>{const sc=sw.clientWidth/SW();stage.dataset.base=`transform:scale(${sc});`;stage.style.transform=`scale(${sc})`}));
 document.addEventListener('keydown',e=>{
-  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||step===1) return;
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||step===0||step===1) return;
   if(e.key===' '){e.preventDefault();$('playBtn').click()}
   else if(e.key==='ArrowRight'&&step===2){selectScene(sel+1)}
   else if(e.key==='ArrowLeft'&&step===2){selectScene(sel-1)}
@@ -2536,7 +2543,10 @@ async function makeBatch(ss,onWait){
 }
 let auBusy=false;
 async function makeAllVoices(only){
-  if(auBusy) return; auBusy=true;
+  if(auBusy) return;
+  /* 콘티를 확정하기 전에는 한꺼번에 만들지 않아요 (장면 하나만 들어 보는 것은 돼요) */
+  if(only==null&&!BOARD.contiOk(P)){toast('콘티를 확정한 다음 목소리를 만들어요','확정하고 만들기',()=>{BOARD.confirmConti();makeAllVoices()});return}
+  auBusy=true;
   const list=(only!=null?[P.scenes[only]]:P.scenes).filter(s=>String(s.narration||'').trim()&&!ttsOk(s));
   const btn=$('auMake'), lbl=btn&&btn.textContent; if(btn)btn.disabled=true;
   let n=0,whole=false;ttsVer=only==null?Date.now().toString(36):'';
@@ -3043,7 +3053,7 @@ function renderWiz(){
       +navBar('pick',`<button class="btn pri" data-w="story">시나리오 쓰기 →</button>`);
   }else if(st==='review'&&w.made){
     h+=scr(`장면 ${P.scenes.length}개를 만들었어요 ✓`,'',`<p class="okline">시나리오 문장은 그대로 두고 화면까지 골랐어요.</p><button class="btn wide" data-w="scenes">화면 다시 고르기</button>`)
-      +navBar('story',`<button class="btn pri" data-w="board">스토리보드에서 확인 →</button>`);
+      +navBar('story',`<button class="btn pri" data-w="board">콘티 확인하기 →</button>`);
   }else if(st==='review'){
     h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'장면 문장은 스토리보드에서 그림과 같이 보며 고쳐요. 긴 장면은 거기서 나누고, 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 스토리보드의 화면이 바뀌어요.</p>':'')
       +navBar(w.story?'story':w.src==='topic'?'len':w.src==='link'?'link':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
@@ -3084,7 +3094,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='scenes') runAi(b,makeScenes);
   else if(a==='stundo'){[w.story,w.storyOld]=[w.storyOld,w.story];w.notes=[];renderWiz();touch()}
   else if(a==='vis'){w.vis=b.dataset.v;renderWiz();touch()}
-  else if(a==='board'){w.confirmed=Date.now();touch();setStep(3)}
+  else if(a==='board'){w.confirmed=Date.now();touch();setStep(5)}
   else if(a==='dirs') runAi(b,getDirs);
   else if(a==='pick'){w.pick=+b.dataset.i;w.stage='len';renderWiz()}
   else if(a==='mins'){w.mins=+b.dataset.v;renderWiz()}
@@ -3098,6 +3108,7 @@ function splitScript(){
   let parts=raw.split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
   if(parts.length===1){const ss=parts[0].split(/(?<=[.?!])\s+/);parts=[];for(let i=0;i<ss.length;i+=2)parts.push(ss.slice(i,i+2).join(' '))}
   const old=P.scenes, st={...(P.scenes[0]?.style||DSTYLE)};
+  P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
   P.scenes=parts.map(n=>({...blankScene('title'),style:{...st},narration:n,f:{kicker:'',headline:headCut(n),sub:''}}));
   w.made=0;w.story='';w.stage='review';w.confirmed=null;w.designed=null;sel=0;$('aiProg').textContent='';renderWiz();renderList();touch();
   const g=gGet(),hasKey=g.provider==='claude'?g.ckey:g.key;
@@ -3352,6 +3363,7 @@ async function makeScenes(){
     samePrj(id);all.push(...groupScenes(g,o.scenes))}
   const old=JSON.parse(JSON.stringify(P)),st={...DSTYLE,...(P.scenes[0]&&P.scenes[0].style)},ok=catOf(P).tpls,v=W();
   if(st.bg==='accent')st.bg=(catOf(P).presets[P.preset|0]||catOf(P).presets[0]).style.bg;
+  P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
   P.scenes=all.map(({n,x})=>{if(x&&vis!=='ai')x={...x,media:'motion'};
     const s=safeScene(x,{id:uid(),narration:n,dur:null,style:{...st}},ok);
     if(vis==='rich'){setLook(s,'rich');s.sfx='auto';if(x&&x.big===true&&s.tpl==='title'&&bigs<3){s.style.bg='accent';bigs++}}
@@ -3403,7 +3415,8 @@ function ytovHtml(){const ch=(chGet(P.chan)||{}).n||'내 채널',ti=esc(P.title|
     ${yi('cc',80,90.5,2.6)}${yi('gear',85,90.5,2.6)}${yi('full',94,90.5,2.6)}`}
 function ytovRender(){const o=$('ytov'),on=localStorage.getItem('vs.ytov')==='1';o.hidden=!on;$('ytBtn').setAttribute('aria-pressed',on);$('ytBtn').textContent=on?'유튜브 화면 겹쳐 보기 ✓':'유튜브 화면 겹쳐 보기';if(on)o.innerHTML=ytovHtml()}
 $('ytBtn').onclick=()=>{try{localStorage.setItem('vs.ytov',localStorage.getItem('vs.ytov')==='1'?'0':'1')}catch{}ytovRender();toast($('ytov').hidden?'겹쳐 보기를 껐어요':'빨간 빗금은 유튜브 버튼·제목이 덮는 곳이에요. 자막·중요한 글자가 여기에 걸리지 않게 해 주세요. 영상 파일에는 안 들어가요')};
-$('homeLink').addEventListener('click',e=>{e.preventDefault();setStep(1);window.scrollTo(0,0)});
+$('homeLink').addEventListener('click',e=>{e.preventDefault();setStep(0);window.scrollTo(0,0)});
+$('toHome').onclick=()=>{setStep(0);window.scrollTo(0,0)};
 $('arTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b||b.dataset.ar===(VERT()?'9:16':'16:9'))return;P.ar=b.dataset.ar==='9:16'?'9:16':'16:9';applyAr();touch();renderAll();toast(VERT()?'세로 9:16(쇼츠·릴스)으로 바꿨어요. 화면 글자 배치가 세로에 맞게 바뀌어요':'가로 16:9로 바꿨어요')});
 
 /* ---------- 3단계: 스토리보드 확인 ---------- */
@@ -3712,7 +3725,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 $('newP').onclick=()=>{if(tplList().length){tplChooser();return}newBlank()};
 function newBlank(){
   projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
-  const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
+  const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},flow:{},id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
 }
 $('plist').onchange=e=>switchTo(e.target.value);
 $('plist2').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b&&b.dataset.pid!==P.id)switchTo(b.dataset.pid)});
@@ -3787,11 +3800,34 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 
 /* ---------- 시작 ---------- */
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
+/* 영상 목록·확인하기 화면(board.js)에 넘겨주는 것들 */
+const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
+BOARD.init({esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
+  P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
+  all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
+  put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
+  blank:x=>{const cat=P.cat||'explain';return {cat,chan:P.isSample?'':P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),id:uid(),updatedAt:Date.now(),scenes:[],...x}},
+  voiced:p=>withP(p,()=>P.scenes.every(s=>!narNorm(s)||ttsOk(s))),
+  total:p=>withP(p,()=>P.scenes.filter(narNorm).reduce((a,s)=>a+D(s),0)),
+  thumb:(el,p,s,w)=>withP(p,()=>{const k=Math.min(w/SW(),w*9/16/SH());el.dataset.base=`transform:scale(${k});left:${(w-SW()*k)/2}px;`;mount(el,{...s,style:{...DSTYLE,...s.style}});anim(el,s,D(s),false)}),
+  takeStage:()=>{const b=$('stageBox');b.style.display='none';document.body.appendChild(b)},
+  showStage:el=>{const b=$('stageBox');el.appendChild(b);b.style.display='';requestAnimationFrame(()=>{const k=`scale(${sw.clientWidth/SW()})`;stage.style.transform=k;stage.dataset.base=`transform:${k};`;t=D(cur());mountMain()})},
+  select:i=>{sel=Math.max(0,Math.min(P.scenes.length-1,i));cutSel=0;t=playing?0:D(cur());mountMain()},
+  redraw:i=>{if(i===sel){t=Math.min(t,D(cur()));mountMain()}},
+  tpls:()=>catOf(P).tpls.filter(k=>TPL[k]&&k!=='image').map(k=>[k,TPL[k].n]),tplName:k=>TPL[k].n,fields:k=>TPL[k].fields.map(f=>f[0]),head:headCut,
+  setTpl:(s,k,f)=>{setMode(s,'tpl');s.media='motion';s.tpl=k;s.f=f},
+  /* 고른 화면 종류에 맞춰 AI가 칸만 채워요. 말은 바꾸지 않아요. 채울 내용이 모자라면 null */
+  fillTpl:async(s,k)=>{const o=await ask(`${catOf(P).intro}\n아래 내레이션 한 장면을 정해진 화면 템플릿으로 보여 줘.\n템플릿: ${TPL[k].ai}\n아이콘 이름은 이 목록에서만 골라: ${ICON_NAMES.join(', ')}\n화면 글은 내레이션에 나온 낱말만 짧게 써. 내레이션에 없는 숫자·사실·후기는 지어내지 마. 앞뒤 장면은 참고만 해.\n앞 장면: ${P.scenes[P.scenes.findIndex(x=>x.id===s.id)-1]?.narration||'없음'}\n이 장면: ${s.narration}\n뒤 장면: ${P.scenes[P.scenes.findIndex(x=>x.id===s.id)+1]?.narration||'없음'}\n출력(JSON만): {"tpl":"${k}","f":{...}}`);
+    const r=safeScene({tpl:k,f:o.f||{}},s,catOf(P).tpls);return r.tpl===k?r.f:null},
+  photo:s=>{if(!SRC.touched){SRC.p=GDU?'gd':'wki';SRC.touched=1}openSrc(s)},
+  write:()=>{const w=W();if(!w.story&&!w.made&&(w.src==='link'||w.src==='topic')){const st=w.src;if(P.chan)applyChan(P.chan);w.stage=st;touch()}setStep(1);window.scrollTo(0,0)}
+});
 function start(data){
   const h=data&&data.P;
   openProject(h?data.P:sample());
   if(h){sel=Math.min(data.sel||0,P.scenes.length-1);step=data.step||1;setStep(step)}
-  {const r=readRoute();if(r){routeLock=true;if(r.sel!=null&&r.sel>=0&&r.sel<P.scenes.length)sel=r.sel;setStep(r.step);routeLock=false}routeInit=false;pushRoute(true)}
+  if(!h&&!readRoute())step=0;
+  {const r=readRoute();if(!r)setStep(step);if(r){routeLock=true;if(r.sel!=null&&r.sel>=0&&r.sel<P.scenes.length)sel=r.sel;setStep(r.step);routeLock=false}routeInit=false;pushRoute(true)}
   setTimeout(imgPreload,50);
   requestAnimationFrame(frame);
   connect(!!h);
@@ -3812,7 +3848,7 @@ async function connect(restored){
   gdsInit();
   try{const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'',location.pathname+location.hash);if(GDU)await GDS.ready;await switchTo(q)}}catch{}
   try{const q=new URLSearchParams(location.search).get('importShorts');if(q){history.replaceState(null,'',location.pathname);if(GDU)await GDS.full;await importShorts(q)}}catch{}
-  try{const q=new URLSearchParams(location.search).get('drive');if(q&&GDU&&window.quickOpen){await GDS.ready;await quickOpen(q,{P:()=>P,narNorm,ttsOk,AUD,gGet,openAiDlg,makeAllVoices,busy:()=>auBusy,note:()=>[auBase,auT0],saveNow,renderTrack,safeName,wav,uid,lsGet,lsSet,switchTo,touch,setStep,toast})}}catch{}
+  try{const q=new URLSearchParams(location.search).get('drive');if(q&&GDU&&window.quickOpen){await GDS.ready;await quickOpen(q,{P:()=>P,narNorm,ttsOk,AUD,gGet,openAiDlg,makeAllVoices,busy:()=>auBusy,note:()=>[auBase,auT0],saveNow,renderTrack,safeName,wav,uid,lsGet,lsSet,switchTo,touch,setStep,toast,contiOk:BOARD.contiOk})}}catch{}
   aiState();const g0=gGet();if(!(g0.provider==='claude'?g0.ckey:g0.key))$('aiProg').textContent='AI 기능을 쓰려면 오른쪽 위 AI 설정에 API 키를 넣어 주세요. 대본 붙여넣기는 키 없이도 돼요.';
 }
 /* 구글 드라이브 저장 (gdsync.js) */
@@ -3823,7 +3859,7 @@ function gdsInit(){
     flush:()=>{if(saveT)saveNow()},
     changed:async(kind,ids)=>{if(kind!=='lf')return;const np=ids.includes(P.id)&&lsGet()[P.id];if(np&&(+np.updatedAt||0)>(+P.updatedAt||0)){const p=np;{const s0=sel,st0=step;openProject(JSON.parse(JSON.stringify(p)));sel=Math.min(s0,P.scenes.length-1);setStep(st0)}}
       else if((P.isSample&&!projects.length)||(!P.isSample&&!saveT&&!lsGet()[P.id])){const a=await listProjects();if(a[0]){openProject(JSON.parse(JSON.stringify(a[0])))}}
-      await summ()},
+      await summ();if(step===0)BOARD.home()},
     media:kind=>{if(kind!=='lf')return;try{imgPreload();cutPreload();auPreload()}catch{}},
     settings:()=>{try{G0=null;aiState()}catch{}},
     open:(kind,id)=>{if(kind==='lf')switchTo(id);else location.href='shorts.html?open='+encodeURIComponent(id)}

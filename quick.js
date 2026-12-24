@@ -52,6 +52,8 @@ async function go(){
       try{
         if(!await X.switchTo(id))throw {message:'영상을 열지 못했어요.'};
         if(isDone(id))continue;
+        /* 콘티를 확정하지 않은 영상은 목소리를 만들지 않아요 */
+        if(!X.contiOk(X.P()))throw {message:'아직 콘티를 확정하지 않았어요. 「편집 화면 보기」를 눌러 확인하고 확정해 주세요.'};
         draw();await one(id);
       }catch(e){
         const m=e&&e.message||'만들지 못했어요. 다시 눌러 주세요.';bad.push([id,m]);
@@ -81,7 +83,7 @@ async function load(fid){
   if(!f.ownedByMe||f.trashed||+f.size>5e6)throw {message:'내 드라이브에 있는 영상 파일이 아니에요'};
   const p=await GDS.json(`files/${fid}?alt=media&supportsAllDrives=true`);
   if(!p||!Array.isArray(p.scenes)||!p.scenes.length)throw {message:'영상 파일을 읽을 수 없어요'};
-  p.id=id;p.updatedAt=Date.now();delete p.qkSaved;p.scenes.forEach(s=>{if(!s.id)s.id=X.uid()});
+  p.id=id;p.updatedAt=Date.now();delete p.qkSaved;p.flow=p.flow||{};p.scenes.forEach(s=>{if(!s.id)s.id=X.uid()});
   const cur=X.lsGet();cur[id]=p;X.lsSet(cur);return id;
 }
 window.quickOpen=async(q,ctx)=>{
@@ -93,7 +95,7 @@ window.quickOpen=async(q,ctx)=>{
   if(!Q.length){X.toast(err);return}
   try{
     if(!await X.switchTo(Q.find(id=>!isDone(id))||Q[0]))return;
-    X.touch();X.setStep(1);ui();draw(miss?`${miss}편은 열지 못했어요: ${err}`:'',miss);dlg.showModal();$('qkGo').focus();
+    X.touch();X.setStep(5);ui();draw(miss?`${miss}편은 열지 못했어요: ${err}`:'',miss);dlg.showModal();$('qkGo').focus();
   }catch(e){X.toast(e&&e.message||'영상을 열지 못했어요')}
 };
 })();
