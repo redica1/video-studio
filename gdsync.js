@@ -362,6 +362,8 @@ window.GDS={
   poke,sync,open:()=>openDlg(),
   token:interactive=>token(interactive),
   json:path=>aj(path),
+  /* 드라이브에 있는 파일 내용을 받아요 (완성 영상 보기) */
+  blob:async fid=>(await api(`files/${encodeURIComponent(fid)}?alt=media&supportsAllDrives=true`)).blob(),
   /* 완성된 파일을 「동영상프로젝트」 안의 폴더에 새 파일로 저장해요 (있던 파일은 덮어쓰지 않아요) */
   async save(name,blob,sub){let par=ROOT;try{const f=await aj(`files/${ROOT}?fields=trashed,capabilities(canAddChildren)&supportsAllDrives=true`);if(f.trashed||f.capabilities?.canAddChildren===false)throw 0}catch(e){if(e&&e.auth)throw e;par=(await dirs()).p}
     return upload(null,{name,parents:[await folder(sub,par)]},blob)},
