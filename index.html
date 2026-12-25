@@ -3392,17 +3392,16 @@ ${a.map((x,i)=>`${i+1}. ${x.alt}`).join('\n')}
 - 같은 템플릿을 두 번 잇달아 쓰지 말고, title과 focus는 합쳐서 전체의 4분의 1을 넘기지 마. 되도록 여러 템플릿을 골고루 써.
 - ${c.tips}
 ${vis==='rich'?`- 「입체 모션」 화면이야. chat의 상대 말에서 핵심 낱말을 {중괄호}로 감싸면 카드로 튀어나와.
-- 영상에서 가장 중요한 한마디 장면 1~2개에만 "big":true를 붙여. 이때 tpl은 title.
+- 영상에서 가장 중요한 한마디 장면 1개에만 "big":true를 붙여. 이때 tpl은 title.
 `:''}[지킬 스타일]
 ${(P.rules||c.rules.join('\n')).split('\n').filter(x=>x.trim()&&(ai||!/실사|캡처|사진|그림/.test(x))).map(x=>'- '+x).join('\n')}`};
-/* 배경 섞기: 고른 색 조합 안에서 장면마다 바탕을 바꿔요. 같은 배경이 세 번 이어지지 않아요 */
-const BDS=[['','연하게'],['half','반반'],['warm','노랑'],['deep','진하게'],['night','어둡게']];
+/* 배경: 자동으로는 밝은 바탕만 섞어요. 진하게·어둡게는 직접 고를 때만 */
+const BDS=[['','연하게'],['plain','흰색'],['half','반반'],['warm','연노랑'],['deep','진하게'],['night','어둡게']];
 function varyBg(list,rich){
-  const seq=['','deep','','half','night','','warm','','deep','half','','night'];let k=0;
-  for(const s of list){if(modeOf(s)!=='tpl'||s.tpl==='sign'){continue}
-    const b=seq[k++%seq.length];
-    if(rich){if(s.style.bg==='accent'){k++;continue}s.style.bd=b}
-    else{const base=s.style.bg,dark=['navy','black','forest','accent'].includes(base);s.style.bg=b==='deep'?'accent':b==='night'?(dark?base:'navy'):b==='warm'||b==='half'?(dark?base:base==='cream'?'white':'gray'):base}}
+  const seq=['','plain','half','','warm','plain','','half'];let k=0;
+  for(const s of list){if(modeOf(s)!=='tpl'||s.tpl==='sign')continue;const b=seq[k++%seq.length];
+    if(rich){s.style.lt=1;if(s.style.bg!=='accent')s.style.bd=b}
+    else if(['white','gray','cream'].includes(s.style.bg))s.style.bg=b===''||b==='plain'?s.style.bg:b==='half'?(s.style.bg==='gray'?'white':'gray'):(s.style.bg==='cream'?'white':'cream')}
 }
 /* 한 화면이 너무 자주 나오면 덜 쓴 화면으로 다시 골라요 */
 const tplCap=n=>Math.max(3,Math.ceil(n/11));
@@ -3442,7 +3441,7 @@ async function makeScenes(){
   if(st.bg==='accent')st.bg=(catOf(P).presets[P.preset|0]||catOf(P).presets[0]).style.bg;
   const scenes=all.map(({n,x})=>{if(x&&vis!=='ai')x={...x,media:'motion'};
     const s=safeScene(x,{id:uid(),narration:n,dur:null,style:{...st}},ok);
-    if(vis==='rich'){setLook(s,'rich');s.sfx='auto';if(x&&x.big===true&&s.tpl==='title'&&bigs<3){s.style.bg='accent';bigs++}}
+    if(vis==='rich'){setLook(s,'rich');s.sfx='auto';if(x&&x.big===true&&s.tpl==='title'&&bigs<1){s.style.bg='accent';bigs++}}
     else if(s.style.look==='rich'&&typeof setLook==='function')setLook(s,'');
     return s});
   /* 원고 사진 넣기 */
