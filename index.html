@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,'No
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 0 8px}
-.hbrand{padding:0 16px 4px;display:flex;align-items:center;gap:14px}body.athome #toHome{display:none}body.scnonly nav.steps,body.scnonly #arTabs{display:none}
+.hbrand{padding:0 16px 4px;display:flex;align-items:center;gap:14px}body.athome #toHome{display:none}body.athome #delP{display:none}body.scnonly nav.steps,body.scnonly #arTabs{display:none}
 /* 단계 탭·톱니를 아래 내용(제목 줄·카드)과 같은 폭·같은 줄에 맞춰요 */
 .hgrid{max-width:1680px;margin:0 auto;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 body:has(#v1.solo.on) .hgrid{max-width:calc(760px + 32px)}
@@ -471,7 +471,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
   <div class="hdr-r"><a class="btn sm" href="db.html" target="_blank" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">DB</a>
     <span id="saveState"></span>
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
-      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button></div></div>
+      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button><button class="btn sm danger" id="delP" role="menuitem">이 영상 삭제</button></div></div>
   </div>
   </div>
 </header>
@@ -486,15 +486,6 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
     <div id="wiz"></div>
     <div id="aiProg" aria-live="polite"></div>
     <button id="aiDesign" hidden>AI로 장면 화면 자동 채우기</button>
-    <hr>
-    <div class="row" style="margin-top:12px;justify-content:space-between">
-      <span class="hint" style="margin:0">이 영상 프로젝트</span>
-      <button class="btn sm danger" id="delP">삭제</button>
-    </div>
-    <div class="row" style="margin-top:8px;justify-content:space-between">
-      <span class="hint" style="margin:0">모든 영상·목소리 지우고 처음부터 <small>(API 키는 그대로)</small></span>
-      <button class="btn sm danger" id="resetAll">모두 초기화</button>
-    </div>
   </div>
   <div class="card sumcard">
     <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">톤 맞춰 다시 만들기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
@@ -3741,31 +3732,16 @@ async function switchTo(id){
   if(p){p=JSON.parse(JSON.stringify(p));p.id=id;projects=projects.filter(x=>x.id!==id);dirty=false;openProject(p);refreshPlist();return true}
   toast('이 영상을 불러오지 못했어요');return false;
 }
-let rstArm=0;
-$('resetAll').onclick=async()=>{
-  const b=$('resetAll');
-  if(Date.now()-rstArm>4000){rstArm=Date.now();b.textContent='한 번 더 누르면 모두 지워요';setTimeout(()=>b.textContent='모두 초기화',4000);return}
-  b.disabled=true;b.textContent='지우는 중…';try{auStop()}catch{}
-  clearTimeout(saveT);dirty=false;
-  try{const c=projCol();if(c)for(const p of projects)try{await c.doc(p.id).delete()}catch{}}catch{}
-  try{localStorage.removeItem(LS)}catch{}
-  if(GDU)for(const id of Object.keys(GDS.mem.lf))GDS.del('lf',id);else{LSM=LSM&&{};await kvPut('projects',{})}
-  try{if(idbP){(await idbP).close();idbP=null}await new Promise(ok=>{const r=indexedDB.deleteDatabase('longform-studio-audio');r.onsuccess=r.onerror=r.onblocked=()=>ok()})}catch{}
-  for(const k in MEM)delete MEM[k];
-  projects=[];openProject(sample());step=1;setStep(1);refreshPlist();b.disabled=false;b.textContent='모두 초기화';toast('모두 지웠어요. 처음부터 시작해요');
-};
-let delArm=0;
 $('delP').onclick=async()=>{
-  const b=$('delP');
-  if(Date.now()-delArm>4000){delArm=Date.now();b.textContent='한 번 더 누르면 삭제';setTimeout(()=>b.textContent='삭제',4000);return}
-  delArm=0;b.textContent='삭제';
+  if(!confirm(`「${P.title||'제목 없음'}」 영상을 지울까요?`))return;
+  clearTimeout(saveT);dirty=false;
   const id=P.id; const c=projCol();
   try{if(c)await c.doc(id).delete()}catch{}
   if(GDU)GDS.del('lf',id);else{const o=lsGet();delete o[id];lsSet(o)}
   projects=projects.filter(x=>x.id!==id);
   const nx=projects[0];
   if(nx){$('plist').value=nx.id;const p=(await listProjects()).find(x=>x.id===nx.id);openProject(p?JSON.parse(JSON.stringify(p)):sample())}else openProject(sample());
-  dirty=false;toast('영상 프로젝트를 지웠어요');
+  dirty=false;refreshPlist();goHome(false);toast('영상을 지웠어요');
 };
 
 /* ---------- 알림 ---------- */
