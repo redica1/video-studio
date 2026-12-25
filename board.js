@@ -71,7 +71,8 @@ async function home(){
   const tp=topics(),show=LIST.filter(p=>!flow(p).hide&&!tp.includes(p)),hid=LIST.filter(p=>flow(p).hide);
   const done=show.filter(p=>stageOf(p)>=4),ing=show.filter(p=>stageOf(p)<4),fix=show.reduce((a,p)=>a+memos(p),0);
   el.dataset.on=1;
-  el.innerHTML=`<div class="bdhead"><h1>영상 목록</h1><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p></div>
+  el.innerHTML=`<div class="bdnew">${[['16:9','가로'],['9:16','세로']].map(([ar,n])=>`<button type="button" data-new="${ar}"><i aria-hidden="true"></i><span><b>새 ${n} 영상 만들기</b><small>${ar}</small></span></button>`).join('')}</div>
+  <div class="bdhead"><h1>영상 목록</h1><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p></div>
   ${ing.length?`<section><h2>만드는 중</h2><ul class="bdl">${ing.map(row).join('')}</ul></section>`:''}
   <section><h2>앞으로 만들 영상</h2>
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
@@ -102,6 +103,7 @@ function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
   el.addEventListener('change',e=>{if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
     put(p,q=>{const w=q.wiz||{};if(w.src==='topic'&&(!w.topic||w.topic===q.title))w.topic=v;q.title=v})});
+  el.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)X.newVideo(b.dataset.new)});
   el.addEventListener('click',async e=>{const b=e.target.closest('button[data-b]');if(!b)return;const id=b.closest('[data-id]').dataset.id,p=LIST.find(x=>x.id===id),a=b.dataset.b;if(!p)return;
     if(a==='open'||a==='go'){open(p,a==='go');return}
     if(a==='hide'||a==='unhide'||a==='rm'){
@@ -249,6 +251,8 @@ function pick(){const i=document.createElement('input');i.type='file';i.accept='
 
 const css=`
 #v0{display:none;max-width:1100px;margin:0 auto}#v0.on{display:block}#v0 section{margin:0 0 34px}#v0 h2{font-size:18px;margin:0 0 10px}
+.bdnew{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 34px}.bdnew button{display:flex;align-items:center;justify-content:center;gap:24px;min-height:168px;padding:20px;border:0;border-radius:16px;background:var(--ac);color:#fff;font:inherit;text-align:left;cursor:pointer}.bdnew button:hover{background:#1d4ed8}.bdnew button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.bdnew i{flex:none;width:96px;height:54px;border:3px solid #fff;border-radius:8px;display:grid;place-items:center;font-style:normal}.bdnew i::before{content:'+';font-size:30px;font-weight:700;line-height:1}.bdnew [data-new="9:16"] i{width:54px;height:96px}.bdnew b{display:block;font-size:24px;line-height:1.3;letter-spacing:-.02em;word-break:keep-all}.bdnew small{font-size:16px}
 .bdhead{margin:10px 0 26px}.bdhead h1{font-size:26px;margin:0;letter-spacing:-.02em}.bdhead p{margin:4px 0 0;font-size:16px;color:var(--mute)}.bdhead b{color:var(--ink)}
 .hot,.bdhead b.hot{color:light-dark(#b45309,#fbbf24)}
 .bdl{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.bdl>li+li{border-top:1px solid var(--line)}
@@ -271,7 +275,7 @@ body.athome nav.steps,body.athome #ptitle,body.athome #arTabs,body.athome #newP{
 .rvb textarea{width:100%;font-size:15px;line-height:1.5;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:transparent;resize:none;field-sizing:content;min-height:0}.rvb textarea:hover,.rvb textarea:focus{border-color:var(--line);background:var(--bg)}
 .rvm{display:flex;gap:6px}.rvm input{flex:1;min-height:34px;padding:4px 10px;border:1px dashed var(--line);border-radius:8px;background:transparent;font-size:14px}.rvc.memo .rvm input{border:1px solid light-dark(#f59e0b,#b45309);background:light-dark(#fffbeb,#2a2110)}.rvm input.ok{text-decoration:line-through;color:var(--mute)}
 .rvch{display:none;flex-wrap:wrap;gap:4px;margin-top:6px}.rvc:has(.rvm input:focus) .rvch{display:flex}.rvch .chip{font-size:13px;min-height:30px;padding:3px 10px}
-@media(max-width:860px){.bdrow{grid-template-columns:120px minmax(0,1fr)}.bddo{grid-column:1/-1}.bdtp{grid-template-columns:22px minmax(0,1fr)}.bdtp .row{grid-column:2;flex-wrap:wrap}#v5{grid-template-columns:minmax(0,1fr)}.rvl{position:static;max-height:none}.rvc{grid-template-columns:104px minmax(0,1fr)}.rvtop{flex-wrap:wrap}}
+@media(max-width:860px){.bdnew{gap:10px}.bdnew button{flex-direction:column;gap:12px;padding:16px 10px;text-align:center}.bdnew b{font-size:18px}.bdrow{grid-template-columns:120px minmax(0,1fr)}.bddo{grid-column:1/-1}.bdtp{grid-template-columns:22px minmax(0,1fr)}.bdtp .row{grid-column:2;flex-wrap:wrap}#v5{grid-template-columns:minmax(0,1fr)}.rvl{position:static;max-height:none}.rvc{grid-template-columns:104px minmax(0,1fr)}.rvtop{flex-wrap:wrap}}
 `;
 window.BOARD={
   init(ctx){X=ctx;esc=X.esc;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);homeEv($('v0'));reviewEv($('v5'));

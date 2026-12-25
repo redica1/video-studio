@@ -659,7 +659,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=2"></script>
 <script src="gdsync.js?v=5"></script>
 <script src="quick.js?v=3"></script>
-<script src="board.js?v=1"></script>
+<script src="board.js?v=2"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -3593,13 +3593,14 @@ $('tplSave').onclick=()=>{
     c.f={...(TPL[x.tpl]&&TPL[x.tpl].d||{})};return c};
   const t={id:uid(),name,at:Date.now(),ar:P.ar||'16:9',cat:P.cat,preset:P.preset||0,rules:P.rules,subSt:P.subSt,subMax:P.subMax,frame:P.frame,audio:P.audio?{voice:P.audio.voice,tone:P.audio.tone,rate:P.audio.rate,narVol:P.audio.narVol,bgm:myBgm(P.audio.bgm)?'none':P.audio.bgm,bgmVol:P.audio.bgmVol,sfxVol:P.audio.sfxVol}:undefined,chan:P.chan||'',scenes:P.scenes.map(strip)};
   const a=tplList().filter(x=>x.name!==name);a.unshift(t);if(tplSet(a.slice(0,30)))toast(`「${name}」 템플릿으로 저장했어요. 「+ 새 영상」을 누르면 이 모양으로 시작할 수 있어요`)};
-function tplChooser(){const a=tplList(),md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
+let tplAr='';
+function tplChooser(ar=''){tplAr=ar;const a=tplList().filter(t=>!ar||(t.ar||'16:9')===ar),md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
   $('tplList').innerHTML=`<div class="tpli"><div class="grow"><b>빈 영상</b><small>처음부터 채널·종류·대본을 골라요</small></div><button class="btn sm pri" data-tb="blank">시작</button></div>`+a.map(t=>`<div class="tpli"><div class="grow"><b>${esc(t.name)}</b><small>${t.ar==='9:16'?'세로':'가로'} · 장면 ${t.scenes.length}개 · ${(CATS[t.cat]||{}).n||''} · ${md(t.at)} 저장</small></div><button class="btn sm pri" data-tu="${esc(t.id)}">이 모양으로 시작</button><button class="btn sm ghost" data-td="${esc(t.id)}" aria-label="템플릿 지우기">지우기</button></div>`).join('');
   $('tplDlg').showModal()}
 $('tplClose').onclick=()=>$('tplDlg').close();
 $('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.tb){$('tplDlg').close();newBlank();return}
-  if(b.dataset.td){const t=tplList().find(x=>x.id===b.dataset.td);if(t&&confirm(`「${t.name}」 템플릿을 지울까요?`)){tplSet(tplList().filter(x=>x.id!==t.id));tplChooser()}return}
+  if(b.dataset.tb){$('tplDlg').close();newBlank(tplAr);return}
+  if(b.dataset.td){const t=tplList().find(x=>x.id===b.dataset.td);if(t&&confirm(`「${t.name}」 템플릿을 지울까요?`)){tplSet(tplList().filter(x=>x.id!==t.id));tplChooser(tplAr)}return}
   if(b.dataset.tu){const t=tplList().find(x=>x.id===b.dataset.tu);if(!t)return;$('tplDlg').close();
     projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
     const cat=CATS[t.cat]?t.cat:'explain',scenes=t.scenes.map(x=>({...blankScene(),...JSON.parse(JSON.stringify(x)),id:uid(),narration:'',dur:null,style:{...DSTYLE,...x.style}}));
@@ -3723,9 +3724,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 /* ---------- 프로젝트 관리 ---------- */
 $('newP').onclick=()=>{if(tplList().length){tplChooser();return}newBlank()};
-function newBlank(){
+async function newBlank(ar){
+  if(dirty)await saveNow();
   projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
-  const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},flow:{},id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
+  const cat=P.cat||'explain';openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},flow:{},ar:ar||'16:9',id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});step=1;setStep(1);touch();
 }
 $('plist').onchange=e=>switchTo(e.target.value);
 $('plist2').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b&&b.dataset.pid!==P.id)switchTo(b.dataset.pid)});
@@ -3802,7 +3804,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·확인하기 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
-BOARD.init({esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
+BOARD.init({newVideo:ar=>tplList().some(t=>(t.ar||'16:9')===ar)?tplChooser(ar):newBlank(ar),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
   P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
   all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
   put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
