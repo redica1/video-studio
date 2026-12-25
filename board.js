@@ -1,5 +1,6 @@
 /* 영상 목록과 확인하기 화면
-   - 영상 목록(#home): 지금 만드는 영상, 앞으로 만들 영상, 완성한 영상을 한눈에 보고 지금 할 일을 눌러요.
+   - 첫 화면(#home): 새 영상 만들기(가로·세로)와 기존 영상 보기 두 칸이에요.
+   - 영상 목록(#list): 지금 만드는 영상, 앞으로 만들 영상, 완성한 영상을 한눈에 보고 지금 할 일을 눌러요.
    - 확인하기(#review): 완성 영상이나 미리보기 옆에서 장면마다 글·화면·사진을 고치고 고칠 점을 적어요.
    프로젝트에 저장하는 값 (프로젝트 파일과 함께 드라이브에 저장돼요)
      flow  {topic:앞으로 만들 영상, ord:순서, ok:콘티 확정 시각, hide:치워 둠}
@@ -66,12 +67,18 @@ function topicRow(p,i,n){
 const topics=()=>LIST.filter(p=>flow(p).topic&&!said(p).length&&!flow(p).hide).sort((a,b)=>(flow(a).ord||0)-(flow(b).ord||0));
 async function home(){
   const el=$('v0');if(!el)return;
-  LIST=await X.all();if(X.step()!==0)return;
-  if(document.activeElement&&el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&el.dataset.on)return;
+  if(!X.atList()){
+    el.dataset.on='home';
+    el.innerHTML=`<div class="bdst2"><section class="bdbox"><h1>새 영상 만들기</h1><div class="bdnew">${[['16:9','가로'],['9:16','세로']].map(([ar,n])=>`<button type="button" data-new="${ar}"><i aria-hidden="true"></i><b>${n}</b></button>`).join('')}</div></section>
+    <button type="button" class="bdbox bdsee" data-nav="list"><b>기존 영상 보기</b><i aria-hidden="true"><s></s><s></s><s></s></i></button></div>`;
+    return}
+  LIST=await X.all();if(X.step()!==0||!X.atList())return;
+  if(document.activeElement&&el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&el.dataset.on==='list')return;
   const tp=topics(),show=LIST.filter(p=>!flow(p).hide&&!tp.includes(p)),hid=LIST.filter(p=>flow(p).hide);
   const done=show.filter(p=>stageOf(p)>=4),ing=show.filter(p=>stageOf(p)<4),fix=show.reduce((a,p)=>a+memos(p),0);
-  el.dataset.on=1;
-  el.innerHTML=`<div class="bdhead"><h1>영상 목록</h1><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p></div>
+  el.dataset.on='list';
+  el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 처음으로</button>
+  <div class="bdhead"><h1>영상 목록</h1><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p></div>
   ${ing.length?`<section><h2>만드는 중</h2><ul class="bdl">${ing.map(row).join('')}</ul></section>`:''}
   <section><h2>앞으로 만들 영상</h2>
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
@@ -102,6 +109,7 @@ function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
   el.addEventListener('change',e=>{if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
     put(p,q=>{const w=q.wiz||{};if(w.src==='topic'&&(!w.topic||w.topic===q.title))w.topic=v;q.title=v})});
+  el.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)X.newVideo(b.dataset.new);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list')});
   el.addEventListener('click',async e=>{const b=e.target.closest('button[data-b]');if(!b)return;const id=b.closest('[data-id]').dataset.id,p=LIST.find(x=>x.id===id),a=b.dataset.b;if(!p)return;
     if(a==='open'||a==='go'){open(p,a==='go');return}
     if(a==='hide'||a==='unhide'||a==='rm'){
@@ -249,6 +257,10 @@ function pick(){const i=document.createElement('input');i.type='file';i.accept='
 
 const css=`
 #v0{display:none;max-width:1100px;margin:0 auto}#v0.on{display:block}#v0 section{margin:0 0 34px}#v0 h2{font-size:18px;margin:0 0 10px}
+.bdst2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0}#v0 .bdbox{display:flex;flex-direction:column;gap:24px;margin:0;padding:28px;min-height:340px;background:var(--panel);border:1px solid var(--line);border-radius:18px;color:var(--ink);font:inherit;text-align:left}.bdbox h1,.bdsee b{margin:0;font-size:26px;font-weight:800;line-height:1.3;letter-spacing:-.02em;word-break:keep-all}
+.bdnew{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.bdnew button{display:grid;grid-template-rows:1fr auto;place-items:center;gap:14px;padding:26px 12px 20px;border:0;border-radius:14px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}.bdnew button:hover{background:#1d4ed8}.bdnew b{font-size:22px}
+.bdnew i{width:112px;height:63px;border:3px solid #fff;border-radius:8px;display:grid;place-items:center;font-style:normal}.bdnew i::before{content:'+';font-size:30px;font-weight:700;line-height:1}.bdnew [data-new="9:16"] i{width:63px;height:112px}
+.bdsee{cursor:pointer}#v0 .bdsee:hover{border-color:var(--ac)}.bdsee i{flex:1;display:grid;gap:12px;width:100%}.bdsee s{border-radius:10px;background:linear-gradient(90deg,var(--ac) 0 84px,transparent 84px 100px,var(--acs) 100px)}.bdnew button:focus-visible,.bdsee:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.bdback{margin:0 0 4px}
 .bdhead{margin:10px 0 26px}.bdhead h1{font-size:26px;margin:0;letter-spacing:-.02em}.bdhead p{margin:4px 0 0;font-size:16px;color:var(--mute)}.bdhead b{color:var(--ink)}
 .hot,.bdhead b.hot{color:light-dark(#b45309,#fbbf24)}
 .bdl{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.bdl>li+li{border-top:1px solid var(--line)}
@@ -271,7 +283,7 @@ body.athome nav.steps,body.athome #ptitle,body.athome #arTabs,body.athome #newP{
 .rvb textarea{width:100%;font-size:15px;line-height:1.5;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:transparent;resize:none;field-sizing:content;min-height:0}.rvb textarea:hover,.rvb textarea:focus{border-color:var(--line);background:var(--bg)}
 .rvm{display:flex;gap:6px}.rvm input{flex:1;min-height:34px;padding:4px 10px;border:1px dashed var(--line);border-radius:8px;background:transparent;font-size:14px}.rvc.memo .rvm input{border:1px solid light-dark(#f59e0b,#b45309);background:light-dark(#fffbeb,#2a2110)}.rvm input.ok{text-decoration:line-through;color:var(--mute)}
 .rvch{display:none;flex-wrap:wrap;gap:4px;margin-top:6px}.rvc:has(.rvm input:focus) .rvch{display:flex}.rvch .chip{font-size:13px;min-height:30px;padding:3px 10px}
-@media(max-width:860px){.bdrow{grid-template-columns:120px minmax(0,1fr)}.bddo{grid-column:1/-1}.bdtp{grid-template-columns:22px minmax(0,1fr)}.bdtp .row{grid-column:2;flex-wrap:wrap}#v5{grid-template-columns:minmax(0,1fr)}.rvl{position:static;max-height:none}.rvc{grid-template-columns:104px minmax(0,1fr)}.rvtop{flex-wrap:wrap}}
+@media(max-width:860px){.bdst2{grid-template-columns:minmax(0,1fr);gap:14px;margin:6px 0}#v0 .bdbox{min-height:0;padding:20px;gap:18px}.bdsee i{min-height:110px}.bdrow{grid-template-columns:120px minmax(0,1fr)}.bddo{grid-column:1/-1}.bdtp{grid-template-columns:22px minmax(0,1fr)}.bdtp .row{grid-column:2;flex-wrap:wrap}#v5{grid-template-columns:minmax(0,1fr)}.rvl{position:static;max-height:none}.rvc{grid-template-columns:104px minmax(0,1fr)}.rvtop{flex-wrap:wrap}}
 `;
 window.BOARD={
   init(ctx){X=ctx;esc=X.esc;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);homeEv($('v0'));reviewEv($('v5'));
