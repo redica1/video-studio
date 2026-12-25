@@ -207,7 +207,7 @@ function carry(s,to){
     if(to==='iconrow'||to==='flow')o.items=items.map((x,i)=>`${ic[i]||'check'} | ${x}`).join('\n');
     else if(['check','steps','review','rank','sign'].includes(to))o.items=items.join('\n');
     else return null}
-  else if(!main||['compare','count','donut','strike','notice','quote'].includes(to))return null;
+  else if(!main||['compare','count','donut','strike','notice','quote','before'].includes(to))return null;
   return o;
 }
 async function swap(i,to){

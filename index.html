@@ -84,7 +84,7 @@ dialog#aiDlg::backdrop{background:rgba(0,0,0,.45)}
 .mvz{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin-top:8px}.mvz input{accent-color:var(--ac)}
 .fpick i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000a;pointer-events:none}
 dialog#srcDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(1000px,95vw);max-height:92vh;padding:18px}
-dialog#tplDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:18px}dialog#tplDlg::backdrop{background:rgba(0,0,0,.5)}
+dialog#tplDlg,dialog#icDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:18px}dialog#tplDlg::backdrop,dialog#icDlg::backdrop{background:rgba(0,0,0,.5)}
 .tpll{display:grid;gap:8px;margin-top:12px}.tpli{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tpli:hover{border-color:var(--ac)}.tpli .grow{min-width:0}.tpli b{display:block}.tpli small{color:var(--mute);font-size:12px}
 dialog#toShDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);padding:18px}dialog#toShDlg::backdrop{background:rgba(0,0,0,.5)}
 dialog#shDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(900px,95vw);max-height:90vh;padding:18px}dialog#shDlg::backdrop{background:rgba(0,0,0,.5)}
@@ -179,6 +179,7 @@ h2{font-size:17px;margin:0 0 4px}
 .tpls button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 4px;cursor:pointer;font-size:12px;font-weight:700;display:grid;gap:4px;justify-items:center;min-height:64px;color:var(--mute)}
 .tpls button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);background:var(--acs)}
 .tpls svg{width:44px;height:26px}
+.icset,.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.icset button,.icgrid button{display:grid;justify-items:center;gap:6px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;font-size:12px;cursor:pointer;min-width:0}.icset button:hover,.icgrid button:hover{border-color:var(--ac);color:var(--ac)}.icset svg,.icgrid svg{width:30px;height:30px}.icset span,.icgrid span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:15px}.icgrid{max-height:46vh;overflow-y:auto;margin-top:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .wn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:1px}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;min-height:36px;cursor:pointer;font-size:13px;font-weight:700}
@@ -488,7 +489,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
     <button id="aiDesign" hidden>AI로 장면 화면 자동 채우기</button>
   </div>
   <div class="card sumcard">
-    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">톤 맞춰 다시 만들기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
+    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">톤 맞춰 다시 만들기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div class="pvgrid" id="pvGrid"></div>
   </div>
@@ -601,6 +602,12 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
   <div class="row" style="margin-top:6px"><button class="btn sm" id="gExport">설정 코드 복사</button><button class="btn sm" id="gImport">설정 코드 붙여넣기</button></div>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn sm ghost" id="gClear">키 지우기</button><button class="btn sm" id="gClose">닫기</button><button class="btn sm pri" id="gSave">저장</button></div>
 </dialog>
+<dialog id="icDlg" aria-labelledby="icT">
+  <div class="row" style="justify-content:space-between"><h2 id="icT" style="margin:0">아이콘</h2><button class="btn sm" id="icClose">닫기</button></div>
+  <div class="row" style="margin-top:12px"><input type="text" id="icNew" class="grow" aria-label="만들 아이콘 이름" placeholder="예: 영수증리뷰" autocomplete="off"><button class="btn pri" id="icMake">AI로 만들기</button></div>
+  <input type="text" id="icQ" aria-label="아이콘 찾기" placeholder="찾기" autocomplete="off" style="width:100%;margin-top:10px">
+  <div class="icgrid" id="icGrid"></div>
+</dialog>
 <dialog id="tplDlg" aria-labelledby="tplT">
   <div class="row" style="justify-content:space-between"><h2 id="tplT" style="margin:0">새 영상 만들기</h2><button class="btn sm" id="tplClose">닫기</button></div>
   <div class="tpll" id="tplList"></div>
@@ -648,9 +655,11 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=2"></script>
-<script src="gdsync.js?v=5"></script>
+<script src="gdsync.js?v=6"></script>
 <script src="quick.js?v=3"></script>
-<script src="board.js?v=4"></script>
+<script src="board.js?v=5"></script>
+<script src="tpls.js?v=1"></script>
+<script src="icons.js?v=1"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -750,8 +759,9 @@ const cl=x=>x<0?0:x>1?1:x, eo=x=>1-(1-x)**3, eb=x=>{const c=1.70158;return 1+(c+
 /* 아이콘: Lucide (ISC License, lucide.dev) 일부 */
 const ICONS={"search":"<path d=\"m21 21-4.34-4.34\" pathLength=\"1\"/><circle cx=\"11\" cy=\"11\" r=\"8\" pathLength=\"1\"/>","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" pathLength=\"1\"/><path d=\"M9 18h6\" pathLength=\"1\"/><path d=\"M10 22h4\" pathLength=\"1\"/>","file-text":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" pathLength=\"1\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" pathLength=\"1\"/><path d=\"M10 9H8\" pathLength=\"1\"/><path d=\"M16 13H8\" pathLength=\"1\"/><path d=\"M16 17H8\" pathLength=\"1\"/>","film":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" pathLength=\"1\"/><path d=\"M7 3v18\" pathLength=\"1\"/><path d=\"M3 7.5h4\" pathLength=\"1\"/><path d=\"M3 12h18\" pathLength=\"1\"/><path d=\"M3 16.5h4\" pathLength=\"1\"/><path d=\"M17 3v18\" pathLength=\"1\"/><path d=\"M17 7.5h4\" pathLength=\"1\"/><path d=\"M17 16.5h4\" pathLength=\"1\"/>","zap":"<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" pathLength=\"1\"/>","palette":"<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\" pathLength=\"1\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\" pathLength=\"1\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\" pathLength=\"1\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\" pathLength=\"1\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" pathLength=\"1\"/>","type":"<path d=\"M12 4v16\" pathLength=\"1\"/><path d=\"M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2\" pathLength=\"1\"/><path d=\"M9 20h6\" pathLength=\"1\"/>","smartphone":"<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\" pathLength=\"1\"/><path d=\"M12 18h.01\" pathLength=\"1\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" pathLength=\"1\"/><circle cx=\"12\" cy=\"7\" r=\"4\" pathLength=\"1\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" pathLength=\"1\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\" pathLength=\"1\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" pathLength=\"1\"/><circle cx=\"9\" cy=\"7\" r=\"4\" pathLength=\"1\"/>","store":"<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\" pathLength=\"1\"/><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\" pathLength=\"1\"/><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\" pathLength=\"1\"/>","map-pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" pathLength=\"1\"/><circle cx=\"12\" cy=\"10\" r=\"3\" pathLength=\"1\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\" pathLength=\"1\"/>","message-circle":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\" pathLength=\"1\"/>","message-square":"<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\" pathLength=\"1\"/>","heart":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" pathLength=\"1\"/>","thumbs-up":"<path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88\" pathLength=\"1\"/><path d=\"M7 10v12\" pathLength=\"1\"/>","camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" pathLength=\"1\"/><circle cx=\"12\" cy=\"13\" r=\"3\" pathLength=\"1\"/>","image":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\" pathLength=\"1\"/><circle cx=\"9\" cy=\"9\" r=\"2\" pathLength=\"1\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" pathLength=\"1\"/>","video":"<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\" pathLength=\"1\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\" pathLength=\"1\"/>","mic":"<path d=\"M12 19v3\" pathLength=\"1\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\" pathLength=\"1\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\" pathLength=\"1\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\" pathLength=\"1\"/><path d=\"M12 6v6l4 2\" pathLength=\"1\"/>","calendar":"<path d=\"M8 2v3\" pathLength=\"1\"/><path d=\"M16 2v3\" pathLength=\"1\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" pathLength=\"1\"/><path d=\"M3 9h18\" pathLength=\"1\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"10\" pathLength=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"6\" pathLength=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"2\" pathLength=\"1\"/>","trending-up":"<path d=\"M16 7h6v6\" pathLength=\"1\"/><path d=\"m22 7-8.5 8.5-5-5L2 17\" pathLength=\"1\"/>","trending-down":"<path d=\"M16 17h6v-6\" pathLength=\"1\"/><path d=\"m22 17-8.5-8.5-5 5L2 7\" pathLength=\"1\"/>","chart-bar":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" pathLength=\"1\"/><path d=\"M7 16h8\" pathLength=\"1\"/><path d=\"M7 11h12\" pathLength=\"1\"/><path d=\"M7 6h3\" pathLength=\"1\"/>","chart-pie":"<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\" pathLength=\"1\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\" pathLength=\"1\"/>","dollar-sign":"<path d=\"M12 3v18\" pathLength=\"1\"/><path d=\"M17 5H9.5a1 1 0 0 0 0 7h5a1 1 0 0 1 0 7H6\" pathLength=\"1\"/>","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" pathLength=\"1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" pathLength=\"1\"/>","shopping-cart":"<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\" pathLength=\"1\"/><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\" pathLength=\"1\"/><circle cx=\"18\" cy=\"20\" r=\"2\" pathLength=\"1\"/><circle cx=\"8\" cy=\"20\" r=\"2\" pathLength=\"1\"/>","gift":"<path d=\"M12 7v14\" pathLength=\"1\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\" pathLength=\"1\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\" pathLength=\"1\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\" pathLength=\"1\"/>","megaphone":"<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\" pathLength=\"1\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\" pathLength=\"1\"/><path d=\"M8 6v8\" pathLength=\"1\"/>","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" pathLength=\"1\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" pathLength=\"1\"/>","mail":"<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\" pathLength=\"1\"/><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" pathLength=\"1\"/>","phone":"<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\" pathLength=\"1\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" pathLength=\"1\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" pathLength=\"1\"/><path d=\"M2 12h20\" pathLength=\"1\"/>","link":"<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\" pathLength=\"1\"/><path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\" pathLength=\"1\"/><path d=\"m9 15 6-6\" pathLength=\"1\"/>","rocket":"<path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\" pathLength=\"1\"/><path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09\" pathLength=\"1\"/><path d=\"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z\" pathLength=\"1\"/><path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05\" pathLength=\"1\"/>","trophy":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" pathLength=\"1\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" pathLength=\"1\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" pathLength=\"1\"/><path d=\"M4 22h16\" pathLength=\"1\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" pathLength=\"1\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" pathLength=\"1\"/>","award":"<path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\" pathLength=\"1\"/><circle cx=\"12\" cy=\"8\" r=\"6\" pathLength=\"1\"/>","check":"<path d=\"M20 6 9 17l-5-5\" pathLength=\"1\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" pathLength=\"1\"/><path d=\"m16 9-5.5 5.5L8 12\" pathLength=\"1\"/>","x":"<path d=\"M18 6 6 18\" pathLength=\"1\"/><path d=\"m6 6 12 12\" pathLength=\"1\"/>","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\" pathLength=\"1\"/><path d=\"m15 9-6 6\" pathLength=\"1\"/><path d=\"m9 9 6 6\" pathLength=\"1\"/>","circle-question-mark":"<circle cx=\"12\" cy=\"12\" r=\"10\" pathLength=\"1\"/><path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" pathLength=\"1\"/><path d=\"M12 17h.01\" pathLength=\"1\"/>","message-circle-question-mark":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\" pathLength=\"1\"/><path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" pathLength=\"1\"/><path d=\"M12 17h.01\" pathLength=\"1\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\" pathLength=\"1\"/><path d=\"M12 16v-4\" pathLength=\"1\"/><path d=\"M12 8h.01\" pathLength=\"1\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" pathLength=\"1\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\" pathLength=\"1\"/>","key":"<path d=\"m2 21 9.6-9.6\" pathLength=\"1\"/><path d=\"m7.5 15.5 2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19\" pathLength=\"1\"/><circle cx=\"15.5\" cy=\"7.5\" r=\"5.5\" pathLength=\"1\"/>","shield":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" pathLength=\"1\"/>","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" pathLength=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"3\" pathLength=\"1\"/>","wrench":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\" pathLength=\"1\"/>","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" pathLength=\"1\"/><path d=\"M20 2v4\" pathLength=\"1\"/><path d=\"M22 4h-4\" pathLength=\"1\"/><circle cx=\"4\" cy=\"20\" r=\"2\" pathLength=\"1\"/>","bot":"<path d=\"M12 8V4H8\" pathLength=\"1\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" pathLength=\"1\"/><path d=\"M2 14h2\" pathLength=\"1\"/><path d=\"M20 14h2\" pathLength=\"1\"/><path d=\"M15 13v2\" pathLength=\"1\"/><path d=\"M9 13v2\" pathLength=\"1\"/>","brain":"<path d=\"M12 18V5\" pathLength=\"1\"/><path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\" pathLength=\"1\"/><path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\" pathLength=\"1\"/><path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\" pathLength=\"1\"/><path d=\"M18 18a4 4 0 0 0 2-7.465\" pathLength=\"1\"/><path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\" pathLength=\"1\"/><path d=\"M6 18a4 4 0 0 1-2-7.465\" pathLength=\"1\"/><path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\" pathLength=\"1\"/>","cpu":"<path d=\"M12 20v2\" pathLength=\"1\"/><path d=\"M12 2v2\" pathLength=\"1\"/><path d=\"M17 20v2\" pathLength=\"1\"/><path d=\"M17 2v2\" pathLength=\"1\"/><path d=\"M2 12h2\" pathLength=\"1\"/><path d=\"M2 17h2\" pathLength=\"1\"/><path d=\"M2 7h2\" pathLength=\"1\"/><path d=\"M20 12h2\" pathLength=\"1\"/><path d=\"M20 17h2\" pathLength=\"1\"/><path d=\"M20 7h2\" pathLength=\"1\"/><path d=\"M7 20v2\" pathLength=\"1\"/><path d=\"M7 2v2\" pathLength=\"1\"/><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" pathLength=\"1\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\" pathLength=\"1\"/>","laptop":"<path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\" pathLength=\"1\"/><path d=\"M20.054 15.987H3.946\" pathLength=\"1\"/>","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" pathLength=\"1\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" pathLength=\"1\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" pathLength=\"1\"/>","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" pathLength=\"1\"/><path d=\"m15 5 4 4\" pathLength=\"1\"/>","scissors":"<circle cx=\"6\" cy=\"6\" r=\"3\" pathLength=\"1\"/><path d=\"M8.12 8.12 12 12\" pathLength=\"1\"/><path d=\"M20 4 8.12 15.88\" pathLength=\"1\"/><circle cx=\"6\" cy=\"18\" r=\"3\" pathLength=\"1\"/><path d=\"M14.8 14.8 20 20\" pathLength=\"1\"/>","layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" pathLength=\"1\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" pathLength=\"1\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" pathLength=\"1\"/>","layout-grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" pathLength=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" pathLength=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" pathLength=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" pathLength=\"1\"/>","list-checks":"<path d=\"M13 5h8\" pathLength=\"1\"/><path d=\"M13 12h8\" pathLength=\"1\"/><path d=\"M13 19h8\" pathLength=\"1\"/><path d=\"m3 17 2 2 4-4\" pathLength=\"1\"/><path d=\"m3 7 2 2 4-4\" pathLength=\"1\"/>","repeat":"<path d=\"m17 2 4 4-4 4\" pathLength=\"1\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" pathLength=\"1\"/><path d=\"m7 22-4-4 4-4\" pathLength=\"1\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\" pathLength=\"1\"/>","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" pathLength=\"1\"/><path d=\"M21 3v5h-5\" pathLength=\"1\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" pathLength=\"1\"/><path d=\"M8 16H3v5\" pathLength=\"1\"/>","arrow-right":"<path d=\"M5 12h14\" pathLength=\"1\"/><path d=\"m12 5 7 7-7 7\" pathLength=\"1\"/>","arrow-up-right":"<path d=\"M7 7h10v10\" pathLength=\"1\"/><path d=\"M7 17 17 7\" pathLength=\"1\"/>","download":"<path d=\"M12 15V3\" pathLength=\"1\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" pathLength=\"1\"/><path d=\"m7 10 5 5 5-5\" pathLength=\"1\"/>","upload":"<path d=\"M12 3v12\" pathLength=\"1\"/><path d=\"m17 8-5-5-5 5\" pathLength=\"1\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" pathLength=\"1\"/>","share-2":"<circle cx=\"18\" cy=\"5\" r=\"3\" pathLength=\"1\"/><circle cx=\"6\" cy=\"12\" r=\"3\" pathLength=\"1\"/><circle cx=\"18\" cy=\"19\" r=\"3\" pathLength=\"1\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" pathLength=\"1\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" pathLength=\"1\"/>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" pathLength=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"3\" pathLength=\"1\"/>","search-check":"<path d=\"m8 11 2 2 4-4\" pathLength=\"1\"/><circle cx=\"11\" cy=\"11\" r=\"8\" pathLength=\"1\"/><path d=\"m21 21-4.3-4.3\" pathLength=\"1\"/>","hash":"<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" pathLength=\"1\"/><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" pathLength=\"1\"/><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" pathLength=\"1\"/><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" pathLength=\"1\"/>","book-open":"<path d=\"M12 5v16\" pathLength=\"1\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" pathLength=\"1\"/>","graduation-cap":"<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\" pathLength=\"1\"/><path d=\"M22 10v6\" pathLength=\"1\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\" pathLength=\"1\"/>","briefcase":"<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" pathLength=\"1\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" pathLength=\"1\"/>","building":"<path d=\"M12 10h.01\" pathLength=\"1\"/><path d=\"M12 14h.01\" pathLength=\"1\"/><path d=\"M12 6h.01\" pathLength=\"1\"/><path d=\"M16 10h.01\" pathLength=\"1\"/><path d=\"M16 14h.01\" pathLength=\"1\"/><path d=\"M16 6h.01\" pathLength=\"1\"/><path d=\"M8 10h.01\" pathLength=\"1\"/><path d=\"M8 14h.01\" pathLength=\"1\"/><path d=\"M8 6h.01\" pathLength=\"1\"/><path d=\"M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3\" pathLength=\"1\"/><rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\" pathLength=\"1\"/>","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" pathLength=\"1\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" pathLength=\"1\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\" pathLength=\"1\"/><circle cx=\"7\" cy=\"17\" r=\"2\" pathLength=\"1\"/><path d=\"M9 17h6\" pathLength=\"1\"/><circle cx=\"17\" cy=\"17\" r=\"2\" pathLength=\"1\"/>","utensils":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\" pathLength=\"1\"/><path d=\"M7 2v20\" pathLength=\"1\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\" pathLength=\"1\"/>","coffee":"<path d=\"M10 2v2\" pathLength=\"1\"/><path d=\"M14 2v2\" pathLength=\"1\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\" pathLength=\"1\"/><path d=\"M6 2v2\" pathLength=\"1\"/>","headphones":"<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\" pathLength=\"1\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\" pathLength=\"1\"/><path d=\"M12 2v2\" pathLength=\"1\"/><path d=\"M12 20v2\" pathLength=\"1\"/><path d=\"m4.93 4.93 1.41 1.41\" pathLength=\"1\"/><path d=\"m17.66 17.66 1.41 1.41\" pathLength=\"1\"/><path d=\"M2 12h2\" pathLength=\"1\"/><path d=\"M20 12h2\" pathLength=\"1\"/><path d=\"m6.34 17.66-1.41 1.41\" pathLength=\"1\"/><path d=\"m19.07 4.93-1.41 1.41\" pathLength=\"1\"/>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" pathLength=\"1\"/>","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\" pathLength=\"1\"/>","flame":"<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" pathLength=\"1\"/>","leaf":"<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\" pathLength=\"1\"/><path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\" pathLength=\"1\"/>","hand-coins":"<path d=\"M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17\" pathLength=\"1\"/><path d=\"m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\" pathLength=\"1\"/><path d=\"m2 16 6 6\" pathLength=\"1\"/><circle cx=\"16\" cy=\"9\" r=\"2.9\" pathLength=\"1\"/><circle cx=\"6\" cy=\"5\" r=\"3\" pathLength=\"1\"/>","receipt":"<path d=\"M12 17V7\" pathLength=\"1\"/><path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\" pathLength=\"1\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\" pathLength=\"1\"/>","percent":"<line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" pathLength=\"1\"/><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\" pathLength=\"1\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\" pathLength=\"1\"/>","badge-percent":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\" pathLength=\"1\"/><path d=\"m15 9-6 6\" pathLength=\"1\"/><path d=\"M9 9h.01\" pathLength=\"1\"/><path d=\"M15 15h.01\" pathLength=\"1\"/>","crown":"<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\" pathLength=\"1\"/><path d=\"M5 21h14\" pathLength=\"1\"/>","handshake":"<path d=\"m11 17 2 2a1 1 0 1 0 3-3\" pathLength=\"1\"/><path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\" pathLength=\"1\"/><path d=\"m21 3 1 11h-2\" pathLength=\"1\"/><path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\" pathLength=\"1\"/><path d=\"M3 4h8\" pathLength=\"1\"/>"};
 const ICON_NAMES=Object.keys(ICONS);
+ICX.setup({ICONS,NAMES:ICON_NAMES,ask:p=>ask(p)});
 const icSvg=(n,cls='')=>`<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||ICONS.sparkles}</svg>`;
-const icItem=l=>{const i=l.indexOf('|');let ic=i>=0?l.slice(0,i).trim():'',lb=i>=0?l.slice(i+1).trim():l.trim();if(!ICONS[ic]){const g=ICON_NAMES.find(n=>n===lb.toLowerCase());ic=g||'sparkles'}return {ic,lb}};
+const icItem=l=>{const i=l.indexOf('|');let ic=i>=0?l.slice(0,i).trim():'',lb=i>=0?l.slice(i+1).trim():l.trim();if(!ICONS[ic])ic=ICX.find(ic,lb)||'sparkles';return {ic,lb}};
 /* ---------- 템플릿 정의 ---------- */
 const TPL={
  cat:{n:'카탈로그 스타일',fields:[],ai:'',d:{},ic:'<rect x="4" y="4" width="36" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 17l7-7 5 5 4-3 8 5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="31" cy="9" r="2" fill="currentColor"/>'},
@@ -1004,6 +1014,7 @@ function parseNum(v){const s=String(v||'').replace(/,/g,'').trim();if(!/^-?\d+(\
 const fmt=(v,dec)=>v.toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 function build(s){
   const f={...TPL[s.tpl].d,...s.f}, dur=D(s);
+  if(TPLX.has(s.tpl))return TPLX.build(s,f,dur);
   switch(s.tpl){
   case 'title':return `${f.kicker?`<div class="kick" data-d="0">${esc(f.kicker)}</div>`:''}<div class="hd" data-d="0.25">${hlText(f.headline)}</div>${f.sub?`<div class="sb" data-d="0.7">${esc(f.sub)}</div>`:''}`;
   case 'steps':{const it=lines(f.items).slice(0,6),gap=Math.min(1.2,Math.max(.35,(dur*.6)/Math.max(1,it.length)));
@@ -1029,7 +1040,7 @@ function build(s){
     let L=0;const at=pts.map((p,i)=>{if(i)L+=Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]);return L}).map(x=>L?x/L:0);
     const dpath=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ');
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="flw" style="height:${H+150}px" data-d="0.2" data-m="fade" data-flow data-len="${Math.max(1.2,(n-1)*.55).toFixed(2)}"><svg class="fl-l" viewBox="-75 -75 ${W+150} ${H+150}" style="left:-75px;top:-75px;width:${W+150}px;height:${H+150}px"><path d="${dpath}" class="trk"/><path d="${dpath}" class="prg" pathLength="1"/></svg>${it.map((x,i)=>`<div class="nd${Math.floor(i/cols)%2?' lo':''}" data-at="${at[i].toFixed(3)}" style="left:${pts[i][0]}px;top:${pts[i][1]}px">${icSvg(x.ic)}<b>${esc(x.lb)}</b></div>`).join('')}</div>`}
-  case 'focus':return `<div class="fc" data-d="0" data-m="pop"><span data-d="0.15" data-draw data-len="1">${icSvg(ICONS[f.icon]?f.icon:'sparkles')}</span></div><div class="hd fhd" data-d="0.6">${hlText(f.headline)}</div>`;
+  case 'focus':return `<div class="fc" data-d="0" data-m="pop"><span data-d="0.15" data-draw data-len="1">${icSvg(ICONS[f.icon]?f.icon:ICX.find(f.icon,f.headline)||'sparkles')}</span></div><div class="hd fhd" data-d="0.6">${hlText(f.headline)}</div>`;
   case 'notice':case 'sign':case 'board':return build({...s,...(s.tpl==='notice'?{tpl:'title',f:{kicker:f.title.replace(/[{}]/g,''),headline:f.text2||f.text,sub:''}}:{tpl:'check',f:{title:f.title,items:lines(f.items).map(x=>x.replace(/[{}]/g,'').replace(/\s*\|\s*/,': ')).join('\n')}})});
   case 'review':case 'check':{const it=lines(f.items).slice(0,5),gap=Math.min(1,Math.max(.4,(dur*.55)/Math.max(1,it.length)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="ckl">${it.map((x,i)=>`<div class="ck" data-d="${(.3+i*gap).toFixed(2)}" data-m="left"><span class="bx"><span data-d="${(.55+i*gap).toFixed(2)}" data-draw data-len=".45">${icSvg('check')}</span></span><p>${esc(x)}</p></div>`).join('')}</div>`}
@@ -1047,6 +1058,8 @@ function build(s){
   }
   return '';
 }
+/* 추가 템플릿(tpls.js)을 모든 영상 종류에 넣어요 */
+TPLX.setup({esc:x=>esc(x),lines,br,hl:hlText,num:parseNum,fmt,ic:x=>icSvg(x)},TPL,CATS);
 /* 자막 모양 (모든 장면 공통) */
 const SUB_BG=[['#000000','검정'],['#ffffff','흰색'],['#facc15','노랑'],['acc','포인트 색'],['none','없음 (그림자)']];
 const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['acc','포인트 색']];
@@ -1117,7 +1130,7 @@ function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richO
     :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
-function pace(layer,s){const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
+function pace(layer,s){if(layer.querySelector('[data-sync]'))return;const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
 const ENT=(m,p)=>{const e=eo(p);
   switch(m){
     case 'pop':return {o:cl(p*1.8),tf:`scale(${.6+.4*eb(p)})`};
@@ -1362,7 +1375,10 @@ function pvRow(s,i){const w=pvBusy.has(s),bt=(k,ic,tt,c='')=>`<button data-pv="$
 function pvRedraw(list){list.forEach(s=>{const i=P.scenes.indexOf(s),c=i<0?null:document.querySelector(`#pvGrid .pvc[data-i="${i}"]`);if(!c)return;c.outerHTML=pvRow(s,i);pvFit(document.querySelector(`#pvGrid .pvc[data-i="${i}"] textarea`))});pvTimes();pvReqN();
   const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`}
 const pvReqs=()=>P.scenes.filter(s=>String(s.req||'').trim()&&String(s.narration||'').trim());
-function pvReqN(){const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
+/* 콘티 확정은 확인하기뿐 아니라 여기서도 해요 */
+function pvContiUI(){const on=!BOARD.contiOk(P)&&P.scenes.some(narNorm);$('pvConti').hidden=!on;$('toBoard').classList.toggle('pri',!on)}
+$('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요. 이제 목소리를 넣을 수 있어요')};
+function pvReqN(){pvContiUI();const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
 /* 요청을 적은 문장만 AI가 고쳐요 (앞뒤 문장은 참고만) */
 async function pvFix(list,btn){
   if(busy){toast('AI가 다른 일을 하고 있어요. 잠시만요');return}
@@ -1610,6 +1626,19 @@ async function i2vMake(btn,textOnly){
   }catch(e){toast(e&&e.message||'영상을 만들지 못했어요')}
   finally{clearInterval(tk);if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}}
 }
+/* 아이콘 고르기·만들기 */
+const icList=s=>s.tpl==='focus'?[{ic:s.f.icon,lb:String(s.f.headline||'').replace(/[{}]/g,'').replace(/\n/g,' ')}]:s.tpl==='iconrow'||s.tpl==='flow'?lines(s.f.items??TPL[s.tpl].d.items).map(icItem):[];
+const icUI=s=>{const l=icList(s);return l.length?`<label class="f">아이콘</label><div class="icset">${l.map((x,i)=>`<button data-icp="${i}" aria-label="${esc(x.lb)} 아이콘 바꾸기">${icSvg(ICONS[x.ic]?x.ic:ICX.find(x.ic,x.lb))}<span>${esc(x.lb)}</span></button>`).join('')}</div>`:''};
+let icAt=0;
+function icOpen(i){const x=icList(cur())[i];if(!x)return;icAt=i;const hot=(String(cur().f.headline||'').match(/\{([^}]*)\}/)||[])[1];$('icQ').value='';$('icNew').value=(cur().tpl==='focus'?hot||'':x.lb).replace(/\s/g,'').slice(0,10);icGrid();$('icDlg').showModal()}
+function icGrid(){ICX.load();const q=$('icQ').value.replace(/\s/g,'').toLowerCase(),ko=ICX.words(),l=[...ko,...ICON_NAMES.filter(n=>!ko.includes(n))].filter(n=>ICONS[n]&&(!q||n.toLowerCase().includes(q)));
+  $('icGrid').innerHTML=l.map(n=>`<button data-ic="${esc(n)}">${icSvg(n)}<span>${/[가-힣]/.test(n)?esc(n):''}</span></button>`).join('')}
+function icSetTo(n){const s=cur(),x=icList(s);if(s.tpl==='focus')s.f.icon=n;else s.f.items=x.map((y,i)=>`${i===icAt?n:y.ic} | ${y.lb}`).join('\n');changed(true);$('icDlg').close()}
+$('icQ').addEventListener('input',icGrid);$('icClose').onclick=()=>$('icDlg').close();
+$('icGrid').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(b)icSetTo(b.dataset.ic)});
+$('icMake').onclick=e=>{const w=$('icNew').value.replace(/\s/g,'').slice(0,10),id=P.id,s=cur();if(!w){$('icNew').focus();return}
+  runAi(e.currentTarget,async()=>{const d=await ICX.make([w]);samePrj(id);if(!d.length)throw {message:'아이콘을 그리지 못했어요. 다시 눌러 주세요.'};if($('icDlg').open&&cur()===s)icSetTo(w);toast(`「${w}」 아이콘을 만들었어요`)})};
+$('insp').addEventListener('click',e=>{const b=e.target.closest('[data-icp]');if(b)icOpen(+b.dataset.icp)});
 function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
@@ -1634,7 +1663,7 @@ function renderInsp(){
   <textarea id="i2vTx" rows="2" placeholder="예: 그림 속 붓 터치가 살아 있는 듯 천천히 일렁이고, 카메라가 아주 천천히 다가가요">${esc(s.i2v||'')}</textarea>
   <div class="row" style="margin-top:6px"><select id="i2vSec" style="width:auto">${[4,6,8].map(n=>`<option value="${n}"${(s.i2vSec||4)===n?' selected':''}>${n}초</option>`).join('')}</select><button class="btn sm pri grow" id="i2vGo">영상 만들기 · ${won(I2V_RATE*(s.i2vSec||4))}</button></div></div>`:''}`}
   <hr>
-  ${s.footOnly&&(hasCuts(s)||modeOf(s)==='video')?'':T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}
+  ${s.footOnly&&(hasCuts(s)||modeOf(s)==='video')?'':T.fields.map(([k,l,ty])=>`<label class="f" for="fld-${k}">${l}</label>${ty==='area'?`<textarea id="fld-${k}" data-fk="${k}" rows="${k==='items'||k==='li'||k==='ri'?4:2}">${esc(s.f[k]??T.d[k])}</textarea>`:`<input type="text" id="fld-${k}" data-fk="${k}" value="${esc(s.f[k]??T.d[k])}">`}`).join('')}${media==='motion'?icUI(s):''}
   <label class="f" for="fld-nar">내레이션 · 자막</label><textarea id="fld-nar" rows="3">${esc(s.narration)}</textarea>
   <div class="subpv" id="subPv">${chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('')}</div>
   <p class="hint" style="margin:4px 0 0">자막이 위처럼 끊겨요. 원하는 곳에서 <b>Enter</b>를 누르면 거기서 끊겨요.</p>
@@ -2045,7 +2074,7 @@ async function dlRun(){dlOn=true;while(dlQ.length){const c=dlQ.shift();if(c.k)co
 async function cutBlob(c){if(c.k){const r=await idbGet(c.k);if(r&&r.blob)return r.blob}if(okUrl(c.url)){try{const r=await fetch(c.url);if(r.ok)return await r.blob()}catch{}}return null}
 
 /* ---------- 소재 검색: Pexels · Pixabay · 위키미디어 커먼즈 ---------- */
-const PROVS=[...(GDU?[['gd','내 드라이브','','image']]:[]),['pxv','Pexels 영상','pexels','video'],['pxp','Pexels 사진','pexels','image'],['pbv','Pixabay 영상','pixabay','video'],['pbp','Pixabay 사진','pixabay','image'],['wki','위키미디어 명화·사진','','image'],['wkv','위키미디어 영상','','video']];
+const PROVS=[['art','원고 사진','','image'],...(GDU?[['gd','내 드라이브','','image']]:[]),['pxv','Pexels 영상','pexels','video'],['pxp','Pexels 사진','pexels','image'],['pbv','Pixabay 영상','pixabay','video'],['pbp','Pixabay 사진','pixabay','image'],['wki','위키미디어 명화·사진','','image'],['wkv','위키미디어 영상','','video']];
 const provErr=(st,who)=>st===401||st===403||st===400?`${who} 키가 맞지 않아요. 아래에서 키를 다시 넣어 주세요.`:st===429?`${who} 검색 한도에 걸렸어요. 잠시 뒤 다시 해 주세요.`:`${who} 검색이 안 됐어요 (${st})`;
 /* 내 구글 드라이브 사진: 검색어가 없으면 최근 사진, 폴더를 고르면 그 폴더 사진 */
 async function gdApi(path){const tk=await GDS.token(true),r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw {message:`드라이브를 불러오지 못했어요 (${r.status})`};return r}
@@ -2064,6 +2093,7 @@ async function gdSearch(q,page){
 async function srcBlob(x){try{if(x.url){const r=await fetch(x.url,{referrerPolicy:'no-referrer'});if(r.ok)return await r.blob()}}catch{}if(x.from==='drive')return (await gdApi(`files/${x.id}?alt=media&supportsAllDrives=true`)).blob();throw 0}
 async function provSearch(p,q,page){
   if(p==='gd')return gdSearch(q,page);
+  if(p==='art')return artPhotos().filter(x=>!q||x.alt.replace(/\s/g,'').includes(q.replace(/\s/g,''))).map(x=>({kind:'image',url:x.url,thumb:x.url,title:x.alt,credit:x.alt,from:'article',sid:'art'+x.url}));
   const g=gGet(),per=24;
   if(p==='pxv'||p==='pxp'){if(!g.pexels)throw {nokey:'pexels'};
     const u=p==='pxv'?`https://api.pexels.com/videos/search?query=${encodeURIComponent(q)}&per_page=${per}&page=${page}&orientation=landscape`:`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=${per}&page=${page}&orientation=landscape`;
@@ -2098,25 +2128,25 @@ async function wkFind(q){q=String(q||'').trim();if(!q){toast('찾을 그림 이�
   const s=cur();if(modeOf(s)==='tpl'){setMode(s,'photo');changed(true);thLabel()}
   SRC.p='wki';SRC.touched=1;s.q=q;openSrc()}
 function openSrc(board){
-  SRC.board=board||null;
+  SRC.board=board||null;if(!SRC.touched&&artPhotos().length){SRC.p='art';SRC.touched=1}if(SRC.p==='art'&&!artPhotos().length){SRC.p='';SRC.touched=0}
   const s=cur(),g=gGet();SRC.p=SRC.p||'pxv';if(!g.pexels&&!g.pixabay&&!SRC.touched)SRC.p='wki';
-  $('srcTitle').textContent=`소재 찾기 · 장면 ${sel+1}`;$('srcQ').value=SRC.p==='gd'?'':s.q||SRC.q||'';SRC.res=[];SRC.sug=s.qs||[];srcRender();$('srcRes').innerHTML='<p class="hint">검색어를 넣고 검색을 누르거나, 「AI 검색어 추천」을 눌러 보세요. 영어로 찾으면 훨씬 많이 나와요.</p>';
-  $('srcDlg').showModal();if(SRC.p==='gd')srcGo(1);else if($('srcQ').value&&(SRC.p.startsWith('wk')||(SRC.p.startsWith('px')?g.pexels:g.pixabay)))srcGo(1);
+  $('srcTitle').textContent=`소재 찾기 · 장면 ${sel+1}`;$('srcQ').value=SRC.p==='gd'||SRC.p==='art'?'':s.q||SRC.q||'';SRC.res=[];SRC.sug=s.qs||[];srcRender();$('srcRes').innerHTML='<p class="hint">검색어를 넣고 검색을 누르거나, 「AI 검색어 추천」을 눌러 보세요. 영어로 찾으면 훨씬 많이 나와요.</p>';
+  $('srcDlg').showModal();if(SRC.p==='gd'||SRC.p==='art')srcGo(1);else if($('srcQ').value&&(SRC.p.startsWith('wk')||(SRC.p.startsWith('px')?g.pexels:g.pixabay)))srcGo(1);
 }
 function srcRender(){
   const g=gGet(),pv=PROVS.find(x=>x[0]===SRC.p)||PROVS[0],need=pv[2]&&!g[pv[2]];
-  $('srcProv').innerHTML=PROVS.map(([k,n])=>`<button class="chip" data-sp="${k}" aria-pressed="${k===SRC.p}">${n}</button>`).join('').replace(/(<button[^>]*data-sp="pxv")/,'<button class="chip" id="srcFilm">영화 장면</button>$1');
-  $('srcAi').hidden=SRC.p==='gd';$('srcAutoRow').hidden=!!SRC.board||SRC.p==='gd';
+  $('srcProv').innerHTML=PROVS.filter(x=>x[0]!=='art'||artPhotos().length).map(([k,n])=>`<button class="chip" data-sp="${k}" aria-pressed="${k===SRC.p}">${n}</button>`).join('').replace(/(<button[^>]*data-sp="pxv")/,'<button class="chip" id="srcFilm">영화 장면</button>$1');
+  $('srcAi').hidden=SRC.p==='gd'||SRC.p==='art';$('srcAutoRow').hidden=!!SRC.board||SRC.p==='gd'||SRC.p==='art';
   if(SRC.p==='gd')$('srcSug').innerHTML=`<button class="chip" data-gv="recent" aria-pressed="${SRC.gv==='recent'}">최근 사진</button><button class="chip" data-gv="dir" aria-pressed="${SRC.gv==='dir'}">폴더</button>`+(SRC.gv==='dir'?`<span class="gdpath">${SRC.path.map((x,i)=>`${i?'<i>›</i>':''}<button data-gp="${i}"${i===SRC.path.length-1?' aria-current="true"':''}>${esc(x.n)}</button>`).join('')}</span>`:'');else $('srcSug').innerHTML=SRC.sug.length?'<span class="hint" style="margin:0 4px 0 0">추천 검색어</span>'+SRC.sug.map(x=>`<button class="chip" data-sq="${esc(x)}">${esc(x)}</button>`).join(''):'';
   $('srcKey').innerHTML=need?`<div class="keybox"><b>${pv[2]==='pexels'?'Pexels':'Pixabay'} 무료 API 키를 한 번만 넣어 주세요</b>
     <ol><li><a href="${pv[2]==='pexels'?'https://www.pexels.com/api/new/':'https://pixabay.com/api/docs/'}" target="_blank" rel="noopener">${pv[2]==='pexels'?'Pexels API 페이지':'Pixabay API 안내 페이지'}</a>에서 무료로 가입해요.</li><li>${pv[2]==='pexels'?'「Your API Key」에 나온 키를 복사해요.':'페이지 중간 「key」 칸에 나온 키를 복사해요.'}</li><li>아래 칸에 붙여넣고 저장해요. 키는 이 브라우저에만 저장돼요.</li></ol>
     <div class="row"><input type="password" id="srcKeyIn" class="grow" placeholder="API 키" autocomplete="off" spellcheck="false"><button class="btn sm pri" id="srcKeySave" data-kk="${pv[2]}">저장</button></div></div>`:'';
 }
 async function srcGo(page){
-  const gd=SRC.p==='gd',q=$('srcQ').value.trim();if(!q&&!gd){toast('검색어를 넣어 주세요');return}if(SRC.busy)return;
-  SRC.busy=true;if(!gd)SRC.q=q;SRC.page=page;const box=$('srcRes');if(page===1){box.innerHTML='<p class="hint">찾는 중…</p>';SRC.res=[]}
+  const gd=SRC.p==='gd',q=$('srcQ').value.trim();const art=SRC.p==='art';if(!q&&!gd&&!art){toast('검색어를 넣어 주세요');return}if(SRC.busy)return;
+  SRC.busy=true;if(!gd&&!art)SRC.q=q;SRC.page=page;const box=$('srcRes');if(page===1){box.innerHTML='<p class="hint">찾는 중…</p>';SRC.res=[]}
   $('srcMore').disabled=true;
-  try{const r=await provSearch(SRC.p,q,page);SRC.res=page===1?r:[...SRC.res,...r];if(gd)srcRender();else{cur().q=q;touch()}srcGrid();$('srcMore').disabled=gd?!SRC.tok:r.length<12}
+  try{const r=await provSearch(SRC.p,q,page);SRC.res=page===1?r:[...SRC.res,...r];if(gd)srcRender();else if(!art){cur().q=q;touch()}srcGrid();$('srcMore').disabled=gd?!SRC.tok:r.length<12}
   catch(e){if(e&&e.nokey){srcRender();box.innerHTML='<p class="hint">위에 키를 넣으면 바로 검색돼요. 키 없이 쓰려면 위키미디어를 고르세요.</p>'}else box.innerHTML=`<p class="warnt">${esc(e&&e.message||'검색이 안 됐어요. 인터넷 연결을 확인해 주세요.')}</p>`}
   SRC.busy=false;
 }
@@ -2166,7 +2196,7 @@ $('srcDlg').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='srcClose'){$('srcDlg').close();return}
   if(b.id==='srcFilm'){const i=SRC.board?P.scenes.indexOf(SRC.board):sel;$('srcDlg').close();if(i>=0){sel=i;cutSel=0;if(sbOpen)sbShow(i)}filmOpen();return}
-  if(b.dataset.sp){if((SRC.p==='gd')!==(b.dataset.sp==='gd'))$('srcQ').value=b.dataset.sp==='gd'?'':cur().q||SRC.q||'';SRC.p=b.dataset.sp;SRC.touched=1;srcRender();SRC.res=[];if($('srcQ').value.trim()||SRC.p==='gd')srcGo(1);else $('srcRes').innerHTML='';return}
+  if(b.dataset.sp){const own=x=>x==='gd'||x==='art';if(own(SRC.p)||own(b.dataset.sp))$('srcQ').value=own(b.dataset.sp)?'':cur().q||SRC.q||'';SRC.p=b.dataset.sp;SRC.touched=1;srcRender();SRC.res=[];if($('srcQ').value.trim()||SRC.p==='gd'||SRC.p==='art')srcGo(1);else $('srcRes').innerHTML='';return}
   if(SRC.busy&&(b.dataset.gv||b.dataset.gp!=null||b.dataset.gd!=null))return;
   if(b.dataset.gv){SRC.gv=b.dataset.gv;$('srcQ').value='';srcGo(1);return}
   if(b.dataset.gp!=null){SRC.path=SRC.path.slice(0,+b.dataset.gp+1);$('srcQ').value='';srcGo(1);return}
@@ -2177,7 +2207,7 @@ $('srcDlg').addEventListener('click',async e=>{
   if(b.id==='srcAi'){srcAi(b);return}
   if(b.id==='srcAuto'){srcAuto(b);return}
   if(b.id==='srcKeySave'){const v=$('srcKeyIn').value.trim();if(!v){toast('키를 붙여넣어 주세요');return}const g=gGet();g[b.dataset.kk]=v;gSet(g);srcRender();toast('키를 저장했어요');if($('srcQ').value.trim())srcGo(1);return}
-  if(b.dataset.ri!=null&&(SRC.board||SRC.p==='gd')&&(SRC.res[+b.dataset.ri]||{}).kind==='image'){const x=SRC.res[+b.dataset.ri],s=SRC.board||cur();toast('사진을 가져오는 중이에요…');try{const bm=await createImageBitmap(await srcBlob(x)),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));if(!P.scenes.includes(s))return;setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;if(x.from!=='drive')s.q=SRC.q;touch();renderThumbs();if(step===3)renderBoard();else changed(true);$('srcDlg').close();toast(`장면 ${P.scenes.indexOf(s)+1}에 넣었어요`)}catch{toast('사진을 가져오지 못했어요. 다른 그림을 골라 주세요')}return}
+  if(b.dataset.ri!=null&&(SRC.board||SRC.p==='gd'||SRC.p==='art')&&(SRC.res[+b.dataset.ri]||{}).kind==='image'){const x=SRC.res[+b.dataset.ri],s=SRC.board||cur();toast('사진을 가져오는 중이에요…');try{const bm=await createImageBitmap(await srcBlob(x)),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));if(!P.scenes.includes(s))return;setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;if(x.from==='article')s.imgFit=artFit(bm);else if(x.from!=='drive')s.q=SRC.q;touch();renderThumbs();if(step===3)renderBoard();else changed(true);$('srcDlg').close();toast(`장면 ${P.scenes.indexOf(s)+1}에 넣었어요`)}catch{toast('사진을 가져오지 못했어요. 다른 그림을 골라 주세요')}return}
   if(b.dataset.ri!=null&&modeOf(cur())==='photo'&&(SRC.res[+b.dataset.ri]||{}).kind==='image'){const x=SRC.res[+b.dataset.ri];toast('사진을 가져오는 중이에요…');try{const r=await fetch(x.url);if(!r.ok)throw 0;const bl=await r.blob();await putImage(new File([bl],'wiki.jpg',{type:bl.type||'image/jpeg'}),'img');renderInsp();thLabel();$('srcDlg').close()}catch{toast('사진을 가져오지 못했어요. 다른 그림을 골라 주세요')}return}
   if(b.dataset.ri!=null){const x=SRC.res[+b.dataset.ri];if(!x)return;const s=cur();addCut(x,s);cutSel=s.cuts.length-1;srcGrid();changed(true);thLabel();if(SRC.board)renderBoard();toast(`장면 ${sel+1}에 컷 ${s.cuts.length}로 넣었어요`,'창 닫기',()=>$('srcDlg').close())}
 });
@@ -2538,7 +2568,7 @@ let auBusy=false;
 async function makeAllVoices(only){
   if(auBusy) return;
   /* 콘티를 확정하기 전에는 한꺼번에 만들지 않아요 (장면 하나만 들어 보는 것은 돼요) */
-  if(only==null&&!BOARD.contiOk(P)){toast('콘티를 확정한 다음 목소리를 만들어요','확정하고 만들기',()=>{BOARD.confirmConti();makeAllVoices()});return}
+  if(only==null&&!BOARD.contiOk(P)){toast('콘티를 확정한 다음 목소리를 만들어요','확정하고 만들기',()=>{BOARD.confirmConti();pvContiUI();makeAllVoices()});return}
   auBusy=true;
   const list=(only!=null?[P.scenes[only]]:P.scenes).filter(s=>String(s.narration||'').trim()&&!ttsOk(s));
   const btn=$('auMake'), lbl=btn&&btn.textContent; if(btn)btn.disabled=true;
@@ -3123,7 +3153,7 @@ function normF(tpl,f){
   /* AI가 빠뜨린 칸은 예시 글 대신 빈칸으로 둬요 (예시가 다른 주제로 섞여 들어가지 않게) */
   const o=Object.fromEntries(TPL[tpl].fields.map(([k])=>[k,k==='icon'?TPL[tpl].d[k]:'']));
   for(const [k,v] of Object.entries(f||{})){
-    if(Array.isArray(v)) o[k]=v.map(x=>typeof x==='string'?x:tpl==='bars'?`${x.name}: ${x.value}`:tpl==='chat'?`${x.who==='me'?'나':'상대'}: ${x.text}`:x.when!=null?`${x.when} | ${x.what||''}`:x.icon!=null?`${x.icon} | ${x.label||''}`:JSON.stringify(x)).join('\n');
+    if(Array.isArray(v)) o[k]=v.map(x=>typeof x==='string'?x:tpl==='bars'||tpl==='line'?`${x.name}: ${x.value}`:tpl==='chat'?`${x.who==='me'?'나':'상대'}: ${x.text}`:x.when!=null?`${x.when} | ${x.what||''}`:x.icon!=null?`${x.icon} | ${x.label||''}`:JSON.stringify(x)).join('\n');
     else if(v!=null) o[k]=String(v);
   }
   return o;
@@ -3199,6 +3229,14 @@ async function readUrl(url,label){
     text=r.t}
   samePrj(id);W().read={url,text};touch();return text;
 }
+/* 원고(링크 글)에 들어 있는 사진: 설명 글이 있는 것만, 로고처럼 되풀이되는 것은 빼고 */
+function artPhotos(){
+  const r=W().read,out=[],seen=new Set();if(!r||!r.text)return out;
+  for(const m of r.text.matchAll(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)/g)){let u='';try{u=new URL(m[2],r.url).href}catch{continue}
+    const alt=m[1].trim();if(!alt||!/^https?:/.test(u)||/\.svg(\?|$)/i.test(u)||seen.has(u))continue;seen.add(u);out.push({alt,url:u})}
+  return out.slice(0,24)}
+const artFit=bm=>!VERT()&&bm.width>=1200&&bm.width/bm.height>1.5&&bm.width/bm.height<2?'cover':'card';
+async function artPut(s,ph){const bm=await createImageBitmap(await srcBlob({url:ph.url})),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.9));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.imgFit=artFit(bm)}
 async function topicMat(w){
   const u=(`${w.topic||''} ${w.extra||''}`.match(/https?:\/\/[^\s<>"')\]]+/)||[])[0];
   return u?readUrl(u,'참고할 글을 읽고 있어요…'):'';
@@ -3310,7 +3348,7 @@ function groupScenes(ss,list){
   return out;
 }
 /* 비어 있거나 쓸 수 없는 화면은 글자 화면으로 바꿔요 */
-const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2};
+const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2,map:1,place:2,line:3,cal:1,noti:1};
 function safeScene(x,s,ok){
   const plain={...s,media:'motion',tpl:'title',f:{kicker:'',headline:headCut(s.narration),sub:''}};
   if(!x)return plain;
@@ -3318,8 +3356,9 @@ function safeScene(x,s,ok){
   if(!TPL[x.tpl]||!ok.includes(r.tpl)||x.tpl==='image')return plain;
   const f=r.f,n=lines(f.items).length,num=v=>{const m=String(v||'').match(/\d[\d,.]*/);return !!m&&s.narration.replace(/,/g,'').includes(m[0].replace(/,/g,'').replace(/\.$/,''))};
   if(TPL_NEED[r.tpl]&&n<TPL_NEED[r.tpl])return plain;
-  if(r.tpl==='count'&&!num(f.num)||r.tpl==='donut'&&!num(f.pct)||r.tpl==='bars'&&!lines(f.items).every(l=>num(l.split(':').pop())))return plain;
-  if(r.tpl==='compare'&&!(lines(f.li).length&&lines(f.ri).length)||r.tpl==='strike'&&!(f.before&&f.after))return plain;
+  if(r.tpl==='count'&&!num(f.num)||r.tpl==='donut'&&!num(f.pct)||(r.tpl==='bars'||r.tpl==='line')&&!lines(f.items).every(l=>num(l.split(':').pop()))||r.tpl==='cal'&&!lines(f.items).every(l=>num(l.split('|')[0])))return plain;
+  if(r.tpl==='compare'&&!(lines(f.li).length&&lines(f.ri).length)||r.tpl==='strike'&&!(f.before&&f.after)||r.tpl==='before'&&!(f.b&&f.a))return plain;
+  ICX.tidy(r.tpl,f);
   const main={title:'headline',focus:'headline',question:'q',quote:'q',search:'query'}[r.tpl];
   return main&&!String(f[main]||'').trim()?plain:r;
 }
@@ -3327,14 +3366,19 @@ const sceneRule=vis=>{const c=catOf(P),ai=vis==='ai',tp=c.tpls.filter(k=>k!=='im
   return `너는 내레이션 영상의 화면 디자이너야. 이미 다 쓴 시나리오를 장면으로 묶고, 장면마다 화면을 골라. 시나리오 문장은 바꾸지 않아.
 쓸 수 있는 화면 템플릿:
 ${tp.map(k=>'- '+TPL[k].ai).join('\n')}
-아이콘 이름은 이 목록에서만 골라: ${ICON_NAMES.join(', ')}
-${ai?'사람이나 상황을 보여 줄 장면은 "media":"ai"로 하고 imgPrompt에 영어 그림 설명(글자 없는 그림)을 써. 전체의 20~30%만 그렇게 하고 나머지는 템플릿으로 해.':'사진이나 그림은 쓰지 않아. 모든 장면을 템플릿으로 해.'}
+아이콘 이름은 이 목록에서 골라: ${ICON_NAMES.join(', ')}
+문장에 나온 것을 나타낼 아이콘이 목록에 없으면 이름 자리에 "new:낱말"이라고 적어 (예: "new:키오스크"). 새로 그려 줄게. 꼭 필요한 것만.
+${ai?'사람이나 상황을 보여 줄 장면은 "media":"ai"로 하고 imgPrompt에 영어 그림 설명(글자 없는 그림)을 써. 전체의 20~30%만 그렇게 하고 나머지는 템플릿으로 해.':artPhotos().length?'원고 사진 말고 다른 사진이나 그림은 쓰지 않아.':'사진이나 그림은 쓰지 않아. 모든 장면을 템플릿으로 해.'}${(a=>a.length?`
+[원고 사진]
+${a.map((x,i)=>`${i+1}. ${x.alt}`).join('\n')}
+문장이 이 사진에 담긴 것을 말하면 그 장면에 "photo":사진 번호를 붙여. 사진이 있어도 tpl과 f는 채워. 같은 사진은 한 번만 쓰고, 내용이 다른 문장에는 붙이지 마.`:'')(artPhotos())}
 [장면 묶는 법]
 - 한 장면은 문장 1~2개, 공백 빼고 ${VERT()?'15~40':'20~60'}자쯤. 뜻이 바로 이어지는 짧은 문장끼리만 묶어.
 - 같은 대목이라도 보여 줄 것이 달라지면 장면을 나눠.
 [화면 고르는 법]
-- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 한 가지를 강조하면 focus나 title.
+- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 위치나 동네면 map, 가게 정보에 채우는 칸이면 place, 한 가지가 달라진 모습이면 before, 때에 따라 오르내리는 숫자면 line, 날짜면 cal, 예약·문의·소식이 도착하면 noti, 한 가지를 강조하면 focus나 title.
 - 화면 글은 그 장면 문장에 나온 낱말을 그대로 따와. 말하는 순간에 맞춰 나타나기 때문이야. 항목 순서도 말하는 순서대로.
+- 문장에 영수증 리뷰, 쿠폰, 예약, 메뉴판처럼 눈에 보이는 것이 나오면 글자만 쓰지 말고 focus·iconrow·flow의 아이콘${artPhotos().length?'이나 원고 사진':''}으로 그것을 보여 줘.
 - 문장을 통째로 옮기지 말고 핵심 낱말만 짧게. 화면만 봐도 뜻이 통하게.
 - 숫자 화면은 그 문장에 숫자가 있을 때만. 후기나 인용은 문장에 나온 것만.
 - 같은 템플릿을 두 번 잇달아 쓰지 말고, title과 focus는 합쳐서 전체의 절반을 넘기지 마.
@@ -3350,19 +3394,25 @@ async function makeScenes(){
   if(parts.length>1&&parts[parts.length-1].length<8){const x=parts.pop();parts[parts.length-1].push(...x)}
   for(const [k,g] of parts.entries()){
     const lb=`장면을 나누고 화면을 고르고 있어요…${parts.length>1?` (${k+1}/${parts.length})`:''}`;say(lb);let got=0;
-    const o=await ask(`${sceneRule(vis)}\n\n[시나리오 전체]\n${story}\n\n${all.length?`바로 앞 장면들의 화면: ${all.slice(-3).map(x=>x.x&&x.x.tpl||'title').join(', ')}\n\n`:''}[이번에 장면으로 묶을 문장 1~${g.length}번]\n${g.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n문장을 순서대로 하나도 빠짐없이 묶어. "to"는 그 장면의 마지막 문장 번호야. 마지막 장면의 to는 ${g.length}.\nJSON 하나만 출력: {"scenes":[{"to":2,"tpl":"title","f":{...}${vis==='ai'?',"media":"motion","imgPrompt":""':''}${vis==='rich'?',"big":false':''}}]}`,
+    const o=await ask(`${sceneRule(vis)}\n\n[시나리오 전체]\n${story}\n\n${all.length?`바로 앞 장면들의 화면: ${all.slice(-3).map(x=>x.x&&x.x.tpl||'title').join(', ')}\n\n`:''}[이번에 장면으로 묶을 문장 1~${g.length}번]\n${g.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n문장을 순서대로 하나도 빠짐없이 묶어. "to"는 그 장면의 마지막 문장 번호야. 마지막 장면의 to는 ${g.length}.\nJSON 하나만 출력: {"scenes":[{"to":2,"tpl":"title","f":{...}${vis==='ai'?',"media":"motion","imgPrompt":""':''}${vis==='rich'?',"big":false':''}${artPhotos().length?',"photo":0':''}}]}`,
       n=>{got=n;say(`${lb} ${n.toLocaleString()}자`)},{onTick:s=>{if(!got)say(`${lb} ${s}초`)}});
     samePrj(id);all.push(...groupScenes(g,o.scenes))}
+  /* 목록에 없는 아이콘은 새로 그려요. 못 그려도 비슷한 아이콘으로 넘어가요 */
+  const nw=all.flatMap(({x})=>x&&TPL[x.tpl]?ICX.wants(normF(x.tpl,x.f)):[]);if(nw.length){say('아이콘을 그리고 있어요…');try{await ICX.make(nw)}catch(e){console.warn('아이콘 그리기 실패',e)}samePrj(id)}
   const old=JSON.parse(JSON.stringify(P)),st={...DSTYLE,...(P.scenes[0]&&P.scenes[0].style)},ok=catOf(P).tpls,v=W();
   if(st.bg==='accent')st.bg=(catOf(P).presets[P.preset|0]||catOf(P).presets[0]).style.bg;
-  P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
-  P.scenes=all.map(({n,x})=>{if(x&&vis!=='ai')x={...x,media:'motion'};
+  const scenes=all.map(({n,x})=>{if(x&&vis!=='ai')x={...x,media:'motion'};
     const s=safeScene(x,{id:uid(),narration:n,dur:null,style:{...st}},ok);
     if(vis==='rich'){setLook(s,'rich');s.sfx='auto';if(x&&x.big===true&&s.tpl==='title'&&bigs<3){s.style.bg='accent';bigs++}}
     else if(s.style.look==='rich'&&typeof setLook==='function')setLook(s,'');
     return s});
+  /* 원고 사진 넣기 */
+  const arts=artPhotos(),usedA=new Set();let pics=0,miss=0;
+  for(const [i,{x}] of all.entries()){const j=x?Math.floor(+x.photo)-1:-1;if(!arts[j]||usedA.has(j))continue;usedA.add(j);say('원고 사진을 넣고 있어요…');try{await artPut(scenes[i],arts[j]);pics++}catch{miss++}samePrj(id)}
+  P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
+  P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();renderList();touch();
-  toast(`장면 ${P.scenes.length}개를 만들었어요`,'되돌리기',()=>{openProject(old);touch()});
+  toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 원고 사진 ${pics}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch()});
 }
 async function getDirs(){
   const w=W(),id=P.id; w.topic=(w.topic||'').trim(); if(!w.topic){toast('주제를 먼저 적어 주세요');return}
@@ -3797,7 +3847,7 @@ BOARD.init({atList:()=>atList,goHome,newVideo:ar=>newBlank(ar),esc,uid,toast,tou
   /* 고른 화면 종류에 맞춰 AI가 칸만 채워요. 말은 바꾸지 않아요. 채울 내용이 모자라면 null */
   fillTpl:async(s,k)=>{const o=await ask(`${catOf(P).intro}\n아래 내레이션 한 장면을 정해진 화면 템플릿으로 보여 줘.\n템플릿: ${TPL[k].ai}\n아이콘 이름은 이 목록에서만 골라: ${ICON_NAMES.join(', ')}\n화면 글은 내레이션에 나온 낱말만 짧게 써. 내레이션에 없는 숫자·사실·후기는 지어내지 마. 앞뒤 장면은 참고만 해.\n앞 장면: ${P.scenes[P.scenes.findIndex(x=>x.id===s.id)-1]?.narration||'없음'}\n이 장면: ${s.narration}\n뒤 장면: ${P.scenes[P.scenes.findIndex(x=>x.id===s.id)+1]?.narration||'없음'}\n출력(JSON만): {"tpl":"${k}","f":{...}}`);
     const r=safeScene({tpl:k,f:o.f||{}},s,catOf(P).tpls);return r.tpl===k?r.f:null},
-  photo:s=>{if(!SRC.touched){SRC.p=GDU?'gd':'wki';SRC.touched=1}openSrc(s)},
+  photo:s=>{if(!SRC.touched&&!artPhotos().length){SRC.p=GDU?'gd':'wki';SRC.touched=1}openSrc(s)},
   write:()=>{const w=W();if(!w.story&&!w.made&&(w.src==='link'||w.src==='topic')){const st=w.src;if(P.chan)applyChan(P.chan);w.stage=st;touch()}setStep(1);window.scrollTo(0,0)}
 });
 function start(data){
