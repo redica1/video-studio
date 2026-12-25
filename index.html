@@ -179,7 +179,7 @@ h2{font-size:17px;margin:0 0 4px}
 .tpls button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 4px;cursor:pointer;font-size:12px;font-weight:700;display:grid;gap:4px;justify-items:center;min-height:64px;color:var(--mute)}
 .tpls button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);background:var(--acs)}
 .tpls svg{width:44px;height:26px}
-.icset,.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.icset button,.icgrid button{display:grid;justify-items:center;gap:6px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;font-size:12px;cursor:pointer;min-width:0}.icset button:hover,.icgrid button:hover{border-color:var(--ac);color:var(--ac)}.icset svg,.icgrid svg{width:30px;height:30px}.icset span,.icgrid span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:15px}.icgrid{max-height:46vh;overflow-y:auto;margin-top:10px}
+.icset,.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.icset button,.icgrid button{display:grid;justify-items:center;gap:6px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;font-size:12px;cursor:pointer;min-width:0}.icset button:hover,.icgrid button:hover{border-color:var(--ac);color:var(--ac)}.icset svg,.icgrid svg,.icno{width:30px;height:30px}.icno{font:300 28px/30px sans-serif;color:var(--mute)}.icset span,.icgrid span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:15px}.icgrid{max-height:46vh;overflow-y:auto;margin-top:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .wn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:1px}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;min-height:36px;cursor:pointer;font-size:13px;font-weight:700}
@@ -422,7 +422,7 @@ header #newP{flex:none}
 .stage .tln{position:relative;width:1500px;height:400px;margin-top:40px}.stage .tlt{position:absolute;left:0;right:0;top:190px;height:12px;border-radius:6px;background:var(--ssoft);overflow:hidden}.stage .tlt i{position:absolute;inset:0 auto 0 0;background:var(--ac);width:0}
 .stage .tp{position:absolute;top:0;width:360px;margin-left:-180px;height:400px}.stage .tp b{position:absolute;bottom:250px;left:0;right:0;font-size:46px;font-weight:900;color:var(--ac)}.stage .tp .tdot{position:absolute;left:50%;top:170px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:var(--sbg);border:12px solid var(--ac);box-sizing:border-box}.stage .tp p{position:absolute;top:250px;left:0;right:0;margin:0;font-size:46px;font-weight:700;word-break:keep-all}
 .stage .stb{position:relative;font-size:84px;font-weight:800;color:var(--smute);margin-bottom:56px}.stage .stb .stl{position:absolute;left:-2%;top:52%;height:12px;border-radius:6px;background:#ef4444;width:0}
-.stage .sta{font-size:118px}
+.stage .sta{font-size:118px}.stage .sic{display:inline-block;width:1em;height:1em;vertical-align:-.16em;margin-right:.25em}.stage .sia{width:130px;height:130px;color:var(--ac);margin-bottom:14px}.stage .sqs{width:1040px;height:124px;margin-top:44px}.stage .sqs .sq{font-size:56px}
 .stage .qmk{font-size:300px;line-height:.6;font-weight:900;color:var(--ac);height:150px}.stage .qtx{font-size:92px}.stage .qwho{font-size:46px;color:var(--smute);margin-top:44px;font-weight:600}
 .stage .ph0{border:8px dashed var(--sgray);border-radius:40px;padding:80px 100px;max-width:1400px}
 .stage .ph0 b{font-size:80px;font-weight:900;color:var(--ac);display:block}
@@ -655,12 +655,12 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="rich.js?v=2"></script>
+<script src="rich.js?v=3"></script>
 <script src="gdsync.js?v=6"></script>
 <script src="quick.js?v=3"></script>
 <script src="board.js?v=5"></script>
-<script src="tpls.js?v=1"></script>
-<script src="icons.js?v=1"></script>
+<script src="tpls.js?v=2"></script>
+<script src="icons.js?v=2"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -838,8 +838,8 @@ const TPL={
   ai:'timeline (타임라인, 시간 흐름·변화 과정): f={"title":"16자 이내","items":[{"when":"6자 이내 시기","what":"10자 이내 내용"},...] 2~5개}',
   d:{title:'영상 편집은 이렇게 {바뀌었어요}',items:'예전 | 직접 컷 편집\n지금 | 대본으로 자동\n앞으로 | AI가 함께'},
   ic:'<path d="M3 13h38" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="13" r="3.5" fill="currentColor"/><circle cx="22" cy="13" r="3.5" fill="currentColor"/><circle cx="35" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>'},
- strike:{n:'바꿔 말하기',fields:[['before','지울 말','text'],['after','새로 할 말 · 강조는 {중괄호}','text'],['sub','보조 문장 (선택)','text']],
-  ai:'strike (바꿔 말하기, 흔한 생각을 지우고 진짜 답을 보여줄 때): f={"before":"12자 이내 틀린 생각","after":"14자 이내 바른 답, 핵심어 {중괄호}","sub":"20자 이내 또는 빈칸"}',
+ strike:{n:'바꿔 말하기',fields:[['before','지울 말','text'],['after','새로 할 말 · 강조는 {중괄호}','text'],['sub','보조 문장 (선택)','text'],['q','검색창에 칠 말 (선택)','text']],
+  ai:'strike (바꿔 말하기, 흔한 생각을 지우고 진짜 답을 보여줄 때): f={"before":"12자 이내 틀린 생각","bi":"그 말을 나타내는 아이콘 이름","after":"14자 이내 바른 답, 핵심어 {중괄호}","ai":"바른 답을 나타내는 아이콘 이름","sub":"20자 이내 또는 빈칸","q":"바른 답이 검색하는 이야기면 검색창에 칠 말 12자 이내, 아니면 빈칸"}',
   d:{before:'영상은 길수록 좋다',after:'영상은 {핵심}이 분명해야 한다',sub:''},
   ic:'<rect x="6" y="5" width="30" height="5" rx="1" fill="currentColor" opacity=".4"/><path d="M4 7.5h34" stroke="currentColor" stroke-width="2"/><rect x="6" y="15" width="32" height="6" rx="1" fill="currentColor"/>'},
  quote:{n:'인용',fields:[['q','인용할 말','area'],['who','말한 사람·출처','text']],
@@ -1019,17 +1019,17 @@ function build(s){
   switch(s.tpl){
   case 'title':return `${f.kicker?`<div class="kick" data-d="0">${esc(f.kicker)}</div>`:''}<div class="hd" data-d="0.25">${hlText(f.headline)}</div>${f.sub?`<div class="sb" data-d="0.7">${esc(f.sub)}</div>`:''}`;
   case 'steps':{const it=lines(f.items).slice(0,6),gap=Math.min(1.2,Math.max(.35,(dur*.6)/Math.max(1,it.length)));
-    return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="stp">${it.map((x,i)=>`${i?`<div class="cn"><i data-d="${(.25+i*gap-.3).toFixed(2)}" data-w="100" data-len=".35"></i></div>`:''}<div class="st${i===it.length-1?' last':''}" data-d="${(.25+i*gap).toFixed(2)}"><div class="c">${i+1}</div><p>${esc(x)}</p></div>`).join('')}</div>`}
+    return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="stp">${it.map((x,i)=>`${i?`<div class="cn"><i data-d="${(.25+i*gap-.3).toFixed(2)}" data-w="100" data-len=".35"></i></div>`:''}<div class="st${i===it.length-1?' last':''}" data-d="${(.25+i*gap).toFixed(2)}"><div class="c">${i+1}</div><p>${esc(x)}</p></div>`).join('')}</div>`}
   case 'count':{const n=parseNum(f.num);
     return `${f.label?`<div class="lb" data-d="0">${esc(f.label)}</div>`:''}<div class="big" data-d="0.2">${n?`<span data-d="0.25" data-len="1.4" data-count="${n.v}" data-dec="${n.dec}">${fmt(n.v,n.dec)}</span>`:esc(f.num)}<small>${esc(f.unit)}</small></div>${f.caption?`<div class="cap" data-d="1.2">${esc(f.caption)}</div>`:''}`}
   case 'bars':{const it=lines(f.items).slice(0,6).map(l=>{const i=l.lastIndexOf(':');const name=i>=0?l.slice(0,i):l;const n=parseNum(i>=0?l.slice(i+1):'0')||{v:0,dec:0};return{name:name.trim(),...n}});
     const mx=Math.max(1,...it.map(x=>x.v));
-    return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="bars">${it.map((x,i)=>{const d=.35+i*.3;return `<div class="br${x.v===mx?' top':''}" data-d="${d.toFixed(2)}"><div class="n">${esc(x.name)}</div><div class="tr"><div class="fl" data-d="${(d+.1).toFixed(2)}" data-len="1" data-w="${(x.v/mx*100).toFixed(1)}"></div></div><div class="v"><span data-d="${(d+.1).toFixed(2)}" data-len="1" data-count="${x.v}" data-dec="${x.dec}">${fmt(x.v,x.dec)}</span></div></div>`}).join('')}</div>`}
+    return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="bars">${it.map((x,i)=>{const d=.35+i*.3;return `<div class="br${x.v===mx?' top':''}" data-d="${d.toFixed(2)}"><div class="n">${esc(x.name)}</div><div class="tr"><div class="fl" data-d="${(d+.1).toFixed(2)}" data-len="1" data-w="${(x.v/mx*100).toFixed(1)}"></div></div><div class="v"><span data-d="${(d+.1).toFixed(2)}" data-len="1" data-count="${x.v}" data-dec="${x.dec}">${fmt(x.v,x.dec)}</span></div></div>`}).join('')}</div>`}
   case 'chat':{const it=lines(f.items).slice(0,6).map(l=>{const m=l.match(/^([^:：]{1,10})[:：]\s*(.*)$/);const who=m?m[1].trim():'';return{me:/^(나|me|저|내)$/i.test(who),t:(m?m[2]:l).replace(/[{}]/g,'')}});
     const gap=Math.min(1.4,Math.max(.5,(dur*.65)/Math.max(1,it.length)));
     return `<div class="phone" data-d="0"><div class="ph">${esc(f.title||'채팅')}</div><div class="msgs">${it.map((x,i)=>`<div class="m${x.me?' me':''}" data-d="${(.4+i*gap).toFixed(2)}">${esc(x.t)}</div>`).join('')}</div></div>`}
   case 'compare':{const L=lines(f.li).slice(0,5),R=lines(f.ri).slice(0,5);
-    return `${f.title?`<div class="ttl" data-d="0">${esc(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
+    return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
   case 'cat':return `<div class="catw" data-d="0" data-m="cut"></div>`;
   case 'image':{const real=s.media==='real';
     if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="cut"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
@@ -1053,9 +1053,9 @@ function build(s){
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="rkl">${it.map((x,i)=>`<div class="rk${i===0?' top':''}" data-d="${(.3+(n-1-i)*gap).toFixed(2)}" data-m="${i===0?'zoom':'left'}"><b>${i+1}</b><p>${esc(x)}</p></div>`).join('')}</div>`}
   case 'timeline':{const it=lines(f.items).slice(0,5).map(l=>{const k=l.indexOf('|');return k>=0?{a:l.slice(0,k).trim(),b:l.slice(k+1).trim()}:{a:'',b:l}}),n=it.length,gap=Math.min(1.1,Math.max(.45,(dur*.6)/Math.max(1,n)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="tln"><div class="tlt"><i data-d="0.25" data-w="100" data-len="${(gap*n).toFixed(2)}"></i></div>${it.map((x,i)=>`<div class="tp" style="left:${n>1?(i/(n-1)*100):50}%"><b data-d="${(.3+i*gap).toFixed(2)}" data-m="up">${esc(x.a)}</b><span class="tdot" data-d="${(.3+i*gap).toFixed(2)}" data-m="pop"></span><p data-d="${(.45+i*gap).toFixed(2)}" data-m="up">${esc(x.b)}</p></div>`).join('')}</div>`}
-  case 'strike':return `<div class="stb" data-d="0" data-m="fade"><span>${esc(f.before)}</span><i class="stl" data-d="0.7" data-w="104" data-len=".45"></i></div><div class="hd sta" data-d="1.3">${hlText(f.after)}</div>${f.sub?`<div class="sb" data-d="1.9">${esc(f.sub)}</div>`:''}`;
+  case 'strike':return `<div class="stb" data-d="0" data-m="fade">${f.bi?`<span class="sic">${icSvg(f.bi)}</span>`:''}<span>${esc(f.before)}</span><i class="stl" data-d="0.7" data-w="104" data-len=".45"></i></div>${f.ai?`<div class="sia" data-d="1.2" data-m="pop">${icSvg(f.ai)}</div>`:''}<div class="hd sta" data-d="1.3">${hlText(f.after)}</div>${f.q?`<div class="sbx sqs" data-d="1.8" data-m="pop"><span class="si">${icSvg('search')}</span><span class="sq" data-d="2" data-type="${esc(f.q)}" data-len="1">${esc(f.q)}</span><i class="caret"></i></div>`:f.sub?`<div class="sb" data-d="1.9">${esc(f.sub)}</div>`:''}`;
   case 'quote':return `<div class="qmk" data-d="0" data-m="pop">“</div><div class="q qtx" data-d="0.3">${br(f.q)}</div>${f.who?`<div class="qwho" data-d="1.1">— ${esc(f.who)}</div>`:''}`;
-  case 'question':return `<div class="qm" data-d="0">?</div><div class="q" data-d="0.3">${br(f.q)}</div>${f.hint?`<div class="qh" data-d="0.9">${esc(f.hint)}</div>`:''}`;
+  case 'question':return `<div class="qm" data-d="0">?</div><div class="q" data-d="0.3">${hlText(f.q)}</div>${f.hint?`<div class="qh" data-d="0.9">${esc(f.hint)}</div>`:''}`;
   }
   return '';
 }
@@ -1211,6 +1211,7 @@ function anim(stageEl,s,t,showSub){
     if('w' in el.dataset){el.style.width=(+el.dataset.w*e)+'%';continue}
     if('mark' in el.dataset){el.style.backgroundSize=(e*100)+'% 30%';continue}
     if('count' in el.dataset){el.textContent=fmt(+el.dataset.count*e,+el.dataset.dec||0);const pk=cl((t-d-(+el.dataset.len||.6))/.35);el.style.display='inline-block';el.style.transform=pk>0&&pk<1?`scale(${1+.12*E*Math.sin(pk*Math.PI)}) rotate(${Math.sin(pk*Math.PI*4)*3*E*(1-pk)}deg)`:'';continue}
+    if('mv' in el.dataset){const [mx,my,mo2]=el.dataset.mv.split(',').map(Number);el.style.transform=`translate(${mx*e}px,${my*e}px)`;el.style.opacity=1+(mo2-1)*e;continue}
     const m=el.dataset.m||mo, kk=k++, fl=(st.float&&p>=1&&m!=='cut'?` translateY(${Math.sin(t*1.5+kk*1.3)*6*E}px) rotate(${E>1.5?Math.sin(t*1.1+kk*2)*.9*E:0}deg)`:'')+(xo>0?` translateY(${-xo*xo*90}px) scale(${1-.25*xo})`:'');
     if(el.dataset.kin){
       el.style.opacity=t>=d||m==='cut'?1:0;el.style.transform=fl;el.style.filter='';
@@ -1633,13 +1634,13 @@ async function i2vMake(btn,textOnly){
   finally{clearInterval(tk);if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}}
 }
 /* 아이콘 고르기·만들기 */
-const icList=s=>s.tpl==='focus'?[{ic:s.f.icon,lb:String(s.f.headline||'').replace(/[{}]/g,'').replace(/\n/g,' ')}]:s.tpl==='iconrow'||s.tpl==='flow'?lines(s.f.items??TPL[s.tpl].d.items).map(icItem):[];
-const icUI=s=>{const l=icList(s);return l.length?`<label class="f">아이콘</label><div class="icset">${l.map((x,i)=>`<button data-icp="${i}" aria-label="${esc(x.lb)} 아이콘 바꾸기">${icSvg(ICONS[x.ic]?x.ic:ICX.find(x.ic,x.lb))}<span>${esc(x.lb)}</span></button>`).join('')}</div>`:''};
+const icList=s=>s.tpl==='focus'?[{ic:s.f.icon,lb:String(s.f.headline||'').replace(/[{}]/g,'').replace(/\n/g,' ')}]:s.tpl==='iconrow'||s.tpl==='flow'?lines(s.f.items??TPL[s.tpl].d.items).map(icItem):s.tpl==='strike'?[['bi','before'],['ai','after']].map(([k,w])=>({ic:s.f[k]||'',lb:String(s.f[w]||'').replace(/[{}]/g,'')})):[];
+const icUI=s=>{const l=icList(s);return l.length?`<label class="f">아이콘</label><div class="icset">${l.map((x,i)=>`<button data-icp="${i}" aria-label="${esc(x.lb)} 아이콘 바꾸기">${x.ic||s.tpl!=='strike'?icSvg(ICONS[x.ic]?x.ic:ICX.find(x.ic,x.lb)):'<i class="icno">+</i>'}<span>${esc(x.lb)}</span></button>`).join('')}</div>`:''};
 let icAt=0;
 function icOpen(i){const x=icList(cur())[i];if(!x)return;icAt=i;const hot=(String(cur().f.headline||'').match(/\{([^}]*)\}/)||[])[1];$('icQ').value='';$('icNew').value=(cur().tpl==='focus'?hot||'':x.lb).replace(/\s/g,'').slice(0,10);icGrid();$('icDlg').showModal()}
 function icGrid(){ICX.load();const q=$('icQ').value.replace(/\s/g,'').toLowerCase(),ko=ICX.words(),l=[...ko,...ICON_NAMES.filter(n=>!ko.includes(n))].filter(n=>ICONS[n]&&(!q||n.toLowerCase().includes(q)));
   $('icGrid').innerHTML=l.map(n=>`<button data-ic="${esc(n)}">${icSvg(n)}<span>${/[가-힣]/.test(n)?esc(n):''}</span></button>`).join('')}
-function icSetTo(n){const s=cur(),x=icList(s);if(s.tpl==='focus')s.f.icon=n;else s.f.items=x.map((y,i)=>`${i===icAt?n:y.ic} | ${y.lb}`).join('\n');changed(true);$('icDlg').close()}
+function icSetTo(n){const s=cur(),x=icList(s);if(s.tpl==='focus')s.f.icon=n;else if(s.tpl==='strike')s.f[icAt?'ai':'bi']=n;else s.f.items=x.map((y,i)=>`${i===icAt?n:y.ic} | ${y.lb}`).join('\n');changed(true);$('icDlg').close()}
 $('icQ').addEventListener('input',icGrid);$('icClose').onclick=()=>$('icDlg').close();
 $('icGrid').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(b)icSetTo(b.dataset.ic)});
 $('icMake').onclick=e=>{const w=$('icNew').value.replace(/\s/g,'').slice(0,10),id=P.id,s=cur();if(!w){$('icNew').focus();return}
@@ -1700,7 +1701,7 @@ function renderInsp(){
   <hr>
   <label class="f" for="fld-pre">스타일 묶음 · 모든 장면에 적용</label><div class="row"><select id="fld-pre" class="grow">${c.presets.map((p,i)=>`<option value="${i}"${(P.preset|0)===i?' selected':''}>${esc(p.n)}</option>`).join('')}</select><button class="btn sm" id="preGo">적용</button></div>
   <label class="f" for="fld-look">화면 꾸미기</label><div class="row"><select id="fld-look" class="grow"><option value="">기본 (흰 바탕·글자)</option><option value="rich"${st.look==='rich'?' selected':''}>입체 모션 (카드·색면·말에 맞춘 움직임)</option></select><button class="btn sm" id="lookAll">모든 장면에</button></div>${st.look==='rich'&&VERT()?'<p class="hint">입체 모션은 지금 가로 영상에서만 보여요.</p>':''}
-  <label class="f">배경</label><div class="chips">${Object.entries(BG).map(([k,v])=>`<button class="chip" data-bg="${k}" aria-pressed="${st.bg===k}">${v.n}</button>`).join('')}</div>
+  <label class="f">배경</label><div class="chips">${richOn(s)?BDS.map(([k,n])=>`<button class="chip" data-bd="${k}" aria-pressed="${(st.bg==='accent'?'deep':st.bd||'')===k}">${n}</button>`).join(''):Object.entries(BG).map(([k,v])=>`<button class="chip" data-bg="${k}" aria-pressed="${st.bg===k}">${v.n}</button>`).join('')}</div>
   <label class="f">포인트 색</label><div class="chips">${ACS.map(([c,n])=>`<button class="sw" data-ac="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${st.ac===c}"></button>`).join('')}<input type="color" id="fld-ac" value="${esc(st.ac)}" aria-label="색 직접 고르기"></div>
   <label class="f" for="fld-font">글꼴</label><select id="fld-font">${FONTS.map(([f,n])=>`<option value="${f}"${st.font===f?' selected':''} style="font-family:'${f}'">${n}</option>`).join('')}</select>
   <div class="row" style="margin-top:4px"><button class="btn sm grow" id="fxOffAll">모든 장면 효과 없애기</button></div>
@@ -1816,6 +1817,7 @@ insp.addEventListener('click',e=>{
   else if(b.id==='lookAll'){const v=$('fld-look').value;P.scenes.forEach(x=>setLook(x,v));renderThumbs();renderInsp();mountMain();touch();toast('화면 꾸미기를 모든 장면에 적용했어요')}
   else if(b.id==='preGo'){applyPreset(+$('fld-pre').value);renderThumbs();renderInsp();mountMain();touch();toast('스타일 묶음을 모든 장면에 적용했어요')}
   else if(b.dataset.tpl){if(b.dataset.tpl===s.tpl)return;s.tpl=b.dataset.tpl;s.f={...TPL[s.tpl].d,...(s.f._keep||{})};changed(true);thLabel();t=0;playing=true}
+  else if(b.dataset.bd!=null){s.style.bd=b.dataset.bd;if(s.style.bg==='accent')s.style.bg=(catOf(P).presets[P.preset|0]||catOf(P).presets[0]).style.bg;insp.querySelectorAll('[data-bd]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.dataset.bg){s.style.bg=b.dataset.bg;insp.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.dataset.ac){s.style.ac=b.dataset.ac;$('fld-ac').value=b.dataset.ac;insp.querySelectorAll('[data-ac]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.id==='fxOffAll'){const old=JSON.parse(JSON.stringify(P.scenes.map(x=>({style:x.style,imgMv:x.imgMv,sfx:x.sfx,cuts:(x.cuts||[]).map(c=>c.kb)}))));
@@ -3354,7 +3356,7 @@ function groupScenes(ss,list){
   return out;
 }
 /* 비어 있거나 쓸 수 없는 화면은 글자 화면으로 바꿔요 */
-const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2,map:1,place:2,line:3,cal:1,noti:1};
+const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2,map:1,place:2,line:3,cal:1,noti:1,toggle:1,crowd:1,talk:2,funnel:2};
 function safeScene(x,s,ok){
   const plain={...s,media:'motion',tpl:'title',f:{kicker:'',headline:headCut(s.narration),sub:''}};
   if(!x)return plain;
@@ -3382,17 +3384,47 @@ ${a.map((x,i)=>`${i+1}. ${x.alt}`).join('\n')}
 - 한 장면은 문장 1~2개, 공백 빼고 ${VERT()?'15~40':'20~60'}자쯤. 뜻이 바로 이어지는 짧은 문장끼리만 묶어.
 - 같은 대목이라도 보여 줄 것이 달라지면 장면을 나눠.
 [화면 고르는 법]
-- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 위치나 동네면 map, 가게 정보에 채우는 칸이면 place, 한 가지가 달라진 모습이면 before, 때에 따라 오르내리는 숫자면 line, 날짜면 cal, 예약·문의·소식이 도착하면 noti, 한 가지를 강조하면 focus나 title.
+- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 위치나 동네면 map, 가게 정보에 채우는 칸이면 place, 한 가지가 달라진 모습이면 before, 때에 따라 오르내리는 숫자면 line, 날짜면 cal, 예약·문의·소식이 도착하면 noti, 무엇을 켜고 끄거나 열어 두면 toggle, 손님 일부를 놓치거나 새로 들어오면 crowd, 두 사람이 나오면 talk, 조건을 더해 좁히면 funnel, 한 가지를 강조하면 focus나 title.
 - 화면 글은 그 장면 문장에 나온 낱말을 그대로 따와. 말하는 순간에 맞춰 나타나기 때문이야. 항목 순서도 말하는 순서대로.
 - 문장에 영수증 리뷰, 쿠폰, 예약, 메뉴판처럼 눈에 보이는 것이 나오면 글자만 쓰지 말고 focus·iconrow·flow의 아이콘${artPhotos().length?'이나 원고 사진':''}으로 그것을 보여 줘.
 - 문장을 통째로 옮기지 말고 핵심 낱말만 짧게. 화면만 봐도 뜻이 통하게.
 - 숫자 화면은 그 문장에 숫자가 있을 때만. 후기나 인용은 문장에 나온 것만.
-- 같은 템플릿을 두 번 잇달아 쓰지 말고, title과 focus는 합쳐서 전체의 절반을 넘기지 마.
+- 같은 템플릿을 두 번 잇달아 쓰지 말고, title과 focus는 합쳐서 전체의 4분의 1을 넘기지 마. 되도록 여러 템플릿을 골고루 써.
 - ${c.tips}
 ${vis==='rich'?`- 「입체 모션」 화면이야. chat의 상대 말에서 핵심 낱말을 {중괄호}로 감싸면 카드로 튀어나와.
 - 영상에서 가장 중요한 한마디 장면 1~2개에만 "big":true를 붙여. 이때 tpl은 title.
 `:''}[지킬 스타일]
 ${(P.rules||c.rules.join('\n')).split('\n').filter(x=>x.trim()&&(ai||!/실사|캡처|사진|그림/.test(x))).map(x=>'- '+x).join('\n')}`};
+/* 배경 섞기: 고른 색 조합 안에서 장면마다 바탕을 바꿔요. 같은 배경이 세 번 이어지지 않아요 */
+const BDS=[['','연하게'],['half','반반'],['warm','노랑'],['deep','진하게'],['night','어둡게']];
+function varyBg(list,rich){
+  const seq=['','deep','','half','night','','warm','','deep','half','','night'];let k=0;
+  for(const s of list){if(modeOf(s)!=='tpl'||s.tpl==='sign'){continue}
+    const b=seq[k++%seq.length];
+    if(rich){if(s.style.bg==='accent'){k++;continue}s.style.bd=b}
+    else{const base=s.style.bg,dark=['navy','black','forest','accent'].includes(base);s.style.bg=b==='deep'?'accent':b==='night'?(dark?base:'navy'):b==='warm'||b==='half'?(dark?base:base==='cream'?'white':'gray'):base}}
+}
+/* 한 화면이 너무 자주 나오면 덜 쓴 화면으로 다시 골라요 */
+const tplCap=n=>Math.max(3,Math.ceil(n/11));
+async function spreadTpls(all,vis){
+  const cap=tplCap(all.length),cnt={},over=[];
+  all.forEach((a,i)=>{const k=a.x&&a.x.tpl;if(!k||+a.x.photo>0||a.x.big===true)return;cnt[k]=(cnt[k]||0)+1;if(cnt[k]>cap)over.push(i)});
+  if(!over.length)return;
+  const ok=catOf(P).tpls.filter(k=>k!=='image'&&TPL[k]&&(cnt[k]||0)<cap);if(ok.length<3)return;
+  const o=await ask(`너는 내레이션 영상의 화면 디자이너야. 아래 장면들은 같은 화면이 너무 자주 나와서 다른 화면으로 바꿔야 해. 장면마다 문장에 맞는 템플릿을 새로 골라.
+고를 수 있는 템플릿 (괄호 안은 앞으로 더 쓸 수 있는 횟수):
+${ok.map(k=>`- ${TPL[k].ai} [${cap-(cnt[k]||0)}번]`).join('\n')}
+아이콘 이름은 이 목록에서 골라: ${ICON_NAMES.join(', ')}
+- 화면 글은 그 문장에 나온 낱말을 그대로 따와. 문장에 없는 숫자·사실은 지어내지 마.
+- 앞뒤 장면과 같은 템플릿은 피하고, 문장에 억지로 맞춰야 하면 그 장면은 빼.
+장면:
+${over.map(i=>`${i+1}. ${all[i].n} (앞: ${all[i-1]&&all[i-1].x&&all[i-1].x.tpl||'없음'}, 뒤: ${all[i+1]&&all[i+1].x&&all[i+1].x.tpl||'없음'})`).join('\n')}
+JSON 하나만 출력: {"scenes":[{"no":${over[0]+1},"tpl":"...","f":{...}}]}`);
+  for(const x of Array.isArray(o.scenes)?o.scenes:[]){const i=+x.no-1,a=all[i];if(!over.includes(i)||!ok.includes(x.tpl)||(cnt[x.tpl]||0)>=cap)continue;
+    if([i-1,i+1].some(j=>all[j]&&all[j].x&&all[j].x.tpl===x.tpl))continue;
+    const r=safeScene({...x,media:'motion'},{narration:a.n,style:{}},ok);if(r.tpl!==x.tpl)continue;
+    cnt[a.x.tpl]--;cnt[x.tpl]=(cnt[x.tpl]||0)+1;a.x={...a.x,tpl:x.tpl,f:x.f}}
+}
 async function makeScenes(){
   const w=W(),id=P.id,story=(w.story||'').trim(),ss=sentences(story);if(!ss.length){toast('시나리오가 비어 있어요');return}
   const vis=visOf(w),SZ=30,all=[];let bigs=0;
@@ -3400,9 +3432,10 @@ async function makeScenes(){
   if(parts.length>1&&parts[parts.length-1].length<8){const x=parts.pop();parts[parts.length-1].push(...x)}
   for(const [k,g] of parts.entries()){
     const lb=`장면을 나누고 화면을 고르고 있어요…${parts.length>1?` (${k+1}/${parts.length})`:''}`;say(lb);let got=0;
-    const o=await ask(`${sceneRule(vis)}\n\n[시나리오 전체]\n${story}\n\n${all.length?`바로 앞 장면들의 화면: ${all.slice(-3).map(x=>x.x&&x.x.tpl||'title').join(', ')}\n\n`:''}[이번에 장면으로 묶을 문장 1~${g.length}번]\n${g.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n문장을 순서대로 하나도 빠짐없이 묶어. "to"는 그 장면의 마지막 문장 번호야. 마지막 장면의 to는 ${g.length}.\nJSON 하나만 출력: {"scenes":[{"to":2,"tpl":"title","f":{...}${vis==='ai'?',"media":"motion","imgPrompt":""':''}${vis==='rich'?',"big":false':''}${artPhotos().length?',"photo":0':''}}]}`,
+    const o=await ask(`${sceneRule(vis)}\n\n[시나리오 전체]\n${story}\n\n${all.length?`바로 앞 장면들의 화면: ${all.slice(-3).map(x=>x.x&&x.x.tpl||'title').join(', ')}\n지금까지 쓴 화면: ${Object.entries(all.reduce((o,{x})=>{const k=x&&x.tpl||'title';o[k]=(o[k]||0)+1;return o},{})).map(([k,n])=>`${k} ${n}번`).join(', ')}. 적게 쓴 것부터 골라.\n\n`:''}[이번에 장면으로 묶을 문장 1~${g.length}번]\n${g.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n문장을 순서대로 하나도 빠짐없이 묶어. "to"는 그 장면의 마지막 문장 번호야. 마지막 장면의 to는 ${g.length}.\nJSON 하나만 출력: {"scenes":[{"to":2,"tpl":"title","f":{...}${vis==='ai'?',"media":"motion","imgPrompt":""':''}${vis==='rich'?',"big":false':''}${artPhotos().length?',"photo":0':''}}]}`,
       n=>{got=n;say(`${lb} ${n.toLocaleString()}자`)},{onTick:s=>{if(!got)say(`${lb} ${s}초`)}});
     samePrj(id);all.push(...groupScenes(g,o.scenes))}
+  say('겹치는 화면을 바꾸고 있어요…');try{await spreadTpls(all,vis)}catch(e){console.warn('화면 나누기 실패',e)}samePrj(id);
   /* 목록에 없는 아이콘은 새로 그려요. 못 그려도 비슷한 아이콘으로 넘어가요 */
   const nw=all.flatMap(({x})=>x&&TPL[x.tpl]?ICX.wants(normF(x.tpl,x.f)):[]);if(nw.length){say('아이콘을 그리고 있어요…');try{await ICX.make(nw)}catch(e){console.warn('아이콘 그리기 실패',e)}samePrj(id)}
   const old=JSON.parse(JSON.stringify(P)),st={...DSTYLE,...(P.scenes[0]&&P.scenes[0].style)},ok=catOf(P).tpls,v=W();
@@ -3416,6 +3449,7 @@ async function makeScenes(){
   const arts=artPhotos(),usedA=new Set();let pics=0,miss=0;
   for(const [i,{x}] of all.entries()){const j=x?Math.floor(+x.photo)-1:-1;if(!arts[j]||usedA.has(j))continue;usedA.add(j);say('원고 사진을 넣고 있어요…');try{await artPut(scenes[i],arts[j]);pics++}catch{miss++}samePrj(id)}
   P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
+  varyBg(scenes,vis==='rich');
   P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();renderList();touch();
   toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 원고 사진 ${pics}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch()});
