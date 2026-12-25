@@ -658,7 +658,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=3"></script>
 <script src="gdsync.js?v=6"></script>
 <script src="quick.js?v=3"></script>
-<script src="board.js?v=5"></script>
+<script src="board.js?v=6"></script>
 <script src="tpls.js?v=3"></script>
 <script src="icons.js?v=2"></script>
 <script src="filmdb.js?v=1"></script>
@@ -1373,7 +1373,7 @@ let pvT=0;
 /* 문장 하나 = 한 행: 문장 · 고칠 요청 · 시간 · 버튼 */
 const pvBusy=new Set();
 function pvRow(s,i){const w=pvBusy.has(s),bt=(k,ic,tt,c='')=>`<button data-pv="${k}" title="${tt}" aria-label="${tt}"${c}>${ic}</button>`;
-  return `<div class="pvc${w?' fixing':''}" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><div class="box" role="button" tabindex="0" aria-label="${i+1}번 장면 꾸미기"><div class="stage"></div></div><textarea rows="1" aria-label="${i+1}번 문장" placeholder="나레이션을 적어 주세요"${w?' readonly':''}>${esc(s.narration||'')}</textarea><div class="pvq"><input type="text" class="pvreq" aria-label="${i+1}번 문장 고칠 요청" placeholder="고칠 요청" value="${esc(s.req||'')}"${w?' readonly':''}><button data-pv="fix"${w||!String(s.req||'').trim()?' disabled':''}>${w?'고치는 중…':'고치기'}</button></div><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt">${bt('say',ttsOk(s)?'▶':'▷',ttsOk(s)?'만든 목소리 듣기':'미리 듣기')}${bt('add','+','아래에 문장 추가')}${bt('cut','✂','커서 자리에서 나누기')}${bt('join','⤓','다음 문장과 합치기',i<P.scenes.length-1?'':' disabled')}${bt('del','✕','삭제',' class="pvdel"')}</div>${s.was!=null?`<div class="pvwas"><s>${esc(s.was)}</s><button data-pv="undo">되돌리기</button><button data-pv="keep">확인</button></div>`:''}</div>`}
+  return `<div class="pvc${w?' fixing':''}" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><div class="box" role="button" tabindex="0" aria-label="${i+1}번 장면 꾸미기"><div class="stage"></div></div><textarea rows="1" aria-label="${i+1}번 문장" placeholder="나레이션을 적어 주세요"${w?' readonly':''}>${esc(s.narration||'')}</textarea><div class="pvq"><input type="text" class="pvreq" aria-label="${i+1}번 장면 고칠 요청" placeholder="고칠 요청" value="${esc(s.req||'')}"${w?' readonly':''}><button data-pv="fix"${w||!String(s.req||'').trim()?' disabled':''}>${w?'고치는 중…':'고치기'}</button></div><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt">${bt('say',ttsOk(s)?'▶':'▷',ttsOk(s)?'만든 목소리 듣기':'미리 듣기')}${bt('add','+','아래에 문장 추가')}${bt('cut','✂','커서 자리에서 나누기')}${bt('join','⤓','다음 문장과 합치기',i<P.scenes.length-1?'':' disabled')}${bt('del','✕','삭제',' class="pvdel"')}</div>${s.was!=null||s.pre?`<div class="pvwas"><s>${esc(s.was||'')}</s><button data-pv="undo">되돌리기</button><button data-pv="keep">확인</button></div>`:''}</div>`}
 function pvRedraw(list){list.forEach(s=>{const i=P.scenes.indexOf(s),c=i<0?null:document.querySelector(`#pvGrid .pvc[data-i="${i}"]`);if(!c)return;c.outerHTML=pvRow(s,i);pvPaint(document.querySelector(`#pvGrid .pvc[data-i="${i}"]`));pvFit(document.querySelector(`#pvGrid .pvc[data-i="${i}"] textarea`))});pvTimes();pvReqN();
   const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`}
 const pvReqs=()=>P.scenes.filter(s=>String(s.req||'').trim()&&String(s.narration||'').trim());
@@ -1381,24 +1381,47 @@ const pvReqs=()=>P.scenes.filter(s=>String(s.req||'').trim()&&String(s.narration
 function pvContiUI(){const on=!BOARD.contiOk(P)&&P.scenes.some(narNorm);$('pvConti').hidden=!on;const e=document.querySelector('#pvGrid [data-pv=ok]');if(e)e.hidden=!on;$('toBoard').classList.toggle('pri',!on)}
 $('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요. 이제 목소리를 넣을 수 있어요')};
 function pvReqN(){pvContiUI();const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
-/* 요청을 적은 문장만 AI가 고쳐요 (앞뒤 문장은 참고만) */
+/* 말로 적은 요청대로 장면을 고쳐요: 말·화면 종류·글·아이콘·사진·배경·색 중에서 요청한 것만 */
+const VB_K=['narration','tpl','f','style','media','mode','img','imgFit','imgPos','cuts','_cuts','footOnly','_mtpl','_mf','_pmedia'];
+const vbSnap=s=>JSON.parse(JSON.stringify(Object.fromEntries(VB_K.filter(k=>s[k]!==undefined).map(k=>[k,s[k]]))));
+function vbUndo(s){const o=s.pre;if(o)VB_K.forEach(k=>{if(k in o)s[k]=o[k];else delete s[k]});else if(s.was!=null)s.narration=s.was;s.dur=null;delete s.was;delete s.pre;vbShow([s])}
+function vbShow(list){touch();if(step===1)pvRedraw(list);else if(step===2||sbOpen)list.forEach(s=>{const i=P.scenes.indexOf(s);if(i<0)return;if(i===sel){renderInsp();mountMain();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(s)}`})}
+const vbNow=s=>modeOf(s)==='tpl'?`화면 ${JSON.stringify({tpl:s.tpl,f:s.f})}, 배경 ${vbBg(s)}, 포인트 색 ${s.style.ac}`:`화면은 ${modeOf(s)==='photo'?'사진':'영상'}`;
+const vbBg=s=>richOn(s)?(BDS.find(x=>x[0]===(s.style.bg==='accent'?'deep':s.style.bd||''))||BDS[0])[1]:(BG[s.style.bg]||{}).n||'';
 async function pvFix(list,btn){
   if(busy){toast('AI가 다른 일을 하고 있어요. 잠시만요');return}
   list=list.filter(s=>String(s.req||'').trim());if(!list.length)return;
   if(list.some(s=>!String(s.narration||'').trim())){toast('문장을 먼저 적어 주세요');return}
-  const jobs=list.map(s=>({s,no:P.scenes.indexOf(s)+1,req:s.req.trim()}));
-  const prompt=`${introOf()}\n\n아래는 영상 내레이션 대본이야. 번호 하나가 장면 하나야.\n${P.scenes.map((s,i)=>`${i+1}. ${s.narration||''}`).join('\n')}\n\n아래 번호의 문장만 요청대로 고쳐.\n${jobs.map(j=>`- ${j.no}번: ${j.req}`).join('\n')}\n\n규칙:\n- 요청한 것만 고치고 나머지 표현은 그대로 둬.\n- 앞뒤 문장과 말투·흐름이 이어지게.\n- 길이를 바꾸라는 요청이 없으면 비슷한 길이로.\n- 요청과 대본에 없는 사실은 지어내지 마.\n- 한국어, 소리 내어 읽기 좋은 문장. 번호나 설명은 넣지 마.\n\n출력 형식: {"fixed":[{"no":${jobs[0].no},"narration":"고친 문장"}]}`;
+  const id=P.id,c=catOf(P),arts=artPhotos(),ok=c.tpls.filter(k=>k!=='image');
+  const jobs=list.map(s=>({s,no:P.scenes.indexOf(s)+1,req:s.req.trim(),old:vbSnap(s),key:JSON.stringify(vbSnap(s))}));
+  const bgs=[...new Set(BDS.map(x=>x[1]).concat(Object.values(BG).map(x=>x.n)))],rich=P.scenes.some(richOn);
+  const prompt=`${introOf()}\n\n아래는 영상 내레이션 대본이야. 번호 하나가 장면 하나야.\n${P.scenes.map((s,i)=>`${i+1}. ${s.narration||''}`).join('\n')}\n\n아래 번호의 장면만 요청대로 고쳐.\n${jobs.map(j=>`- ${j.no}번 요청: ${j.req}\n  지금 ${vbNow(j.s)}`).join('\n')}\n\n쓸 수 있는 화면 템플릿:\n${ok.map(k=>'- '+TPL[k].ai).join('\n')}\n아이콘 이름은 이 목록에서 골라: ${ICON_NAMES.join(', ')}\n요청한 아이콘이 목록에 없으면 이름 자리에 "new:낱말"이라고 적어.\n배경 이름: ${(rich?BDS.map(x=>x[1]):bgs).join(', ')}${arts.length?`\n원고 사진:\n${arts.map((x,i)=>`${i+1}. ${x.alt}`).join('\n')}`:''}\n\n규칙:\n- 요청한 것만 바꾸고, 바꾸지 않는 칸은 출력에서 빼. 화면만 바꾸라는 요청이면 narration을 빼고, 말만 바꾸라는 요청이면 tpl과 f를 빼.\n- 요청이 말인지 화면인지 분명하지 않으면 화면을 고쳐.\n- 화면 글이나 아이콘을 바꿀 때는 tpl과 그 템플릿의 f를 빠짐없이 채워. 요청하지 않은 글은 지금 그대로 옮겨.\n- 문장을 고칠 때는 앞뒤 문장과 말투·흐름이 이어지게, 길이를 바꾸라는 요청이 없으면 비슷한 길이로. 소리 내어 읽기 좋은 한국어로 쓰고 번호나 설명은 넣지 마.\n- 요청과 대본에 없는 숫자·사실·후기는 지어내지 마.\n- 할 수 없는 요청이면 cant에 까닭을 짧게 적어.\n\n출력 형식(JSON만): {"fixed":[{"no":${jobs[0].no},"narration":"고친 문장","tpl":"focus","f":{},"bg":"배경 이름","color":"#rrggbb","photo":원고 사진 번호,"cant":"못 하는 까닭"}]}`;
   await runAi(btn,async()=>{
-    list.forEach(s=>pvBusy.add(s));pvRedraw(list);if(btn.isConnected)btn.textContent='고치는 중…';
-    let miss=0;
-    try{const o=await ask(prompt),got=Array.isArray(o.fixed)?o.fixed:[];
-      for(const j of jobs){const x=got.find(y=>+y.no===j.no),v=String(x&&x.narration||'').trim();if(!v){miss++;continue}
-        if(!P.scenes.includes(j.s))continue;
-        if(v!==j.s.narration){j.s.was=j.s.narration;j.s.narration=v;j.s.dur=null}j.s.req=''}
-      if(jobs.some(j=>P.scenes.includes(j.s)))touch();
-    }finally{list.forEach(s=>pvBusy.delete(s));pvRedraw(list)}
-    if(miss)throw {message:`문장 ${miss}개는 고치지 못했어요. 다시 눌러 주세요`};
-  });pvReqN()}
+    list.forEach(s=>pvBusy.add(s));if(step===1)pvRedraw(list);if(btn.isConnected)btn.textContent='고치는 중…';
+    let miss=[],done=[];
+    try{const o=await ask(prompt);samePrj(id);const got=Array.isArray(o.fixed)?o.fixed:[],of=j=>got.find(y=>+y.no===j.no);
+      const nw=jobs.flatMap(j=>{const x=of(j);return x&&TPL[x.tpl]&&x.f?ICX.wants(normF(x.tpl,x.f)):[]});
+      if(nw.length){try{await ICX.make(nw)}catch(e){console.warn('아이콘 그리기 실패',e)}samePrj(id)}
+      for(const j of jobs){const s=j.s,x=of(j);if(!P.scenes.includes(s))continue;
+        const no=m=>miss.push(`${P.scenes.indexOf(s)+1}번: ${m}`);
+        if(JSON.stringify(vbSnap(s))!==j.key){no('그사이 직접 고친 장면이라 그대로 뒀어요');continue}
+        if(!x){no('고치지 못했어요. 다시 눌러 주세요');continue}
+        const v=String(x.narration||'').trim(),ph=arts[Math.floor(+x.photo)-1];let r=null,bad='';
+        if(ph){try{await artPut(s,ph)}catch{bad='사진을 넣지 못했어요'}samePrj(id)}
+        else if(x.tpl&&x.f){r=safeScene({tpl:x.tpl,f:x.f},{...s,narration:`${v||s.narration} ${j.req}`},ok);
+          if(r.tpl!==x.tpl||x.tpl==='title'&&!String(x.f.headline||'').trim())bad='요청한 화면을 채우지 못했어요';
+          else{setMode(s,'tpl');s.media='motion';s.tpl=r.tpl;s.f=r.f}}
+        if(v&&v!==s.narration){s.narration=v;s.dur=null}
+        const bg=String(x.bg||'').trim();
+        if(bg){if(richOn(s)){const b=BDS.find(y=>y[1]===bg);if(b){s.style.bd=b[0];if(s.style.bg==='accent')s.style.bg=(c.presets[P.preset|0]||c.presets[0]).style.bg}}
+          else{const b=Object.entries(BG).find(y=>y[1].n===bg);if(b)s.style.bg=b[0]}}
+        if(/^#[0-9a-f]{6}$/i.test(x.color||''))s.style.ac=x.color;
+        const same=JSON.stringify(vbSnap(s))===j.key;
+        if(bad||same)no(bad||String(x.cant||'').trim().slice(0,60)||'바뀐 것이 없어요. 조금 더 자세히 적어 주세요');
+        if(!same){s.pre=j.old;if(s.narration!==j.old.narration)s.was=j.old.narration;else delete s.was;done.push(s);if(!bad&&s.req.trim()===j.req)s.req=''}}
+    }finally{list.forEach(s=>pvBusy.delete(s));if(P.id===id)vbShow(list)}
+    if(miss.length)throw {message:miss.length>1?`${miss[0]} · 그 밖에 ${miss.length-1}개도 고치지 못했어요`:miss[0]};
+  });if(P.id===id&&step===1)pvReqN()}
 $('pvFixAll').onclick=e=>pvFix(pvReqs(),e.currentTarget);
 $('pvGrid').addEventListener('input',e=>{if(!e.target.classList.contains('pvreq'))return;const c=e.target.closest('.pvc'),s=P.scenes[+c.dataset.i];if(!s)return;s.req=e.target.value;c.querySelector('[data-pv=fix]').disabled=!s.req.trim();touch();pvReqN()});
 $('pvGrid').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!e.target.classList.contains('pvreq'))return;e.preventDefault();const c=e.target.closest('.pvc'),s=P.scenes[+c.dataset.i];if(s&&!pvBusy.has(s))pvFix([s],c.querySelector('[data-pv=fix]'))});
@@ -1441,11 +1464,11 @@ function pvCut(i){const s=P.scenes[i];if(!s)return;const txt=String(s.narration|
   let at=ta?ta.selectionStart:0,a,b;
   if(at>0&&at<txt.length){a=txt.slice(0,at).trim();b=txt.slice(at).trim()}else{[a,b]=splitInto(txt,2);a=(a||'').trim();b=(b||'').trim()}
   if(!a||!b){toast('나눌 문장이 없어요');return}
-  pvStopAll();const old=s.narration,n=blankScene();n.narration=b;s.narration=a;delete s.was;s.dur=null;P.scenes.splice(i+1,0,n);touch();renderList();
+  pvStopAll();const old=s.narration,n=blankScene();n.narration=b;s.narration=a;delete s.was;delete s.pre;s.dur=null;P.scenes.splice(i+1,0,n);touch();renderList();
   toast(`${i+1}번 문단을 둘로 나눴어요`,'되돌리기',()=>{const k=P.scenes.indexOf(n);if(k>=0)P.scenes.splice(k,1);s.narration=old;s.dur=null;touch();renderList()})}
 /* 문단 합치기: 다음 문단 나레이션을 이 문단 뒤에 붙이고 다음 문단은 지워요 (그림은 이 문단 것) */
 function pvJoin(i){const s=P.scenes[i],nx=P.scenes[i+1];if(!s||!nx||pvBusy.has(nx))return;const oq=s.req;
-  pvStopAll();const old=s.narration;s.narration=[String(s.narration||'').trim(),String(nx.narration||'').trim()].filter(Boolean).join(' ');s.req=[s.req,nx.req].filter(Boolean).join(' / ');delete s.was;s.dur=null;P.scenes.splice(i+1,1);if(sel>=P.scenes.length)sel=P.scenes.length-1;touch();renderList();
+  pvStopAll();const old=s.narration;s.narration=[String(s.narration||'').trim(),String(nx.narration||'').trim()].filter(Boolean).join(' ');s.req=[s.req,nx.req].filter(Boolean).join(' / ');delete s.was;delete s.pre;s.dur=null;P.scenes.splice(i+1,1);if(sel>=P.scenes.length)sel=P.scenes.length-1;touch();renderList();
   toast(`${i+1}·${i+2}번 문단을 합쳤어요`,'되돌리기',()=>{const k=P.scenes.indexOf(s);if(k<0)return;s.narration=old;s.req=oq;s.dur=null;P.scenes.splice(k+1,0,nx);touch();renderList()})}
 let pvW=0;new ResizeObserver(()=>{const w=$('pvGrid').clientWidth;if(w&&w!==pvW){pvW=w;renderPv()}}).observe($('pvGrid'));
 let pvSrc=null;const PVMEM={};
@@ -1483,7 +1506,7 @@ function pvSayLabels(){document.querySelectorAll('#pvGrid .pvc').forEach(c=>{con
 $('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(b){const rs=P.scenes[+(b.closest('.pvc')||{dataset:{}}).dataset.i];
   if(rs&&pvBusy.has(rs))return;
   if(b.dataset.pv==='fix'){pvFix([rs],b);return}
-  if(b.dataset.pv==='undo'||b.dataset.pv==='keep'){if(b.dataset.pv==='undo'){rs.narration=rs.was;rs.dur=null}delete rs.was;touch();pvRedraw([rs]);return}
+  if(b.dataset.pv==='undo'||b.dataset.pv==='keep'){if(b.dataset.pv==='undo'){vbUndo(rs);return}delete rs.was;delete rs.pre;touch();pvRedraw([rs]);return}
   if(b.dataset.pv==='ok'){$('pvConti').click();return}
   if(b.dataset.pv==='say'){pvSay(+b.closest('.pvc').dataset.i,b);return}
   if(b.dataset.pv==='del'){const i=+b.closest('.pvc').dataset.i;if(P.scenes.length<=1){toast('장면이 하나뿐이라 지울 수 없어요');return}const gone=P.scenes.splice(i,1)[0];if(sel>=P.scenes.length)sel=P.scenes.length-1;touch();renderList();toast(`${i+1}번 장면을 지웠어요`,'되돌리기',()=>{P.scenes.splice(i,0,gone);touch();renderList()});return}if(b.dataset.pv==='cut'){pvCut(+b.closest('.pvc').dataset.i);return}if(b.dataset.pv==='join'){pvJoin(+b.closest('.pvc').dataset.i);return}if(b.dataset.pv==='end')pvAdd(P.scenes.length);else pvAdd(+b.closest('.pvc').dataset.i+1);return}
@@ -1503,7 +1526,7 @@ function splitInto(text,N){
 $('pvSplit').onclick=()=>{const w=W(),N=P.scenes.length,src=((w.story||w.paste||'').trim())||P.scenes.map(x=>(x.narration||'').trim()).filter(Boolean).join('\n');
   if(!src){toast('나눌 대본이 없어요. 장면에 문장을 적거나 대본을 붙여넣어 주세요');return}
   const parts=splitInto(src,N),old=P.scenes.map(x=>x.narration);
-  P.scenes.forEach((x,k)=>{x.narration=parts[k]||'';delete x.was;x.dur=null});touch();renderList();
+  P.scenes.forEach((x,k)=>{x.narration=parts[k]||'';delete x.was;delete x.pre;x.dur=null});touch();renderList();
   toast(`대본을 장면 ${N}개에 나눠 넣었어요`,'되돌리기',()=>{P.scenes.forEach((x,k)=>{x.narration=old[k];x.dur=null});touch();renderList()})};
 let pvTx=0;$('pvGrid').addEventListener('input',e=>{const c=e.target.closest('.pvc');if(!c||e.target.tagName!=='TEXTAREA')return;const s=P.scenes[+c.dataset.i];if(!s)return;s.narration=e.target.value;s.dur=null;pvFit(e.target);touch();{const vb=c.querySelector('[data-pv=say]');if(vb&&!vb.disabled)vb.textContent=ttsOk(s)?'▶':'▷'}clearTimeout(c._t);c._t=setTimeout(()=>{pvPaint(c);pvTimes();const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`},400)});
 function renderList(){
@@ -1650,6 +1673,7 @@ function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
+  <label class="f" for="vbTx">바이브로 고치기</label><textarea id="vbTx" rows="2" placeholder="예: 검색창을 보여 주고 배경은 흰색으로">${esc(s.req||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn pri grow" id="vbGo"${pvBusy.has(s)||!String(s.req||'').trim()?' disabled':''}>${pvBusy.has(s)?'고치는 중…':'고치기'}</button>${s.pre?'<button class="btn" id="vbUn">되돌리기</button>':''}</div>
   <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">DB에서 가져오기</button></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
@@ -1747,8 +1771,11 @@ function changed(full){
   if(!playing) t=Math.min(t,D(s)), t=D(s);
   mountMain(); drawThumb(sel); renderNarr(); touch();
 }
+insp.addEventListener('keydown',e=>{if(e.target.id==='vbTx'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!$('vbGo').disabled)$('vbGo').click()}});
+insp.addEventListener('click',e=>{const b=e.target.closest('#vbGo,#vbUn');if(!b)return;if(b.id==='vbUn')vbUndo(cur());else pvFix([cur()],b)});
 insp.addEventListener('input',e=>{
   const s=cur(), el=e.target;
+  if(el.id==='vbTx'){s.req=el.value;$('vbGo').disabled=!el.value.trim()||pvBusy.has(s);touch();return}
   if(el.dataset.fk){s.f[el.dataset.fk]=el.value;changed()}
   else if(el.id==='fld-nar'){s.narration=el.value;const pv=$('subPv');if(pv)pv.innerHTML=chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('');changed()}
   else if(el.id==='fld-dur'){const v=parseFloat(el.value);s.dur=v>0?v:null;changed()}
@@ -1816,7 +1843,10 @@ insp.addEventListener('click',e=>{
   else if(b.id==='ipCopy'){navigator.clipboard.writeText(s.imgPrompt||'').then(()=>toast('프롬프트를 복사했어요'),()=>toast('복사가 막혀 있어요. 글자를 직접 선택해 복사해 주세요'))}
   else if(b.id==='lookAll'){const v=$('fld-look').value;P.scenes.forEach(x=>setLook(x,v));renderThumbs();renderInsp();mountMain();touch();toast('화면 꾸미기를 모든 장면에 적용했어요')}
   else if(b.id==='preGo'){applyPreset(+$('fld-pre').value);renderThumbs();renderInsp();mountMain();touch();toast('스타일 묶음을 모든 장면에 적용했어요')}
-  else if(b.dataset.tpl){if(b.dataset.tpl===s.tpl)return;s.tpl=b.dataset.tpl;s.f={...TPL[s.tpl].d,...(s.f._keep||{})};changed(true);thLabel();t=0;playing=true}
+  else if(b.dataset.tpl){if(b.dataset.tpl===s.tpl)return;
+    /* 고른 화면을 이 장면 내레이션으로 채워요 */
+    if(b.dataset.tpl!=='cat'&&modeOf(s)==='tpl'&&String(s.narration||'').trim()){insp.querySelectorAll('[data-tpl]').forEach(x=>x.setAttribute('aria-pressed',x===b));BOARD.swap(sel,b.dataset.tpl);return}
+    s.tpl=b.dataset.tpl;s.f={...TPL[s.tpl].d,...(s.f._keep||{})};changed(true);thLabel();t=0;playing=true}
   else if(b.dataset.bd!=null){s.style.bd=b.dataset.bd;if(s.style.bg==='accent')s.style.bg=(catOf(P).presets[P.preset|0]||catOf(P).presets[0]).style.bg;insp.querySelectorAll('[data-bd]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.dataset.bg){s.style.bg=b.dataset.bg;insp.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
   else if(b.dataset.ac){s.style.ac=b.dataset.ac;$('fld-ac').value=b.dataset.ac;insp.querySelectorAll('[data-ac]').forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}
@@ -3712,7 +3742,7 @@ ${memo?'원하는 방향: '+memo:''}
     if(dirty)await saveNow();const made=[];
     for(const [k,x] of list.entries()){
       const scenes=x.scenes.map(y=>{const from=src.scenes[Math.max(0,Math.min(src.scenes.length-1,(+y.from||1)-1))];const c=JSON.parse(JSON.stringify(from));
-        c.id=uid();c.narration=String(y.narration||'');c.dur=null;delete c.tts;delete c.req;delete c.was;c.style={...c.style,trans:'dissolve'};
+        c.id=uid();c.narration=String(y.narration||'');c.dur=null;delete c.tts;delete c.req;delete c.was;delete c.pre;c.style={...c.style,trans:'dissolve'};
         (c.cuts||[]).forEach(q=>{q.id=uid();delete q.len});return c});
       const np={...JSON.parse(JSON.stringify({cat:src.cat,chan:src.chan||'',preset:src.preset||0,rules:src.rules,audio:src.audio,subSt:src.subSt,subMax:src.subMax})),wiz:{stage:'done'},id:uid(),title:String(x.title||`${src.title||'영상'} · 쇼츠 ${k+1}`),topic:src.topic||'',ar:'9:16',fromLong:src.id,updatedAt:Date.now(),scenes};
       projects=projects.filter(q=>q.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
@@ -3869,7 +3899,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·확인하기 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
-BOARD.init({atList:()=>atList,goHome,newVideo:ar=>newBlank(ar),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
+BOARD.init({swapped:i=>{if(!P.scenes[i]||!(step===2||sbOpen))return;if(i===sel){renderInsp();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(P.scenes[i])}`},defs:k=>TPL[k].d,atList:()=>atList,goHome,newVideo:ar=>newBlank(ar),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
   P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
   all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
   put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
