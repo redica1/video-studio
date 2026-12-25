@@ -650,7 +650,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=2"></script>
 <script src="gdsync.js?v=5"></script>
 <script src="quick.js?v=3"></script>
-<script src="board.js?v=4"></script>
+<script src="board.js?v=5"></script>
+<script src="tpls.js?v=1"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -1004,6 +1005,7 @@ function parseNum(v){const s=String(v||'').replace(/,/g,'').trim();if(!/^-?\d+(\
 const fmt=(v,dec)=>v.toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 function build(s){
   const f={...TPL[s.tpl].d,...s.f}, dur=D(s);
+  if(TPLX.has(s.tpl))return TPLX.build(s,f,dur);
   switch(s.tpl){
   case 'title':return `${f.kicker?`<div class="kick" data-d="0">${esc(f.kicker)}</div>`:''}<div class="hd" data-d="0.25">${hlText(f.headline)}</div>${f.sub?`<div class="sb" data-d="0.7">${esc(f.sub)}</div>`:''}`;
   case 'steps':{const it=lines(f.items).slice(0,6),gap=Math.min(1.2,Math.max(.35,(dur*.6)/Math.max(1,it.length)));
@@ -1047,6 +1049,8 @@ function build(s){
   }
   return '';
 }
+/* 추가 템플릿(tpls.js)을 모든 영상 종류에 넣어요 */
+TPLX.setup({esc:x=>esc(x),lines,br,hl:hlText,num:parseNum,fmt,ic:x=>icSvg(x)},TPL,CATS);
 /* 자막 모양 (모든 장면 공통) */
 const SUB_BG=[['#000000','검정'],['#ffffff','흰색'],['#facc15','노랑'],['acc','포인트 색'],['none','없음 (그림자)']];
 const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['acc','포인트 색']];
@@ -1117,7 +1121,7 @@ function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richO
     :`${inner}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
-function pace(layer,s){const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
+function pace(layer,s){if(layer.querySelector('[data-sync]'))return;const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
 const ENT=(m,p)=>{const e=eo(p);
   switch(m){
     case 'pop':return {o:cl(p*1.8),tf:`scale(${.6+.4*eb(p)})`};
@@ -3126,7 +3130,7 @@ function normF(tpl,f){
   /* AI가 빠뜨린 칸은 예시 글 대신 빈칸으로 둬요 (예시가 다른 주제로 섞여 들어가지 않게) */
   const o=Object.fromEntries(TPL[tpl].fields.map(([k])=>[k,k==='icon'?TPL[tpl].d[k]:'']));
   for(const [k,v] of Object.entries(f||{})){
-    if(Array.isArray(v)) o[k]=v.map(x=>typeof x==='string'?x:tpl==='bars'?`${x.name}: ${x.value}`:tpl==='chat'?`${x.who==='me'?'나':'상대'}: ${x.text}`:x.when!=null?`${x.when} | ${x.what||''}`:x.icon!=null?`${x.icon} | ${x.label||''}`:JSON.stringify(x)).join('\n');
+    if(Array.isArray(v)) o[k]=v.map(x=>typeof x==='string'?x:tpl==='bars'||tpl==='line'?`${x.name}: ${x.value}`:tpl==='chat'?`${x.who==='me'?'나':'상대'}: ${x.text}`:x.when!=null?`${x.when} | ${x.what||''}`:x.icon!=null?`${x.icon} | ${x.label||''}`:JSON.stringify(x)).join('\n');
     else if(v!=null) o[k]=String(v);
   }
   return o;
@@ -3313,7 +3317,7 @@ function groupScenes(ss,list){
   return out;
 }
 /* 비어 있거나 쓸 수 없는 화면은 글자 화면으로 바꿔요 */
-const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2};
+const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2,map:1,place:2,line:3,cal:1,noti:1};
 function safeScene(x,s,ok){
   const plain={...s,media:'motion',tpl:'title',f:{kicker:'',headline:headCut(s.narration),sub:''}};
   if(!x)return plain;
@@ -3321,8 +3325,8 @@ function safeScene(x,s,ok){
   if(!TPL[x.tpl]||!ok.includes(r.tpl)||x.tpl==='image')return plain;
   const f=r.f,n=lines(f.items).length,num=v=>{const m=String(v||'').match(/\d[\d,.]*/);return !!m&&s.narration.replace(/,/g,'').includes(m[0].replace(/,/g,'').replace(/\.$/,''))};
   if(TPL_NEED[r.tpl]&&n<TPL_NEED[r.tpl])return plain;
-  if(r.tpl==='count'&&!num(f.num)||r.tpl==='donut'&&!num(f.pct)||r.tpl==='bars'&&!lines(f.items).every(l=>num(l.split(':').pop())))return plain;
-  if(r.tpl==='compare'&&!(lines(f.li).length&&lines(f.ri).length)||r.tpl==='strike'&&!(f.before&&f.after))return plain;
+  if(r.tpl==='count'&&!num(f.num)||r.tpl==='donut'&&!num(f.pct)||(r.tpl==='bars'||r.tpl==='line')&&!lines(f.items).every(l=>num(l.split(':').pop()))||r.tpl==='cal'&&!lines(f.items).every(l=>num(l.split('|')[0])))return plain;
+  if(r.tpl==='compare'&&!(lines(f.li).length&&lines(f.ri).length)||r.tpl==='strike'&&!(f.before&&f.after)||r.tpl==='before'&&!(f.b&&f.a))return plain;
   const main={title:'headline',focus:'headline',question:'q',quote:'q',search:'query'}[r.tpl];
   return main&&!String(f[main]||'').trim()?plain:r;
 }
@@ -3336,7 +3340,7 @@ ${ai?'사람이나 상황을 보여 줄 장면은 "media":"ai"로 하고 imgProm
 - 한 장면은 문장 1~2개, 공백 빼고 ${VERT()?'15~40':'20~60'}자쯤. 뜻이 바로 이어지는 짧은 문장끼리만 묶어.
 - 같은 대목이라도 보여 줄 것이 달라지면 장면을 나눠.
 [화면 고르는 법]
-- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 한 가지를 강조하면 focus나 title.
+- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 위치나 동네면 map, 가게 정보에 채우는 칸이면 place, 한 가지가 달라진 모습이면 before, 때에 따라 오르내리는 숫자면 line, 날짜면 cal, 예약·문의·소식이 도착하면 noti, 한 가지를 강조하면 focus나 title.
 - 화면 글은 그 장면 문장에 나온 낱말을 그대로 따와. 말하는 순간에 맞춰 나타나기 때문이야. 항목 순서도 말하는 순서대로.
 - 문장을 통째로 옮기지 말고 핵심 낱말만 짧게. 화면만 봐도 뜻이 통하게.
 - 숫자 화면은 그 문장에 숫자가 있을 때만. 후기나 인용은 문장에 나온 것만.
