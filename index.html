@@ -488,7 +488,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
     <button id="aiDesign" hidden>AI로 장면 화면 자동 채우기</button>
   </div>
   <div class="card sumcard">
-    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">톤 맞춰 다시 만들기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button></div></div>
+    <div class="listhead"><div><h2>만들어진 장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><button class="btn" id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">톤 맞춰 다시 만들기</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button class="btn pri" id="toBoard">스토리보드에서 고치기 →</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div class="pvgrid" id="pvGrid"></div>
   </div>
@@ -1362,7 +1362,10 @@ function pvRow(s,i){const w=pvBusy.has(s),bt=(k,ic,tt,c='')=>`<button data-pv="$
 function pvRedraw(list){list.forEach(s=>{const i=P.scenes.indexOf(s),c=i<0?null:document.querySelector(`#pvGrid .pvc[data-i="${i}"]`);if(!c)return;c.outerHTML=pvRow(s,i);pvFit(document.querySelector(`#pvGrid .pvc[data-i="${i}"] textarea`))});pvTimes();pvReqN();
   const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`}
 const pvReqs=()=>P.scenes.filter(s=>String(s.req||'').trim()&&String(s.narration||'').trim());
-function pvReqN(){const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
+/* 콘티 확정은 확인하기뿐 아니라 여기서도 해요 */
+function pvContiUI(){const on=!BOARD.contiOk(P)&&P.scenes.some(narNorm);$('pvConti').hidden=!on;$('toBoard').classList.toggle('pri',!on)}
+$('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요. 이제 목소리를 넣을 수 있어요')};
+function pvReqN(){pvContiUI();const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
 /* 요청을 적은 문장만 AI가 고쳐요 (앞뒤 문장은 참고만) */
 async function pvFix(list,btn){
   if(busy){toast('AI가 다른 일을 하고 있어요. 잠시만요');return}
@@ -2538,7 +2541,7 @@ let auBusy=false;
 async function makeAllVoices(only){
   if(auBusy) return;
   /* 콘티를 확정하기 전에는 한꺼번에 만들지 않아요 (장면 하나만 들어 보는 것은 돼요) */
-  if(only==null&&!BOARD.contiOk(P)){toast('콘티를 확정한 다음 목소리를 만들어요','확정하고 만들기',()=>{BOARD.confirmConti();makeAllVoices()});return}
+  if(only==null&&!BOARD.contiOk(P)){toast('콘티를 확정한 다음 목소리를 만들어요','확정하고 만들기',()=>{BOARD.confirmConti();pvContiUI();makeAllVoices()});return}
   auBusy=true;
   const list=(only!=null?[P.scenes[only]]:P.scenes).filter(s=>String(s.narration||'').trim()&&!ttsOk(s));
   const btn=$('auMake'), lbl=btn&&btn.textContent; if(btn)btn.disabled=true;
