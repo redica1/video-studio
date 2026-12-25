@@ -210,19 +210,23 @@ function carry(s,to){
   else if(!main||['compare','count','donut','strike','notice','quote','before'].includes(to))return null;
   return o;
 }
+const SW={}; /* 장면마다 마지막에 고른 화면만 받아요 */
 async function swap(i,to){
-  const p=X.P(),s=p.scenes[i],old=JSON.parse(JSON.stringify(s)),name=X.tplName(to);
+  const p=X.P(),s=p.scenes[i],tk=SW[p.scenes[i].id]={},old=JSON.parse(JSON.stringify(s)),name=X.tplName(to);
   const back=()=>{const j=X.P().scenes.findIndex(x=>x.id===old.id);if(X.P().id!==p.id||j<0)return;X.P().scenes[j]=old;after(j)};
-  const after=j=>{X.touch();X.redraw(j);const c=$('v5').querySelector(`.rvc[data-i="${j}"]`);if(c){c.querySelector('[data-r=tpl]').innerHTML=tplOpts(X.P().scenes[j]);paint(j)}marks()};
+  const after=j=>{X.touch();X.redraw(j);X.swapped(j);if(X.step()!==5)return;const c=$('v5').querySelector(`.rvc[data-i="${j}"]`);if(c){c.querySelector('[data-r=tpl]').innerHTML=tplOpts(X.P().scenes[j]);paint(j)}marks()};
+  const own=()=>{if(X.P().id!==p.id||!p.scenes.includes(s))return;X.setTpl(s,to,{...X.defs(to)});after(p.scenes.indexOf(s))};
   const f=carry(s,to),ai=X.hasAi();
+  if(!f&&!ai&&X.step()!==5){own();return}
   if(!f&&!ai){X.toast(`「${name}」에는 넣을 내용이 더 필요해요. 「자세히」에서 직접 넣어 주세요`);after(i);return}
   if(f){X.setTpl(s,to,f);after(i);X.toast(`화면을 바꿨어요 · ${name}`,'되돌리기',back)}
   if(!ai)return;
-  const say=s.narration;X.toast(`「${name}」에 맞게 글을 고르는 중이에요…`);
-  try{const g=await X.fillTpl(old,to);const j=X.P().id===p.id?X.P().scenes.indexOf(s):-1;if(j<0||s.narration!==say||(f&&s.tpl!==to))return;
-    if(!g){if(!f)throw {message:`이 장면 말로는 「${name}」을 채우기 어려워요. 다른 화면을 골라 주세요`};return}
+  const say=s.narration,snap=f&&JSON.stringify(f),wait=()=>{if(SW[s.id]===tk)X.toast(`「${name}」에 맞게 글을 고르는 중이에요…`)};wait();const tm=setInterval(wait,2500);
+  try{const g=await X.fillTpl(old,to);const j=X.P().id===p.id?X.P().scenes.indexOf(s):-1;if(j<0||SW[s.id]!==tk||s.narration!==say||(!f&&(s.tpl!==old.tpl||JSON.stringify(s.f)!==JSON.stringify(old.f)))||(f&&(s.tpl!==to||JSON.stringify(s.f)!==snap)))return;
+    if(!g){if(!f)throw {message:`이 장면 말로는 「${name}」을 채우기 어려워요`};return}
     X.setTpl(s,to,g);after(j);X.toast(`화면을 바꿨어요 · ${name}`,'되돌리기',back)}
-  catch(e){after(i);X.toast(f?`화면을 바꿨어요 · ${name}. 글은 「자세히」에서 다듬어 주세요`:e&&e.message||'화면을 바꾸지 못했어요',f?'되돌리기':undefined,f?back:undefined)}
+  catch(e){if(SW[s.id]!==tk||X.P().id!==p.id)return;if(!f){after(p.scenes.indexOf(s));X.toast(e&&e.message||'화면을 바꾸지 못했어요','직접 쓰기',own);return}X.toast(`화면을 바꿨어요 · ${name}`,'되돌리기',back)}
+  finally{clearInterval(tm)}
 }
 function setMemo(i,t){const s=X.P().scenes[i];if(String(t).trim())s.memo={t,at:Date.now()};else delete s.memo;X.touch();
   const c=$('v5').querySelector(`.rvc[data-i="${i}"]`),d=c.querySelector('[data-r=done]');d.hidden=!s.memo;d.textContent='고쳤어요';c.querySelector('[data-r=memo]').classList.remove('ok');const o=only;only=false;marks();only=o}
@@ -292,7 +296,7 @@ body.athome nav.steps,body.athome #ptitle,body.athome #arTabs,body.athome #newP{
 window.BOARD={
   init(ctx){X=ctx;esc=X.esc;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);homeEv($('v0'));reviewEv($('v5'));
     $('srcDlg').addEventListener('close',()=>{if(X.step()===5)review()})},
-  home,review,contiOk,confirmConti,hi,
+  home,review,swap,contiOk,confirmConti,hi,
   open(){asked=false},
   leave(){const v=vid();if(v)v.pause();only=false;mode=''}
 };
