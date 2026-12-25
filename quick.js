@@ -95,7 +95,7 @@ window.quickOpen=async(q,ctx)=>{
   if(!Q.length){X.toast(err);return}
   try{
     if(!await X.switchTo(Q.find(id=>!isDone(id))||Q[0]))return;
-    X.touch();X.setStep(5);ui();draw(miss?`${miss}편은 열지 못했어요: ${err}`:'',miss);dlg.showModal();$('qkGo').focus();
+    X.touch();X.setStep(3);ui();draw(miss?`${miss}편은 열지 못했어요: ${err}`:'',miss);dlg.showModal();$('qkGo').focus();
   }catch(e){X.toast(e&&e.message||'영상을 열지 못했어요')}
 };
 })();
