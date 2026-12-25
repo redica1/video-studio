@@ -32,7 +32,7 @@ function stageOf(p){
 }
 function todo(p){
   const st=stageOf(p),n=memos(p);
-  if(st===0)return p.wiz&&p.wiz.story?['시나리오를 읽어 보고 장면으로 넘겨 주세요','시나리오 보기']:['시작하면 시나리오부터 보여 드려요','콘티 만들기'];
+  if(st===0)return p.wiz&&p.wiz.story?['시나리오를 읽어 보고 장면으로 넘겨 주세요','시나리오 보기']:['시나리오를 쓸 차례예요','시나리오 쓰기'];
   if(st===1)return ['콘티를 확인하고 확정해 주세요','콘티 확인하기'];
   if(st===2)return ['목소리를 넣을 차례예요','목소리 넣기'];
   if(st===3)return ['영상 파일을 만들 차례예요','영상 만들기'];
@@ -62,7 +62,7 @@ function row(p){
 function topicRow(p,i,n){
   const w=p.wiz||{},link=w.src==='link'?w.url:'';
   return `<li class="bdtp" data-id="${esc(p.id)}"><b class="bdno">${i+1}</b><div class="bdtx"><input type="text" data-b="title" value="${esc(p.title||'')}" aria-label="${i+1}번째 주제">${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https?:\/\//,''))}</a>`:''}</div>
-  <div class="row"><button class="btn sm ghost" data-b="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn sm ghost" data-b="down" aria-label="아래로"${i<n-1?'':' disabled'}>↓</button><button class="btn sm ghost" data-b="rm">빼기</button><button class="btn sm pri" data-b="go">${w.story?'시나리오 보기':'콘티 만들기'}</button></div></li>`;
+  <div class="row"><button class="btn sm ghost" data-b="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn sm ghost" data-b="down" aria-label="아래로"${i<n-1?'':' disabled'}>↓</button><button class="btn sm ghost" data-b="rm">빼기</button><button class="btn sm pri" data-b="go">${w.story?'시나리오 보기':'시나리오 쓰기'}</button></div></li>`;
 }
 const topics=()=>LIST.filter(p=>flow(p).topic&&!said(p).length&&!flow(p).hide).sort((a,b)=>(flow(a).ord||0)-(flow(b).ord||0));
 async function home(){

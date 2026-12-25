@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,'No
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 0 8px}
-.hbrand{padding:0 16px 4px;display:flex;align-items:center;gap:14px}body.athome #toHome{display:none}
+.hbrand{padding:0 16px 4px;display:flex;align-items:center;gap:14px}body.athome #toHome{display:none}body.scnonly nav.steps,body.scnonly #arTabs{display:none}
 /* 단계 탭·톱니를 아래 내용(제목 줄·카드)과 같은 폭·같은 줄에 맞춰요 */
 .hgrid{max-width:1680px;margin:0 auto;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 body:has(#v1.solo.on) .hgrid{max-width:calc(760px + 32px)}
@@ -659,7 +659,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=2"></script>
 <script src="gdsync.js?v=5"></script>
 <script src="quick.js?v=3"></script>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -1339,7 +1339,7 @@ $('sbClose').onclick=()=>sbHide();$('sbBig').onclick=()=>setStep(2);
 function setStep(n){
   if(n!==3){phFrom=null;sbOpen=false;sbSc=null;sbSideLay()}
   if(step===5&&n!==5)BOARD.leave();
-  step=n; playing=false;setTimeout(pushRoute,0);document.body.classList.toggle('athome',n===0);
+  step=n; playing=false;setTimeout(pushRoute,0);document.body.classList.toggle('athome',n===0);scnLay();
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===n));
   ['v0','v1','v2','v3','v4','v5'].forEach((v,i)=>$(v).classList.toggle('on',i===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
   const box=$('stageBox');
@@ -2952,6 +2952,9 @@ const SHORT_RULE=()=>VERT()?'\n세로 쇼츠: 첫 장면은 1~2초 안에 궁금
 const TONES=['다큐 해설 (~습니다)','친근한 존댓말','차분한 강의체','빠르고 경쾌하게','전문가 브리핑'];
 /* 말투 규칙: 같은 끝맺음만 되풀이하지 않고, 장면끼리 이어지게 */
 const W=()=>(P.wiz=P.wiz||{stage:'chan'});
+/* 아직 장면이 없는 영상은 시나리오만 만드는 화면으로 보여요. 장면을 만들면 나머지 단계가 나와요 */
+const scnOnly=()=>!!P&&!W().made&&!P.scenes.some(s=>String(s.narration||'').trim());
+const scnLay=()=>document.body.classList.toggle('scnonly',step===1&&scnOnly());
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy','look'])if(x in k)s.style[x]=k[x]})}
 const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기'];
 const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,story:3,review:4,design:4,finish:4};
@@ -2992,15 +2995,15 @@ function setupHtml(w){const all=chAll(),c=catOf(P);
   return `<div class="wstack">
   <div class="wsec"><div class="wq">채널 <button class="lnk" data-w="chedit" data-k="${P.chan||'+new'}">${P.chan?'✎ 설정':'＋ 새 채널'}</button></div><div class="chips">${Object.entries(all).map(([k,v])=>`<button class="chip" data-w="chan" data-k="${k}" aria-pressed="${P.chan===k}">${esc(v.n)}</button>`).join('')}<button class="chip" data-w="chan" data-k="" aria-pressed="${!P.chan}">채널 없음</button></div>${w.chEdit?chForm(w.chEdit,w.chEdit==='+new'?{...CH_BLANK}:all[w.chEdit]):''}</div>
   <div class="wsec"><div class="wq">영상 종류</div><div class="chips">${catList().map(([k,v])=>`<button class="chip" data-w="cat" data-k="${k}" aria-pressed="${P.cat===k}" title="${esc(v.desc)}">${esc(v.n)}</button>`).join('')}</div></div>
-  <div class="wsec"><div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div></div>
+  ${scnOnly()?'':`<div class="wsec"><div class="wq">색 조합</div><div class="chips">${c.presets.map((p,i)=>`<button class="chip" data-w="pre" data-i="${i}" aria-pressed="${(P.preset|0)===i}"><span class="pswatch"><i style="background:${BG[p.style.bg].bg||p.style.ac}"></i><i style="background:${p.style.ac}"></i></span>${esc(p.n)}</button>`).join('')}</div></div>`}
   <div class="wsec"><div class="wq">대본</div><div class="chips"><button class="chip" data-w="src" data-v="paste" aria-pressed="${w.src==='paste'}">📝 붙여넣기</button><button class="chip" data-w="src" data-v="link" aria-pressed="${w.src==='link'}">🔗 링크</button><button class="chip" data-w="src" data-v="topic" aria-pressed="${w.src==='topic'}">💡 주제만</button></div></div>
   </div>`}
 function renderWiz(){
-  const w=W(), c=catOf(P);
+  const w=W(), c=catOf(P), only=scnOnly();scnLay();
   if(w.stage==='done')w.stage='review';if(w.stage==='finish')w.stage='design';
   if(!w.src&&!['chan','start'].includes(w.stage))w.src=w.has===false?'topic':w.url?'link':'paste';
   if(w.stage==='script'){w.story=w.story||w.paste||'';w.stage='story'}if(w.stage==='remake')w.stage='paste';
-  if(!WAT.hasOwnProperty(w.stage))w.stage='chan';
+  if(!WAT.hasOwnProperty(w.stage))w.stage='chan';if(only&&['review','design'].includes(w.stage))w.stage=w.story?'story':'chan';
   const st=w.stage; $('v1').classList.toggle('solo',!['review','design','finish'].includes(st));
   let h=setupHtml(w);
   if(['chan','start','src'].includes(st)){ /* 위 설정에서 대본 방식을 고르면 아래에 이어서 나와요 */ }
@@ -3031,7 +3034,7 @@ function renderWiz(){
   }else if(st==='paste'){
     h+=scr('글을 붙여넣어 주세요','',
       `<textarea id="wzPaste" rows="12" placeholder="블로그 글, 메모, 써둔 대본을 붙여넣어요">${esc(w.paste||'')}</textarea>${lenTone(w)}`)
-      +`<div class="wnav" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn pri wide" data-w="story">이 글로 시나리오 쓰기 →</button><button class="btn wide" data-w="split">글 그대로 장면으로 나누기</button></div>`+navBar('src','');
+      +`<div class="wnav" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn pri wide" data-w="story">이 글로 시나리오 쓰기 →</button>${only?'<button class="btn wide" data-w="asis">이 글을 그대로 시나리오로</button>':'<button class="btn wide" data-w="split">글 그대로 장면으로 나누기</button>'}</div>`+navBar('src','');
   }else if(st==='story'){
     const n=stLen(w.story),nt=(w.notes||[]).filter(Boolean),vis=visOf(w);
     h+=scr('시나리오를 읽어 보세요','',
@@ -3039,7 +3042,7 @@ function renderWiz(){
        <p class="hint" id="stLen">${stLenTxt(n)}</p>
        ${nt.length?`<details class="rulesbox"><summary>AI가 다시 읽고 고친 곳 ${nt.length}가지</summary><ul>${nt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
        <label class="f" for="wzFix">고치고 싶은 점</label><div class="row"><input id="wzFix" type="text" class="grow" placeholder="예: 첫 부분을 더 짧게, 예시를 더 쉽게" value="${esc(w.fix||'')}"><button class="btn" data-w="fix">고치기</button>${w.storyOld?'<button class="btn ghost" data-w="stundo">되돌리기</button>':''}</div>
-       <div class="wq">화면</div><div class="chips">${VIS().map(([k,t])=>`<button class="chip" data-w="vis" data-v="${k}" aria-pressed="${vis===k}">${t}</button>`).join('')}</div>`)
+       ${only?'':`<div class="wq">화면</div><div class="chips">${VIS().map(([k,t])=>`<button class="chip" data-w="vis" data-v="${k}" aria-pressed="${vis===k}">${t}</button>`).join('')}</div>`}`)
       +navBar(w.src==='topic'?'len':w.src==='link'?'link':'paste',`<button class="btn pri" data-w="scenes">이 시나리오로 장면 만들기 →</button>`);
   }else if(st==='topic'){
     h+=scr('무엇에 대한 영상인가요?','',
@@ -3087,6 +3090,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='pre'){applyPreset(+b.dataset.i);renderWiz();touch()}
   else if(a==='src'){w.src=b.dataset.v;w.has=w.src!=='topic';w.stage=w.src;renderWiz();touch()}
   else if(a==='go'){w.stage=b.dataset.to;$('aiProg').textContent='';renderWiz();touch();window.scrollTo({top:0})}
+  else if(a==='asis'){const x=(w.paste||'').trim();if(!x){toast('글을 먼저 붙여넣어 주세요');return}w.storyOld=w.story||'';w.story=x;w.notes=[];w.stage='story';renderWiz();touch();window.scrollTo({top:0})}
   else if(a==='split') splitScript();
   else if(a==='design') $('aiDesign').click();
   else if(a==='ill'){P.ill=b.dataset.v;renderWiz();touch()}
@@ -3595,14 +3599,13 @@ $('tplSave').onclick=()=>{
     c.f={...(TPL[x.tpl]&&TPL[x.tpl].d||{})};return c};
   const t={id:uid(),name,at:Date.now(),ar:P.ar||'16:9',cat:P.cat,preset:P.preset||0,rules:P.rules,subSt:P.subSt,subMax:P.subMax,frame:P.frame,audio:P.audio?{voice:P.audio.voice,tone:P.audio.tone,rate:P.audio.rate,narVol:P.audio.narVol,bgm:myBgm(P.audio.bgm)?'none':P.audio.bgm,bgmVol:P.audio.bgmVol,sfxVol:P.audio.sfxVol}:undefined,chan:P.chan||'',scenes:P.scenes.map(strip)};
   const a=tplList().filter(x=>x.name!==name);a.unshift(t);if(tplSet(a.slice(0,30)))toast(`「${name}」 템플릿으로 저장했어요. 「+ 새 영상」을 누르면 이 모양으로 시작할 수 있어요`)};
-let tplAr='';
-function tplChooser(ar=''){tplAr=ar;const a=tplList().filter(t=>!ar||(t.ar||'16:9')===ar),md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
+function tplChooser(){const a=tplList(),md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
   $('tplList').innerHTML=`<div class="tpli"><div class="grow"><b>빈 영상</b><small>처음부터 채널·종류·대본을 골라요</small></div><button class="btn sm pri" data-tb="blank">시작</button></div>`+a.map(t=>`<div class="tpli"><div class="grow"><b>${esc(t.name)}</b><small>${t.ar==='9:16'?'세로':'가로'} · 장면 ${t.scenes.length}개 · ${(CATS[t.cat]||{}).n||''} · ${md(t.at)} 저장</small></div><button class="btn sm pri" data-tu="${esc(t.id)}">이 모양으로 시작</button><button class="btn sm ghost" data-td="${esc(t.id)}" aria-label="템플릿 지우기">지우기</button></div>`).join('');
   $('tplDlg').showModal()}
 $('tplClose').onclick=()=>$('tplDlg').close();
 $('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.tb){$('tplDlg').close();newBlank(tplAr);return}
-  if(b.dataset.td){const t=tplList().find(x=>x.id===b.dataset.td);if(t&&confirm(`「${t.name}」 템플릿을 지울까요?`)){tplSet(tplList().filter(x=>x.id!==t.id));tplChooser(tplAr)}return}
+  if(b.dataset.tb){$('tplDlg').close();newBlank();return}
+  if(b.dataset.td){const t=tplList().find(x=>x.id===b.dataset.td);if(t&&confirm(`「${t.name}」 템플릿을 지울까요?`)){tplSet(tplList().filter(x=>x.id!==t.id));tplChooser()}return}
   if(b.dataset.tu){const t=tplList().find(x=>x.id===b.dataset.tu);if(!t)return;$('tplDlg').close();
     projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
     const cat=CATS[t.cat]?t.cat:'explain',scenes=t.scenes.map(x=>({...blankScene(),...JSON.parse(JSON.stringify(x)),id:uid(),narration:'',dur:null,style:{...DSTYLE,...x.style}}));
@@ -3806,7 +3809,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·확인하기 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
-BOARD.init({atList:()=>atList,goHome,newVideo:ar=>tplList().some(t=>(t.ar||'16:9')===ar)?tplChooser(ar):newBlank(ar),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
+BOARD.init({atList:()=>atList,goHome,newVideo:ar=>newBlank(ar),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
   P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
   all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
   put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
