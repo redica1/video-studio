@@ -2944,10 +2944,8 @@ $('ldJson').onchange=async e=>{
 
 /* ---------- 1단계: 질문 카드 마법사 ---------- */
 const MEDIA=[['motion','모션그래픽'],['ai','AI 이미지'],['real','실사·캡처']];
-const LENS=[[3,'약 3분'],[5,'약 5분'],[8,'약 8분'],[10,'약 10분']],LENS_V=[[.5,'약 30초'],[.75,'약 45초'],[1,'약 60초'],[1.5,'약 90초'],[2,'약 2분'],[3,'약 3분']];
-const lens=()=>VERT()?LENS_V:LENS;
-const wMins=w=>{const m=+w.mins;return VERT()?(m&&m<=3?m:.75):(m&&m>=2?m:3)};
-const lenTxt=m=>{const t=Math.round(m*60);return t<=90?`약 ${t}초`:t%60?`약 ${Math.floor(t/60)}분 ${t%60}초`:`약 ${t/60}분`};
+/* 영상 길이와 말투는 고르지 않아요. AI가 내용을 읽고 정해요 (세로 20초~3분, 가로 1분 30초~15분) */
+const planSec=x=>{const n=Math.round(+x)||0,[lo,hi,df]=VERT()?[20,180,45]:[90,900,180];return n>0?Math.min(hi,Math.max(lo,n)):df};
 const SHORT_RULE=()=>VERT()?'\n세로 쇼츠: 첫 장면은 1~2초 안에 궁금하게 만드는 훅(질문·반전·놀라운 사실)으로 시작하고, 문장은 짧고 빠르게, 마지막은 짧은 정리 한마디.':'';
 const TONES=['다큐 해설 (~습니다)','친근한 존댓말','차분한 강의체','빠르고 경쾌하게','전문가 브리핑'];
 /* 말투 규칙: 같은 끝맺음만 되풀이하지 않고, 장면끼리 이어지게 */
@@ -2957,7 +2955,7 @@ const scnOnly=()=>!!P&&!W().made&&!P.scenes.some(s=>String(s.narration||'').trim
 const scnLay=()=>document.body.classList.toggle('scnonly',step===1&&scnOnly());
 function applyPreset(i){const pr=catOf(P).presets[i]||catOf(P).presets[0];P.preset=i;P.scenes.forEach(s=>{const k={...(s.style||{})};s.style={bg:DSTYLE.bg,ac:DSTYLE.ac,font:DSTYLE.font,motion:DSTYLE.motion,zoom:false,...pr.style};for(const x of ['kin','bgfx','trans','float','energy','look'])if(x in k)s.style[x]=k[x]})}
 const WSTEPS=['채널','영상 종류','대본','장면 확인','화면 채우기'];
-const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,len:2,story:3,review:4,design:4,finish:4};
+const WAT={chan:0,start:1,src:2,link:2,paste:2,script:2,topic:2,pick:2,story:3,review:4,design:4,finish:4};
 function wizProg(w){
   const at=WAT[w.stage]??0;
   const go=['chan','start','src','review','design'];
@@ -2971,7 +2969,6 @@ function applyChan(k){
   if(c.cat&&CATS[c.cat]&&c.cat!==P.cat)setCat(c.cat);
   if(c.preset!==''&&c.preset!=null&&catOf(P).presets[+c.preset])applyPreset(+c.preset);
   if(c.voice||c.vtone){const a=AUD();if(c.voice)a.voice=c.voice;if(c.vtone)a.tone=c.vtone;syncCps(a);try{auChanged()}catch{}}
-  if(c.tone)W().tone=c.tone;
 }
 const chSum=v=>[v.cat&&CATS[v.cat]&&CATS[v.cat].n.split(' · ')[0],v.voice&&'목소리 '+vInfo(v.voice)[1],v.tone&&'말투 '+v.tone,v.ending&&'끝맺음 「'+v.ending+'」'].filter(Boolean).join(' · ');
 function chForm(k,v){
@@ -3002,7 +2999,7 @@ function renderWiz(){
   const w=W(), c=catOf(P), only=scnOnly();scnLay();
   if(w.stage==='done')w.stage='review';if(w.stage==='finish')w.stage='design';
   if(!w.src&&!['chan','start'].includes(w.stage))w.src=w.has===false?'topic':w.url?'link':'paste';
-  if(w.stage==='script'){w.story=w.story||w.paste||'';w.stage='story'}if(w.stage==='remake')w.stage='paste';
+  if(w.stage==='script'){w.story=w.story||w.paste||'';w.stage='story'}if(w.stage==='remake')w.stage='paste';if(w.stage==='len')w.stage=(w.opts||[]).length?'pick':'topic';
   if(!WAT.hasOwnProperty(w.stage))w.stage='chan';if(only&&['review','design'].includes(w.stage))w.stage=w.story?'story':'chan';
   const st=w.stage; $('v1').classList.toggle('solo',!['review','design','finish'].includes(st));
   let h=setupHtml(w);
@@ -3029,11 +3026,11 @@ function renderWiz(){
       +navBar('start','');
   }else if(st==='link'){
     h+=scr('링크를 넣어 주세요','',
-      `<input id="wzUrl" type="url" placeholder="https://..." value="${esc(w.url||'')}">${lenTone(w)}`)
+      `<input id="wzUrl" type="url" placeholder="https://..." value="${esc(w.url||'')}">`)
       +navBar('src',`<button class="btn pri" data-w="story">시나리오 쓰기 →</button>`);
   }else if(st==='paste'){
     h+=scr('글을 붙여넣어 주세요','',
-      `<textarea id="wzPaste" rows="12" placeholder="블로그 글, 메모, 써둔 대본을 붙여넣어요">${esc(w.paste||'')}</textarea>${lenTone(w)}`)
+      `<textarea id="wzPaste" rows="12" placeholder="블로그 글, 메모, 써둔 대본을 붙여넣어요">${esc(w.paste||'')}</textarea>`)
       +`<div class="wnav" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn pri wide" data-w="story">이 글로 시나리오 쓰기 →</button>${only?'<button class="btn wide" data-w="asis">이 글을 그대로 시나리오로</button>':'<button class="btn wide" data-w="split">글 그대로 장면으로 나누기</button>'}</div>`+navBar('src','');
   }else if(st==='story'){
     const n=stLen(w.story),nt=(w.notes||[]).filter(Boolean),vis=visOf(w);
@@ -3043,7 +3040,7 @@ function renderWiz(){
        ${nt.length?`<details class="rulesbox"><summary>AI가 다시 읽고 고친 곳 ${nt.length}가지</summary><ul>${nt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
        <label class="f" for="wzFix">고치고 싶은 점</label><div class="row"><input id="wzFix" type="text" class="grow" placeholder="예: 첫 부분을 더 짧게, 예시를 더 쉽게" value="${esc(w.fix||'')}"><button class="btn" data-w="fix">고치기</button>${w.storyOld?'<button class="btn ghost" data-w="stundo">되돌리기</button>':''}</div>
        ${only?'':`<div class="wq">화면</div><div class="chips">${VIS().map(([k,t])=>`<button class="chip" data-w="vis" data-v="${k}" aria-pressed="${vis===k}">${t}</button>`).join('')}</div>`}`)
-      +navBar(w.src==='topic'?'len':w.src==='link'?'link':'paste',`<button class="btn pri" data-w="scenes">이 시나리오로 장면 만들기 →</button>`);
+      +navBar(w.src==='topic'?'pick':w.src==='link'?'link':'paste',`<button class="btn pri" data-w="scenes">이 시나리오로 장면 만들기 →</button>`);
   }else if(st==='topic'){
     h+=scr('무엇에 대한 영상인가요?','',
       `<textarea id="wzTopic" rows="3" placeholder="예: 클로드로 유튜브 영상 편집 자동화하는 법">${esc(w.topic||P.topic||'')}</textarea>
@@ -3053,15 +3050,12 @@ function renderWiz(){
     h+=scr('어떤 방향이 좋을까요?','하나를 고르면 다음 화면으로 넘어가요.',
       `${(w.opts||[]).map((o,i)=>`<button class="opt" data-w="pick" data-i="${i}" aria-pressed="${w.pick===i}"><b>${esc(o.title)}</b><small>${esc(o.angle)}</small><small>첫마디: “${esc(o.hook)}”</small><ul>${(o.outline||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></button>`).join('')}`)
       +navBar('topic',`<button class="btn" data-w="dirs">다른 방향 받기</button>`);
-  }else if(st==='len'){
-    h+=scr('길이와 말투를 골라요','',lenTone(w))
-      +navBar('pick',`<button class="btn pri" data-w="story">시나리오 쓰기 →</button>`);
   }else if(st==='review'&&w.made){
     h+=scr(`장면 ${P.scenes.length}개를 만들었어요 ✓`,'',`<p class="okline">시나리오 문장은 그대로 두고 화면까지 골랐어요.</p><button class="btn wide" data-w="scenes">화면 다시 고르기</button>`)
       +navBar('story',`<button class="btn pri" data-w="board">콘티 확인하기 →</button>`);
   }else if(st==='review'){
     h+=scr(`장면 ${P.scenes.length}개로 나눴어요`,'장면 문장은 스토리보드에서 그림과 같이 보며 고쳐요. 긴 장면은 거기서 나누고, 합치거나 지울 수도 있어요.',w.designing?'<p class="okline">⏳ AI가 장면마다 어울리는 화면을 맞추고 있어요. 끝나면 스토리보드의 화면이 바뀌어요.</p>':'')
-      +navBar(w.story?'story':w.src==='topic'?'len':w.src==='link'?'link':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
+      +navBar(w.story?'story':w.src==='topic'?'pick':w.src==='link'?'link':'paste',`<button class="btn pri" data-w="go" data-to="design">다음 →</button>`);
   }else if(st==='design'){
     h+=scr(w.designed?'장면마다 화면을 맞췄어요 ✓':'장면마다 화면을 채워요',w.designed?'AI가 문장에 맞춰 아이콘·그래프·흐름도 같은 화면을 골라 뒀어요. 스토리보드에서 화면을 볼 수 있어요. 문장을 많이 고쳤다면 다시 채워도 돼요.':'지금은 모든 장면이 글자 화면이에요. AI가 문장을 읽고 장면마다 아이콘·그래프·흐름도 같은 화면을 골라 줘요. 효과음은 넣지 않아요. 문장은 바꾸지 않아요.',
       `<button class="btn ${w.designed?'':'pri '}wide" data-w="design"${w.designing?' disabled':''}>${w.designing?'⏳ 맞추는 중…':w.designed?'다시 채우기':'AI로 장면 화면 채우기'}</button>
@@ -3090,7 +3084,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='pre'){applyPreset(+b.dataset.i);renderWiz();touch()}
   else if(a==='src'){w.src=b.dataset.v;w.has=w.src!=='topic';w.stage=w.src;renderWiz();touch()}
   else if(a==='go'){w.stage=b.dataset.to;$('aiProg').textContent='';renderWiz();touch();window.scrollTo({top:0})}
-  else if(a==='asis'){const x=(w.paste||'').trim();if(!x){toast('글을 먼저 붙여넣어 주세요');return}w.storyOld=w.story||'';w.story=x;w.notes=[];w.stage='story';renderWiz();touch();window.scrollTo({top:0})}
+  else if(a==='asis'){const x=(w.paste||'').trim();if(!x){toast('글을 먼저 붙여넣어 주세요');return}w.storyOld=w.story||'';w.story=x;w.voice=null;w.notes=[];w.stage='story';renderWiz();touch();window.scrollTo({top:0})}
   else if(a==='split') splitScript();
   else if(a==='design') $('aiDesign').click();
   else if(a==='ill'){P.ill=b.dataset.v;renderWiz();touch()}
@@ -3102,10 +3096,8 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='vis'){w.vis=b.dataset.v;renderWiz();touch()}
   else if(a==='board'){w.confirmed=Date.now();touch();setStep(5)}
   else if(a==='dirs') runAi(b,getDirs);
-  else if(a==='pick'){w.pick=+b.dataset.i;w.stage='len';renderWiz()}
-  else if(a==='mins'){w.mins=+b.dataset.v;renderWiz()}
+  else if(a==='pick'){w.pick=+b.dataset.i;runAi(b,writeStory)}
   else if(a==='ar'){P.ar=b.dataset.v==='9:16'?'9:16':'16:9';applyAr();touch();renderWiz();mountMain&&mountMain()}
-  else if(a==='tone'){w.tone=b.dataset.v;renderWiz()}
   else if(a==='ok'){w.confirmed=Date.now();touch();setStep(2)}
 });
 const headCut=t=>{t=t.split(/[.?!,]/)[0].trim();if(t.length<=18)return t;const ws=t.split(' ');let o='';for(const w of ws){if((o?o+' '+w:w).length>18)break;o=o?o+' '+w:w}return o||t.slice(0,18)};
@@ -3188,8 +3180,6 @@ async function claudeFetchDoc(url,onTick){
 const samePrj=id=>{if(P.id!==id)throw {message:'다른 영상으로 바뀌어서 멈췄어요. 원래 영상에서 다시 눌러 주세요.'}};
 const stLen=t=>String(t||'').replace(/\s/g,'').length;
 const stLenTxt=n=>`공백 빼고 ${n.toLocaleString()}자 · 약 ${Math.floor(n/CPS()/60)}분 ${Math.round(n/CPS()%60)}초`;
-const lenTone=w=>`<div class="wq">영상 길이</div><div class="chips">${lens().map(([m,n])=>`<button class="chip" data-w="mins" data-v="${m}" aria-pressed="${wMins(w)===m}">${n}</button>`).join('')}</div>
-  <div class="wq">말투</div><div class="chips">${[...new Set([...TONES,...(w.tone?[w.tone]:[])])].map(x=>`<button class="chip" data-w="tone" data-v="${esc(x)}" aria-pressed="${(w.tone||TONES[0])===x}">${esc(x)}</button>`).join('')}</div>`;
 /* 화면 고르기: 입체 모션(rich.js)은 가로 영상에서만 */
 const canRich=()=>!!(window.RICH&&!VERT()&&typeof setLook==='function');
 const VIS=()=>[...(canRich()?[['rich','입체 모션']]:[]),['basic',canRich()?'기본 템플릿':'템플릿만'],['ai','템플릿과 AI 그림']];
@@ -3224,7 +3214,8 @@ async function topicMat(w){
 }
 /* 카테고리 소개말에서 화면 이야기는 빼고 글의 성격만 알려 줘요 */
 const writerOf=()=>{const c=catOf(P);return `너는 한국어 유튜브 영상의 내레이션 작가야. 한 사람이 시청자에게 처음부터 끝까지 이어서 들려주는 말을 써.\n영상 종류: ${c.n} (${c.desc})${chRule().replace('마지막 장면 내레이션','글의 마지막')}`};
-const STORY_RULE=w=>{const tn=w.tone||TONES[0],yo=/존댓말/.test(tn);return `[글 쓰는 법]
+/* w.voice: AI가 정한 말투. 직접 넣은 글처럼 정한 말투가 없으면 그 글의 말투를 이어 가요 */
+const STORY_RULE=w=>{const v=w.voice;return `[글 쓰는 법]
 - 문단은 앞 문단이 남긴 궁금증이나 결론을 받아서 시작해. 문단 순서를 바꾸면 말이 안 될 만큼 이어져야 해.
 - 왜 그런지, 그래서 어떻게 되는지를 빼놓지 마. 결론만 나열하지 마.
 - 예시는 하나를 골라 끝까지 끌고 가. 대목마다 새 예시를 꺼내지 마.
@@ -3232,7 +3223,7 @@ const STORY_RULE=w=>{const tn=w.tone||TONES[0],yo=/존댓말/.test(tn);return `[
 - 소리 내어 읽을 말이야. 한 문장에 생각 하나, 60자 안팎까지. 짧은 문장만 뚝뚝 끊어 늘어놓지도 마.
 - 같은 말을 되풀이하지 마. 「이번 영상에서는」, 「알아보겠습니다」, 「정리하면」 같은 빈말은 쓰지 마.
 - 첫 문장은 시청자가 겪는 일이나 뜻밖의 사실로 시작해. 끝은 오늘 해 볼 한 가지나 기억할 한 가지로 맺어.
-- 말투: ${tn}.${yo?' ~요, ~죠, ~거든요를 섞어 옆에서 이야기하듯 써.':' ~요 체는 쓰지 마.'} 같은 끝맺음이 세 번 넘게 이어지지 않게 해.${VERT()?'\n- 세로 쇼츠야. 첫 문장에서 바로 붙잡고, 한 가지 이야기만 짧고 빠르게 끝내.':''}
+- 말투: ${v?`${v.t.replace(/[.\s]+$/,'')}.${v.yo?' ~요, ~죠, ~거든요를 섞어 옆에서 이야기하듯 써.':' ~습니다로 끝맺고 ~요 체는 쓰지 마.'}`:'지금 글의 말투와 끝맺음을 그대로 이어 가.'} 같은 끝맺음이 세 번 넘게 이어지지 않게 해.${VERT()?'\n- 세로 쇼츠야. 첫 문장에서 바로 붙잡고, 한 가지 이야기만 짧고 빠르게 끝내.':''}
 - 제목, 소제목, 번호, 괄호 설명, 화면 지시, 마크다운은 쓰지 마. 말할 문장만 문단으로 써.`};
 const cleanStory=t=>String(t||'').replace(/```\w*/g,'').replace(/\*\*/g,'').replace(/^\s*(#+|[-•]|\d+[.)])\s+/gm,'').replace(/\n{3,}/g,'\n\n').trim();
 async function writeStory(){
@@ -3246,17 +3237,21 @@ async function writeStory(){
     about=`주제: ${w.topic}\n꼭 넣을 내용: ${w.extra||'없음'}\n고른 방향: 제목 "${o.title}", 관점 "${o.angle}", 첫마디 "${o.hook}", 흐름 ${o.outline.join(' → ')}`;
   }else{src=(w.paste||'').trim().slice(0,30000);if(!src){toast('글을 먼저 붙여넣어 주세요');return}}
   samePrj(id);
-  const mins=wMins(w),goal=Math.round(mins*60*CPS()*.95/10)*10;
   const given=`${about}${src?`${about?'\n\n':''}[원문]\n${src}\n[원문 끝]`:''}`;
   const truth=src?'원문에 없는 사실, 숫자, 후기, 사례는 지어내지 마. 원문에서 의견이나 추정이라고 한 것은 의견이나 추정이라고 밝혀.':'확실하지 않은 숫자, 이름, 연도, 사례는 쓰지 마. 꾸며 낸 예시는 「예를 들어」라고 밝혀.';
   /* 이야기 순서 */
   say('2/4 이야기 순서를 잡고 있어요…');
-  const plan=await ask(`${writerOf()}\n\n${given}\n\n${lenTxt(mins)} 영상으로 만들 거야. 아직 대본은 쓰지 말고 이야기의 뼈대만 잡아.
+  const plan=await ask(`${writerOf()}\n\n${given}\n\n${VERT()?'세로 쇼츠':'가로 유튜브 영상'}로 만들 거야. 아직 대본은 쓰지 말고 이야기의 뼈대만 잡아.
 - 영상 전체가 답할 질문을 하나만 정해. 다 담으려 하지 말고, 이 질문에 답하는 데 필요 없는 내용은 버려.
-- 대목은 ${mins<=1?'3~4':mins<=3?'5~8':mins<=5?'7~10':'9~14'}개. 대목마다 앞 대목에서 왜 이 말이 나오는지 이유가 있어야 해. 이유를 못 대면 빼거나 순서를 바꿔.
+- 영상 길이(seconds)는 내용을 보고 네가 정해. ${VERT()?'20초에서 180초':'90초에서 900초'} 사이에서, 질문에 충분히 답하는 데 필요한 만큼만. 내용이 적으면 짧게 끝내고 억지로 늘리지 마. 내용이 많으면 이유와 예시까지 말할 시간을 줘.
+- 말투(tone)도 내용과 시청자를 보고 네가 정해. 예: 사연과 감상은 차분하고 여운 있게, 따라 하는 방법은 옆에서 알려 주듯, 소식은 또렷하게. ending은 문장 끝맺음으로 「습니다」나 「요」 중 하나.${(c=>c&&c.tone?`\n- 이 채널의 기본 말투는 「${c.tone}」야. 끝맺음은 여기에 맞추고 분위기만 내용에 맞게 조절해.`:'')(chGet(P.chan))}
+- 주어진 내용에 원하는 길이나 말투를 따로 적어 두었으면 그것을 먼저 따라.
+- 대목은 정한 길이에 맞게 ${VERT()?'3~8':'5~14'}개. 대목마다 앞 대목에서 왜 이 말이 나오는지 이유가 있어야 해. 이유를 못 대면 빼거나 순서를 바꿔.
 - ${truth}
-JSON 하나만 출력: {"title":"30자 이내 영상 제목","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
+JSON 하나만 출력: {"title":"30자 이내 영상 제목","seconds":0,"tone":"말투를 한 문장으로","ending":"습니다","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
   samePrj(id);if(!Array.isArray(plan.steps)||!plan.steps.length)throw {message:'이야기 순서를 받지 못했어요. 다시 눌러 주세요.'};
+  const sec=planSec(plan.seconds),goal=Math.round(sec*CPS()*.95/10)*10;
+  w.voice={t:String(plan.tone||'').trim()||'차분하고 자연스럽게',yo:/요/.test(String(plan.ending||''))};
   /* 한 편으로 쓰기 */
   const a=await askText('3/4 시나리오를 쓰고 있어요…',`${writerOf()}\n\n${given}\n\n[이야기 뼈대]\n질문: ${plan.question||''}\n답: ${plan.answer||''}\n예시: ${plan.example||''}\n${plan.steps.map((x,i)=>`${i+1}. ${x.say||''} (앞과 이어지는 이유: ${x.because||''})`).join('\n')}\n정확히 옮길 것: ${(plan.facts||[]).join(' / ')||'없음'}\n\n이 뼈대로 내레이션을 처음부터 끝까지 한 편의 글로 써. 길이는 공백 빼고 ${goal}자 안팎.\n${truth}\n\n${STORY_RULE(w)}\n내레이션 글만 출력해.`);
   samePrj(id);
@@ -3267,7 +3262,7 @@ JSON 하나만 출력: {"title":"30자 이내 영상 제목","question":"답할 
   /* 직접 적은 제목은 두고, 처음 이름이나 AI가 지은 제목만 바꿔요 */
   if(plan.title&&(!P.title||/^새 영상( \d+)?$/.test(P.title)||P.title===sample().title||P.title===v.autoTitle)){P.title=v.autoTitle=String(plan.title);$('ptitle').value=P.title}
   P.topic=topic?w.topic:link?w.url:P.title;
-  v.storyOld=v.story||'';v.story=r.text;v.notes=r.notes;v.fix='';v.made=0;v.stage='story';say('');renderWiz();touch();window.scrollTo({top:0});
+  v.voice=w.voice;v.storyOld=v.story||'';v.story=r.text;v.notes=r.notes;v.fix='';v.made=0;v.stage='story';say('');renderWiz();touch();window.scrollTo({top:0});
 }
 /* 고친 글이 망가져서 오면 앞서 쓴 글을 그대로 써요 */
 async function rereadStory(w,text,given,truth,more,label){
@@ -3289,7 +3284,7 @@ async function fixStory(){
   const w=W(),id=P.id,old=(w.story||'').trim(),q=(w.fix||'').trim();
   if(!q){toast('고치고 싶은 점을 적어 주세요');return}if(!old){toast('시나리오가 비어 있어요');return}
   const src=w.src==='link'?w.read&&w.read.url===w.url&&w.read.text||'':w.src==='topic'?await topicMat(w):(w.paste||'').trim().slice(0,30000);
-  const r=await askText('시나리오를 고치고 있어요…',`${writerOf()}\n\n${src?`[원문]\n${src}\n[원문 끝]\n\n`:''}[지금 시나리오]\n${old}\n[지금 시나리오 끝]\n\n이렇게 고쳐 줘: ${q}\n- 말한 부분만 고치고, 나머지 문장은 그대로 둬.\n- 고친 자리의 앞뒤가 자연스럽게 이어지게 해.\n- ${src?'원문이나 지금 시나리오에 없는':'확실하지 않은'} 사실은 지어내지 마.\n\n${STORY_RULE(w)}\n고친 시나리오 전체만 출력해.`);
+  const r=await askText('시나리오를 고치고 있어요…',`${writerOf()}\n\n${src?`[원문]\n${src}\n[원문 끝]\n\n`:''}[지금 시나리오]\n${old}\n[지금 시나리오 끝]\n\n이렇게 고쳐 줘: ${q}\n- 말한 부분만 고치고, 나머지 문장은 그대로 둬.\n- 말투나 길이를 바꿔 달라는 말이면 글 전체를 그렇게 고치고, 아래 말투 규칙보다 먼저 따라.\n- 고친 자리의 앞뒤가 자연스럽게 이어지게 해.\n- ${src?'원문이나 지금 시나리오에 없는':'확실하지 않은'} 사실은 지어내지 마.\n\n${STORY_RULE(w)}\n고친 시나리오 전체만 출력해.`);
   samePrj(id);const t=cleanStory(r.t.replace(/^\s*\[[^\]\n]*\]\s*/,'')),v=W();
   if(!t)throw {message:'고친 글을 받지 못했어요. 다시 눌러 주세요.'};
   v.storyOld=old;v.story=t;v.notes=[];v.fix='';say('');renderWiz();touch();toast('시나리오를 고쳤어요');
