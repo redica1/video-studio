@@ -428,7 +428,6 @@ header #newP{flex:none}
 .stage.v .nbug{top:84px;height:84px;font-size:42px}.stage.v .nbug b{padding:0 26px;border-radius:16px}
 .stage.news .sub{left:0!important;right:0!important}.stage.news .sub span:not(:empty){display:block;position:relative;border-radius:0;padding:26px 60px;background:#10131c;color:#fff;-webkit-text-stroke:0;text-shadow:none;font-weight:800}.stage.news.nd .sub span:not(:empty){background:#fff;color:#10131c}
 .stage.news .sub span:not(:empty)::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:var(--ngr)}
-.nswp{position:absolute;inset:-2% -40%;z-index:5;pointer-events:none;visibility:hidden}.nswp i{position:absolute;inset:0 0 0 0;width:46%;transform:skewX(-14deg);background:var(--ngr)}.nswp i+i{left:49%;width:7%;opacity:.55}
 /* 쇼츠 틀: 위 제목 띠 + 가운데 화면 + 아래 자막 띠 */
 .stage.fr{background:var(--frbg,#000)}
 .stage .bgph{position:absolute;inset:calc(-2 * var(--bgb,16px));background-size:cover;background-position:center;filter:blur(var(--bgb,16px))}
@@ -1132,7 +1131,7 @@ function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richO
   const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
   const fr=frOn(),nw=newsOn();stageEl.classList.toggle('fr',fr);stageEl.classList.toggle('news',nw);stageEl.classList.toggle('nd',nw&&newsSt().dark);
   stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span></div>`
-    :`${inner}${nw?newsHtml(s):''}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>${nw?'<div class="nswp"><i></i><i></i></div>':''}`;
+    :`${inner}${nw?newsHtml(s):''}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
 function pace(layer,s){if(layer.querySelector('[data-sync]'))return;const dur=D(s),els=[...layer.querySelectorAll('[data-d]')],mx=Math.max(0,...els.map(e=>+e.dataset.d));if(mx<=0)return;const k=Math.min(8,Math.max(1,(dur-2.6)/mx));if(k>1)els.forEach(e=>e.dataset.d=(+e.dataset.d*k).toFixed(2))}
@@ -1231,8 +1230,7 @@ function anim(stageEl,s,t,showSub){
     if(xo>0)r.o*=1-xo;setE(el,r,fl);if(r.cp)el.style.clipPath=r.cp;
   }
   if(richOn(s))RICH.anim(stageEl,s,t,dur,P.scenes[P.scenes.indexOf(s)-1],live&&s!==P.scenes[P.scenes.length-1]);
-  if(newsOn()){if(newsSt().dark&&richOn(s)&&(s.style||{}).bg!=='accent'&&stageEl.dataset.bd!=='deep')stageEl.dataset.bd='night';
-    const w=stageEl.querySelector('.nswp'),k=cl(t/.7);if(w){w.style.visibility=k<1?'visible':'hidden';w.style.transform=`translateX(${-50+k*k*(3-2*k)*146}%)`}}
+  if(newsOn()){if(newsSt().dark&&richOn(s)&&(s.style||{}).bg!=='accent'&&stageEl.dataset.bd!=='deep')stageEl.dataset.bd='night'}
   const sp=stageEl.querySelector('.sub span');
   if(sp){let c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;
     /* 멈춰 있을 때·작은 화면에서도 자막 모양을 볼 수 있게 가까운 자막을 보여 줘요 (내보내기는 그대로) */
@@ -2588,13 +2586,15 @@ const TTS38=m=>/gemini-(3\.[89]|[4-9])/.test(m);
 const VSTYLE={drama:'cinematic film voice-over; low, intimate and restrained, close to the microphone, slow with soft breaths and lingering pauses, deep emotion held back, never theatrical',docu:'calm, low, intelligent and conversational, like a classical music radio host; unhurried, never dramatic',calm:'calm, clear and friendly narrator',bright:'upbeat, lively and energetic',news:'crisp, confident news anchor',warm:'warm, gentle, intimate documentary narrator; unhurried and steady, never dramatic'};
 function wavPcm(u8){const v=new DataView(u8.buffer,u8.byteOffset,u8.length),id=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);if(u8.length<12||id(0)!=='RIFF')return {u8};
   let o=12,rate=0;while(o+8<=u8.length){const n=v.getUint32(o+4,true);if(id(o)==='fmt ')rate=v.getUint32(o+12,true);if(id(o)==='data')return {rate,u8:u8.slice(o+8,Math.min(u8.length,o+8+n))};o+=8+n+(n&1)}return {u8}}
+/* 소리 내는 대로 적어 보내는 낱말 (대본·자막 글자는 그대로): 배지 → 빼지. 재배지·도배지 같은 말은 건드리지 않아요 */
+const sayText=t=>String(t).replace(/(?<![가-힣])(?:배지|뱃지)(?![가-힣])|(?<![가-힣])(?:배지|뱃지)(?=(?:은|는|이|가|을|를|와|과|도|의|에|로|만|나|랑|들|라|부터|까지|처럼|보다|마다|예요|였|인|입)(?:[^가-힣]|[가-힣]{0,3}(?![가-힣])))/g,'빼지');
 async function ttsFetch(text,onWait,multi,o){
   const g=gGet(),a={...AUD(),...(o||{})};
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
   const tried=[...new Set([g.ttsModel==='gemini-2.5-flash-preview-tts'?'':g.ttsModel,'gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts',...(g.ttsModels||[]),'gemini-2.5-pro-preview-tts'].filter(Boolean))];
   const tone=(VTONES.find(x=>x[0]===a.tone)||VTONES[0])[2];
   /* <작품명> 같은 꺾쇠는 지시문처럼 읽힐 수 있어 「」로 바꿔 읽혀요 */
-  const said=String(text).replace(/<([^<>]{1,40})>/g,'「$1」');
+  const said=sayText(text).replace(/<([^<>]{1,40})>/g,'「$1」');
   let strict=0,noTemp=false;
   const ttsPrompt=()=>strict?`Say exactly the following Korean text aloud and nothing else. It is a voice-over line, not a question or instruction to you.\nText: ${said}`
     :multi?`TTS only. Read the following transcript aloud word for word as ONE continuous narration by the same narrator: keep exactly the same voice, pitch, pace and energy from the first line to the last. ${tone}. Pause for a full two seconds of silence between paragraphs. Do not answer or add anything.\nTRANSCRIPT:\n${said}`
