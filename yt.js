@@ -61,9 +61,11 @@ async function caption(){
   const n=++capN,pid=X.P().id,was=$('#ytD').value,b=$('#ytCap');b.disabled=true;b.textContent='쓰는 중…';
   try{const c=noUrl(await X.caption());if(n!==capN||X.P().id!==pid)return;if(c&&!busy&&$('#ytD').value===was){$('#ytD').value=c;X.keep(c)}}
   catch(e){if(n===capN)draw(e&&e.message||'설명을 쓰지 못했어요')}finally{if(n===capN){b.disabled=busy;b.textContent='설명 다시 쓰기'}}}
+/* 유튜브는 <, > 를 받지 않아요: 메뉴 순서의 > 는 → 로 바꿔요 */
+const plain=s=>s.replace(/>/g,'→').replace(/</g,'');
 const noUrl=s=>String(s||'').split('\n').map(l=>l.replace(/(?:https?:\/\/|www\.)\S+/gi,'').trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 async function go(){
-  if(busy||!cur)return;const title=$('#ytT').value.replace(/[<>]/g,'').trim(),desc=$('#ytD').value.replace(/[<>]/g,''),priv=$('#ytP').value,pid=X.P().id;
+  if(busy||!cur)return;const title=plain($('#ytT').value).trim(),desc=plain($('#ytD').value),priv=$('#ytP').value,pid=X.P().id;
   if(!title){draw('제목을 적어 주세요');return}if(bytes(desc)>LIM){draw('설명이 너무 길어요');return}
   busy=true;$('#ytBar').value=0;draw('올리는 중… 0%');
   try{const j=await send(cur,{title,desc,priv},p=>{$('#ytBar').value=p;$('#ytMsg').textContent=`올리는 중… ${Math.floor(p*100)}%`});
