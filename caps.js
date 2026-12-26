@@ -5,6 +5,6 @@ window.CAPS=(()=>{let p=null;const MAX=80,ch=window.BroadcastChannel?new Broadca
   const all=async()=>{try{return (await run('readonly',s=>s.getAll())).sort((a,b)=>b.at-a.at)}catch{return []}};
   const say=()=>ch&&ch.postMessage(1);
   return {all,
-    async add(blob){const o={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),blob};try{await run('readwrite',s=>s.put(o));for(const x of (await all()).slice(MAX))await run('readwrite',s=>s.delete(x.id));say();return o.id}catch{return null}},
+    async add(blob,x){const o={...x,id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),blob};try{await run('readwrite',s=>s.put(o));for(const x of (await all()).slice(MAX))await run('readwrite',s=>s.delete(x.id));say();return o.id}catch{return null}},
     async del(id){try{await run('readwrite',s=>s.delete(id))}catch{}say()},
     on(f){if(ch)ch.onmessage=f}}})();
