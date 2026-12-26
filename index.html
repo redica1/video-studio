@@ -329,7 +329,7 @@ header #newP{flex:none}
 .stage .w{display:inline-block;white-space:pre}
 .stage .xov{position:absolute;inset:0;background:var(--acp);transform:scaleX(0);pointer-events:none}
 .sub{position:absolute;left:0;right:0;bottom:70px;text-align:center;transform:translateY(var(--suby,0px));font-family:Pretendard,'Noto Sans KR',sans-serif}
-.sub span{display:inline-block;background:var(--subbg,rgba(0,0,0,.86));color:var(--subfg,#fff);text-shadow:var(--subsh,none);-webkit-text-stroke:var(--substk,0);paint-order:stroke fill;font-size:calc(58px * var(--subk,1));font-weight:700;padding:10px 30px;border-radius:8px;line-height:1.3}
+.sub span{display:inline-block;background:var(--subbg,rgba(0,0,0,.86));color:var(--subfg,#fff);text-shadow:var(--subsh,none);-webkit-text-stroke:var(--substk,0);paint-order:stroke fill;font-size:calc(58px * var(--subk,1));font-weight:700;padding:10px 30px;border-radius:var(--subr,8px);line-height:1.3}
 .sub span:empty{display:none}
 .sub span i{font-style:normal;transition:opacity .12s}
 .sub span.fx-pop{animation:subpop .3s cubic-bezier(.2,1.4,.4,1)}@keyframes subpop{0%{transform:scale(.55);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -433,7 +433,7 @@ header #newP{flex:none}
 .stage.fr .sub{transform:none;top:var(--frst,1540px);height:var(--frsh,380px);bottom:auto;left:0;right:0;padding:0 40px;display:flex;align-items:var(--frsa,center);justify-content:center;z-index:4;background:var(--frsbg,transparent)}
 .stage.fr .sub span{background:transparent;text-shadow:var(--frss,none);-webkit-text-stroke:var(--subst,0);paint-order:stroke fill;color:var(--frsf,#fff);font-size:calc(70px * var(--subk,1));font-weight:800;padding:0 0 var(--frspb,0px)}.stage.v .sub.mid{top:62%}
 .stage.v .hd{font-size:120px}.stage.v .ttl{font-size:78px;margin-bottom:70px}.stage.v .big{font-size:250px}.stage.v .q{font-size:100px}.stage.v .qtx{font-size:84px}
-.stage.v .stp{zoom:.62}.stage.v .bars{zoom:.68}.stage.v .phone{zoom:.86}.stage.v .flw{zoom:.54}.stage.v .tln{zoom:.6}.stage.v .irow{zoom:.62}.stage.v .sbx,.stage.v .srl{zoom:.78}.stage.v .rkl{zoom:.84}.stage.v .ph0{zoom:.7}
+.stage.v .stp{zoom:.62}.stage.v .bars{gap:56px}.stage.v .br{grid-template-columns:minmax(0,1fr) auto;gap:14px 24px}.stage.v .br .n{text-align:left;font-size:60px}.stage.v .br .tr{grid-column:1/-1;grid-row:2;height:100px}.stage.v .br .v{font-size:84px}.stage.v .phone{zoom:.86}.stage.v .flw{zoom:.54}.stage.v .tln{zoom:.6}.stage.v .irow{zoom:.62}.stage.v .sbx,.stage.v .srl{zoom:.78}.stage.v .rkl{zoom:.84}.stage.v .ph0{zoom:.7}
 .stage.v .cmp{flex-direction:column;gap:30px;zoom:.86}.stage.v .vs{transform:rotate(90deg)}
 .stage.v .imgw.real{padding:240px 60px 520px}
 .stage.v .capn{left:60px;top:260px}
@@ -631,12 +631,12 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="rich.js?v=3"></script>
+<script src="rich.js?v=4"></script>
 <script src="gdsync.js?v=6"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=7"></script>
-<script src="tpls.js?v=3"></script>
-<script src="icons.js?v=3"></script>
+<script src="tpls.js?v=4"></script>
+<script src="icons.js?v=4"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -1036,7 +1036,7 @@ function build(s){
   return '';
 }
 /* 추가 템플릿(tpls.js)을 모든 영상 종류에 넣어요 */
-TPLX.setup({esc:x=>esc(x),lines,br,hl:hlText,num:parseNum,fmt,ic:x=>icSvg(x)},TPL,CATS);
+TPLX.setup({esc:x=>esc(x),lines,br,hl:hlText,num:parseNum,fmt,ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()},TPL,CATS);
 /* 자막 모양 (모든 장면 공통) */
 const SUB_BG=[['#000000','검정'],['#ffffff','흰색'],['#facc15','노랑'],['acc','포인트 색'],['none','없음 (그림자)']];
 const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['acc','포인트 색']];
@@ -1065,7 +1065,8 @@ const subStkUI=()=>{const q=subSt();return `<label class="f" for="subSw">자막 
 const subFxUI=()=>`<label class="f">자막 효과</label><div class="chips">${SUB_FX.map(([k,n])=>`<button class="chip" data-subfx="${k}" aria-pressed="${(subSt().fx||'none')===k}">${n}</button>`).join('')}</div>`;
 const SUB_LOOK=[['box','박스'],['outline','외곽선 (쇼츠)'],['shadow','그림자만']];
 const hexA=(h,a)=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
-function subVars(s){const q=subSt(),ac=((s&&s.style&&s.style.ac)||DSTYLE.ac);const bg=q.bg==='acc'?ac:q.bg,fg=q.fg==='acc'?ac:q.fg,sw=+q.sw||0,stk=sw?`${sw}px ${q.sc||'#000000'}`:'',k=`;--subk:${+q.k||1};--suby:${+q.y||0}px`+(stk?`;--substk:${stk};--subst:${stk}`:'');
+const subRd=()=>{const v=subSt().rd;return v==null?8:+v||0};
+function subVars(s){const q=subSt(),ac=((s&&s.style&&s.style.ac)||DSTYLE.ac);const bg=q.bg==='acc'?ac:q.bg,fg=q.fg==='acc'?ac:q.fg,sw=+q.sw||0,stk=sw?`${sw}px ${q.sc||'#000000'}`:'',k=`;--subk:${+q.k||1};--subr:${subRd()}px;--suby:${+q.y||0}px`+(stk?`;--substk:${stk};--subst:${stk}`:'');
   if(q.look==='outline')return `;--subbg:transparent;--subfg:${fg};--subsh:0 6px 14px rgba(0,0,0,.45);--substk:${Math.round(12*(+q.k||1))}px ${q.bg==='none'||q.bg==='#ffffff'?'#000':bg}`+k;
   if(q.look==='shadow')return `;--subbg:transparent;--subfg:${fg};--subsh:0 3px 12px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)`+k;
   return (q.bg==='none'?`;--subbg:transparent;--subfg:${fg};--subsh:0 3px 12px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)`:`;--subbg:${hexA(bg,q.op)};--subfg:${fg};--subsh:none`)+k}
@@ -1093,12 +1094,12 @@ function kinWords(root){
       else if(c.nodeType===1&&c.tagName!=='BR')walk(c)})};
     walk(el);if(n>1)el.dataset.kin=n});
 }
-const richOn=s=>!!(window.RICH&&(s.style||{}).look==='rich'&&!VERT()&&!hasCuts(s)&&modeOf(s)==='tpl');
+const richOn=s=>!!(window.RICH&&(s.style||{}).look==='rich'&&!hasCuts(s)&&modeOf(s)==='tpl');
 const setLook=(s,v)=>{s.style={...DSTYLE,...s.style,look:v};if(v==='rich')s.style.trans='cut';else if(s.style.trans==='cut')s.style.trans=DSTYLE.trans};
 const richOwn=s=>richOn(s)&&RICH.has(s);
 /* 장면 효과음 목록 [시각(초), 종류, 크기]. 「움직임에 맞춤」이면 요소가 나타나는 때마다, 아니면 장면 시작에 하나 */
 const sfxList=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(!richOn(s))return P.scenes[0]===s?[]:[[.05,'swish',.45]];RICH.setup(richCtx);return RICH.sfx(s,D(s),P.scenes[0]===s)};
-const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x)};
+const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()};
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
   const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
@@ -1737,6 +1738,7 @@ function renderInsp(){
   <label class="f" for="subY">자막 높이 <b id="subYV">${(+q.y||0)<0?'위로 '+(-q.y):(+q.y||0)>0?'아래로 '+q.y:'기본'}</b></label><div class="mvz"><span>↑ 위로</span><input type="range" id="subY" min="-700" max="60" step="10" value="${+q.y||0}"><span>아래로 ↓</span></div>
   <label class="f">${q.look==='outline'?'외곽선 색':'자막 배경'}</label><div class="chips">${SUB_BG.map(([k,n])=>`<button class="chip" data-subbg="${k}" aria-pressed="${q.bg===k}">${n}</button>`).join('')}<input type="color" id="subBgC" value="${/^#/.test(q.bg)?q.bg:'#000000'}" aria-label="자막 배경 색 직접 고르기"></div>
   ${q.bg==='none'?'':`<label class="f" for="subOp">자막 배경 진하기 ${Math.round(q.op*100)}%</label><input type="range" id="subOp" min="0.2" max="1" step="0.05" value="${q.op}">`}
+  ${q.bg==='none'||q.look!=='box'?'':`<label class="f" for="subRd">자막 배경 모서리 둥글게 <b id="subRdV">${subRd()||'없음'}</b></label><input type="range" id="subRd" min="0" max="60" step="2" value="${subRd()}">`}
   <label class="f">자막 글자 색</label><div class="chips">${SUB_FG.map(([k,n])=>`<button class="chip" data-subfg="${k}" aria-pressed="${q.fg===k}">${n}</button>`).join('')}<input type="color" id="subFgC" value="${/^#/.test(q.fg)?q.fg:'#ffffff'}" aria-label="자막 글자 색 직접 고르기"></div>`})()}${frOn()?`<label class="f" for="subK">자막 크기 ${Math.round(subSt().k*100)}%</label><input type="range" id="subK" min="0.7" max="1.6" step="0.05" value="${subSt().k}">`:''}
   <div class="row" style="margin-top:6px"><label class="hint" for="fld-submax" style="margin:0">자막 한 줄 최대</label><select id="fld-submax" style="width:auto">${[12,14,16,18,20,24].map(n=>`<option value="${n}"${(P.subMax||16)===n?' selected':''}>${n}자</option>`).join('')}</select><span class="hint" style="margin:0">모든 장면</span></div>
   <label class="f" for="fld-dur">장면 길이 (초) · 비우면 자동 ${baseDur(s).toFixed(1)}초${ttsOk(s)?' (목소리 길이)':''}</label><input type="number" id="fld-dur" min="1" max="120" step="0.5" value="${s.dur??''}" placeholder="자동">
@@ -1746,7 +1748,7 @@ function renderInsp(){
   <div class="row" style="margin-top:6px"><button class="btn sm grow" id="sfxAutoAll">모든 장면 효과음을 움직임에 맞추기</button></div>
   <hr>
   <label class="f" for="fld-pre">스타일 묶음 · 모든 장면에 적용</label><div class="row"><select id="fld-pre" class="grow">${c.presets.map((p,i)=>`<option value="${i}"${(P.preset|0)===i?' selected':''}>${esc(p.n)}</option>`).join('')}</select><button class="btn sm" id="preGo">적용</button></div>
-  <label class="f" for="fld-look">화면 꾸미기</label><div class="row"><select id="fld-look" class="grow"><option value="">기본 (흰 바탕·글자)</option><option value="rich"${st.look==='rich'?' selected':''}>입체 모션 (카드·색면·말에 맞춘 움직임)</option></select><button class="btn sm" id="lookAll">모든 장면에</button></div>${st.look==='rich'&&VERT()?'<p class="hint">입체 모션은 지금 가로 영상에서만 보여요.</p>':''}
+  <label class="f" for="fld-look">화면 꾸미기</label><div class="row"><select id="fld-look" class="grow"><option value="">기본 (흰 바탕·글자)</option><option value="rich"${st.look==='rich'?' selected':''}>입체 모션 (카드·색면·말에 맞춘 움직임)</option></select><button class="btn sm" id="lookAll">모든 장면에</button></div>
   <label class="f">배경</label><div class="chips">${richOn(s)?BDS.map(([k,n])=>`<button class="chip" data-bd="${k}" aria-pressed="${(st.bg==='accent'?'deep':st.bd||'')===k}">${n}</button>`).join(''):Object.entries(BG).map(([k,v])=>`<button class="chip" data-bg="${k}" aria-pressed="${st.bg===k}">${v.n}</button>`).join('')}</div>
   <label class="f">포인트 색</label><div class="chips">${ACS.map(([c,n])=>`<button class="sw" data-ac="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${st.ac===c}"></button>`).join('')}<input type="color" id="fld-ac" value="${esc(st.ac)}" aria-label="색 직접 고르기"></div>
   <label class="f" for="fld-font">글꼴</label><select id="fld-font">${FONTS.map(([f,n])=>`<option value="${f}"${st.font===f?' selected':''} style="font-family:'${f}'">${n}</option>`).join('')}</select>
@@ -1803,6 +1805,7 @@ insp.addEventListener('input',e=>{
   else if(el.id==='fld-dur'){const v=parseFloat(el.value);s.dur=v>0?v:null;changed()}
   else if(el.id==='fld-ip'){s.imgPrompt=el.value;touch()}
   else if(el.id==='subK'){const q=subSt();q.k=+el.value;P.subSt=q;const lb=el.previousElementSibling;if(lb)lb.textContent=`자막 크기 ${Math.round(q.k*100)}%`;mountMain();drawThumb(sel);touch()}
+  else if(el.id==='subRd'){const q=subSt();q.rd=+el.value;P.subSt=q;const lb=$('subRdV');if(lb)lb.textContent=q.rd||'없음';mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},400);touch()}
   else if(el.id==='subOp'||el.id==='subBgC'||el.id==='subFgC'){const q=subSt();if(el.id==='subOp')q.op=+el.value;else if(el.id==='subBgC')q.bg=el.value;else q.fg=el.value;P.subSt=q;const lb=el.id==='subOp'&&el.previousElementSibling;if(lb)lb.textContent=`자막 배경 진하기 ${Math.round(q.op*100)}%`;mountMain();drawThumb(sel);touch()}
   else if(el.id==='fld-ac'){s.style.ac=el.value;insp.querySelectorAll('[data-ac]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ac===el.value));changed()}
 });
@@ -2872,7 +2875,7 @@ function vxSub(g,s,tx){
   g.save();g.font=`700 ${fs}px Pretendard,'Noto Sans KR',sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
   const ln=[];for(const w of tx.split(/\s+/)){const c=ln.length?ln[ln.length-1]+' '+w:w;if(ln.length&&g.measureText(c).width<=maxW)ln[ln.length-1]=c;else ln.push(w)}
   const lh=fs*1.3,bh=lh*ln.length+20,bw=Math.max(...ln.map(x=>g.measureText(x).width))+60,x=W/2,y=(q.pos==='mid'?H*(v?.62:.58):H-(v?400:70)-bh)+(+q.y||0);
-  const bg=vxVar(css,'subbg');if(bg&&bg!=='transparent'){g.fillStyle=bg;g.beginPath();g.roundRect(x-bw/2,y,bw,bh,8);g.fill()}
+  const bg=vxVar(css,'subbg');if(bg&&bg!=='transparent'){g.fillStyle=bg;g.beginPath();g.roundRect(x-bw/2,y,bw,bh,Math.min(subRd(),bh/2));g.fill()}
   const stk=css.match(/--substk:([\d.]+)px ([^;]*)(?![\s\S]*--substk)/),sh=/--subsh:none/.test(css)?null:/0 6px 14px/.test(css)?['rgba(0,0,0,.45)',14,6]:['rgba(0,0,0,.85)',12,3];
   ln.forEach((t,i)=>{const ty=y+10+lh*(i+.5);if(sh){g.shadowColor=sh[0];g.shadowBlur=sh[1];g.shadowOffsetY=sh[2]}
     if(stk&&+stk[1]){g.lineWidth=+stk[1];g.strokeStyle=stk[2];g.strokeText(t,x,ty);g.shadowColor='transparent'}
@@ -3267,8 +3270,8 @@ async function claudeFetchDoc(url,onTick){
 const samePrj=id=>{if(P.id!==id)throw {message:'다른 영상으로 바뀌어서 멈췄어요. 원래 영상에서 다시 눌러 주세요.'}};
 const stLen=t=>String(t||'').replace(/\s/g,'').length;
 const stLenTxt=n=>`공백 빼고 ${n.toLocaleString()}자 · 약 ${Math.floor(n/CPS()/60)}분 ${Math.round(n/CPS()%60)}초`;
-/* 화면 고르기: 입체 모션(rich.js)은 가로 영상에서만 */
-const canRich=()=>!!(window.RICH&&!VERT()&&typeof setLook==='function');
+/* 화면 고르기: 입체 모션(rich.js)은 가로·세로 모두 */
+const canRich=()=>!!(window.RICH&&typeof setLook==='function');
 const VIS=()=>[...(canRich()?[['rich','입체 모션']]:[]),['basic',canRich()?'기본 템플릿':'템플릿만'],['ai','템플릿과 AI 그림']];
 const visOf=w=>{const v=VIS().map(x=>x[0]);return v.includes(w.vis)?w.vis:v[0]};
 const say=m=>{$('aiProg').textContent=m};
@@ -3414,7 +3417,7 @@ function groupScenes(ss,list){
   return out;
 }
 /* 비어 있거나 쓸 수 없는 화면은 글자 화면으로 바꿔요 */
-const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2,map:1,place:2,line:3,cal:1,noti:1,toggle:1,crowd:1,talk:2,funnel:2};
+const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2,map:1,place:2,line:3,cal:1,noti:1,toggle:1,crowd:1,talk:2,funnel:2,blocks:2,phone:1,memo:2};
 function safeScene(x,s,ok,keep){
   const plain={...s,media:'motion',tpl:'title',f:{kicker:'',headline:headCut(s.narration),sub:''}};
   if(!x)return plain;
@@ -3423,7 +3426,7 @@ function safeScene(x,s,ok,keep){
   const f=r.f,n=lines(f.items).length,num=v=>{const m=String(v||'').match(/\d[\d,.]*/);return !!m&&s.narration.replace(/,/g,'').includes(m[0].replace(/,/g,'').replace(/\.$/,''))};
   if(TPL_NEED[r.tpl]&&n<TPL_NEED[r.tpl])return plain;
   if(r.tpl==='count'&&!num(f.num)||r.tpl==='donut'&&!num(f.pct)||(r.tpl==='bars'||r.tpl==='line')&&!lines(f.items).every(l=>num(l.split(':').pop()))||r.tpl==='cal'&&!lines(f.items).every(l=>num(l.split('|')[0])))return plain;
-  if(r.tpl==='compare'&&!(lines(f.li).length&&lines(f.ri).length)||r.tpl==='strike'&&!(f.before&&f.after)||r.tpl==='before'&&!(f.b&&f.a))return plain;
+  if(r.tpl==='compare'&&!(lines(f.li).length&&lines(f.ri).length)||r.tpl==='strike'&&!(f.before&&f.after)||r.tpl==='before'&&!(f.b&&f.a)||r.tpl==='ox'&&!(f.o&&f.x)||r.tpl==='coupon'&&!f.name||r.tpl==='post'&&!f.text||r.tpl==='warn'&&!f.text)return plain;
   ICX.tidy(r.tpl,f,keep);
   const main={title:'headline',focus:'headline',question:'q',quote:'q',search:'query'}[r.tpl];
   return main&&!String(f[main]||'').trim()?plain:r;
@@ -3442,7 +3445,7 @@ ${a.map((x,i)=>`${i+1}. ${x.alt}`).join('\n')}
 - 한 장면은 문장 1~2개, 공백 빼고 ${VERT()?'15~40':'20~60'}자쯤. 뜻이 바로 이어지는 짧은 문장끼리만 묶어.
 - 같은 대목이라도 보여 줄 것이 달라지면 장면을 나눠.
 [화면 고르는 법]
-- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 위치나 동네면 map, 가게 정보에 채우는 칸이면 place, 한 가지가 달라진 모습이면 before, 때에 따라 오르내리는 숫자면 line, 날짜면 cal, 예약·문의·소식이 도착하면 noti, 무엇을 켜고 끄거나 열어 두면 toggle, 손님 일부를 놓치거나 새로 들어오면 crowd, 두 사람이 나오면 talk, 조건을 더해 좁히면 funnel, 한 가지를 강조하면 focus나 title.
+- 그 문장이 하는 일에 맞춰. 나열이면 iconrow·check, 순서면 flow·steps, 시간 흐름이면 timeline, 흔한 생각을 뒤집으면 strike, 둘을 견주면 compare, 검색하는 대목이면 search, 묻고 답하는 대목이면 chat, 시청자에게 던지는 질문이면 question, 위치나 동네면 map, 가게 정보에 채우는 칸이면 place, 한 가지가 달라진 모습이면 before, 때에 따라 오르내리는 숫자면 line, 날짜면 cal, 예약·문의·소식이 도착하면 noti, 무엇을 켜고 끄거나 열어 두면 toggle, 손님 일부를 놓치거나 새로 들어오면 crowd, 두 사람이 나오면 talk, 조건을 더해 좁히면 funnel, 짧은 말을 줄줄이 힘주어 던지면 blocks, 휴대폰으로 보거나 누르는 대목이면 phone, 맞는 것과 틀린 것을 가르면 ox, 쿠폰·할인·혜택이면 coupon, 글이나 사진을 올리는 대목이면 post, 기억할 요령을 모으면 memo, 조심할 점이면 warn, 한 가지를 강조하면 focus나 title.
 - 화면 글은 그 장면 문장에 나온 낱말을 그대로 따와. 말하는 순간에 맞춰 나타나기 때문이야. 항목 순서도 말하는 순서대로.
 - 문장에 영수증 리뷰, 쿠폰, 예약, 메뉴판처럼 눈에 보이는 것이 나오면 글자만 쓰지 말고 focus·iconrow·flow의 아이콘${artPhotos().length?'이나 원고 사진':''}으로 그것을 보여 줘.
 - 문장을 통째로 옮기지 말고 핵심 낱말만 짧게. 화면만 봐도 뜻이 통하게.
