@@ -3353,7 +3353,7 @@ async function topicMat(w){
 const writerOf=()=>{const c=catOf(P);return `너는 한국어 유튜브 영상의 내레이션 작가야. 한 사람이 시청자에게 처음부터 끝까지 이어서 들려주는 말을 써.\n영상 종류: ${c.n} (${c.desc})${chRule().replace('마지막 장면 내레이션','글의 마지막')}`};
 /* w.voice: AI가 정한 말투. 직접 넣은 글처럼 정한 말투가 없으면 그 글의 말투를 이어 가요 */
 const STORY_RULE=w=>{const v=w.voice;return `[글 쓰는 법]
-- 문단은 앞 문단이 남긴 궁금증이나 결론을 받아서 시작해. 문단 순서를 바꾸면 말이 안 될 만큼 이어져야 해.
+${newsOn()?'- 영상 맨 앞에 날짜 인사와 제목을 말하는 장면이 따로 붙어. 글에는 인사말과 제목을 되풀이하지 말고 바로 이야기로 시작해.\n':''}- 문단은 앞 문단이 남긴 궁금증이나 결론을 받아서 시작해. 문단 순서를 바꾸면 말이 안 될 만큼 이어져야 해.
 - 왜 그런지, 그래서 어떻게 되는지를 빼놓지 마. 결론만 나열하지 마.
 - 예시는 하나를 골라 끝까지 끌고 가. 대목마다 새 예시를 꺼내지 마.
 - 처음 나오는 말은 그 자리에서 쉬운 말로 풀어. 「이것」, 「그 점」이 무엇인지 헷갈리면 이름을 다시 말해.
@@ -3524,6 +3524,10 @@ JSON 하나만 출력: {"scenes":[{"no":${over[0]+1},"tpl":"...","f":{...}}]}`);
     const r=safeScene({...x,media:'motion'},{narration:a.n,style:{}},ok);if(r.tpl!==x.tpl)continue;
     cnt[a.x.tpl]--;cnt[x.tpl]=(cnt[x.tpl]||0)+1;a.x={...a.x,tpl:x.tpl,f:x.f}}
 }
+/* 뉴스 틀 영상은 날짜 인사와 제목 장면으로 시작해요 */
+const newsOpen=st=>{const n=newsSt(),hi=`${n.dt||newsDt()} ${n.name}`.trim(),raw=String(P.title||'').replace(/[{}]/g,'').trim(),ti=raw.replace(/[\s.?!]+$/,''),ws=ti.split(/\s+/);
+  const s={...blankScene('title'),narration:`${hi}입니다.${ti?/\?\s*$/.test(raw)?` ${ti}?`:` 오늘은 ${ti}, 알려드릴게요.`:''}`,style:{...DSTYLE,...st},f:{kicker:hi,headline:ws.length>2?`${ws.slice(0,-2).join(' ')} {${ws.slice(-2).join(' ')}}`:`{${ti||n.name}}`,sub:''}};
+  setLook(s,'rich');s.style.kin=false;s.sfx='auto';return s};
 async function makeScenes(){
   const w=W(),id=P.id,story=(w.story||'').trim(),ss=sentences(story);if(!ss.length){toast('시나리오가 비어 있어요');return}
   const vis=visOf(w),SZ=30,all=[];let bigs=0;
@@ -3549,6 +3553,7 @@ async function makeScenes(){
   for(const [i,{x}] of all.entries()){const j=x?Math.floor(+x.photo)-1:-1;if(!arts[j]||usedA.has(j))continue;usedA.add(j);say('원고 사진을 넣고 있어요…');try{await artPut(scenes[i],arts[j]);pics++}catch{miss++}samePrj(id)}
   P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
   varyBg(scenes,vis==='rich');
+  if(newsOn()&&!String(scenes[0]&&scenes[0].narration||'').includes(newsSt().name))scenes.unshift(newsOpen(st));
   P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();touch();if(step===1){setStep(3);window.scrollTo(0,0)}
   toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 원고 사진 ${pics}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch();setStep(1)});
