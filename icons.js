@@ -384,7 +384,14 @@ const LK='vs.myicons',ns=x=>String(x||'').replace(/[\s{}]/g,'');
 let C=null,mine='';
 const my=()=>{try{const o=JSON.parse(localStorage.getItem(LK)||'{}');return o&&typeof o==='object'?o:{}}catch{return {}}};
 /* 드라이브에서 새로 받은 내 아이콘까지 다시 읽어요 */
-function load(){const raw=localStorage.getItem(LK)||'';if(raw===mine)return;mine=raw;for(const [k,v] of Object.entries(my())){const p=clean(v&&v.p);if(p){C.ICONS[k]=p;if(!C.NAMES.includes(k))C.NAMES.push(k)}}}
+/* DB 페이지에서 넣은 실제 아이콘(그림). 이름은 「실제·네이버예약」처럼 붙여 선 아이콘과 나눠요. 그림은 이 브라우저와 드라이브 설정에만 있어요 */
+const RK='longform-studio.icons',RP='실제·';let rmine='',REAL=[];
+function loadReal(){const raw=localStorage.getItem(RK)||'';if(raw===rmine)return;rmine=raw;for(const x of REAL)delete C.ICONS[RP+ns(x.ko)];
+  try{REAL=Object.values(JSON.parse(raw||'{}').icons||{}).filter(x=>x&&ns(x.ko)&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x.img)).sort((a,b)=>(a.o||0)-(b.o||0))}catch{REAL=[]}
+  for(const x of REAL)C.ICONS[RP+ns(x.ko)]=`<image href="${x.img}" width="24" height="24" stroke="none"/>`}
+/* 이름이나 다른 이름과 똑같을 때만 찾아요 */
+const real=w=>{w=ns(w).toLowerCase();const x=w&&REAL.find(x=>[x.ko,...String(x.also||'').split(',')].some(n=>ns(n).toLowerCase()===w));return x?RP+ns(x.ko):''};
+function load(){loadReal();const raw=localStorage.getItem(LK)||'';if(raw===mine)return;mine=raw;for(const [k,v] of Object.entries(my())){const p=clean(v&&v.p);if(p){C.ICONS[k]=p;if(!C.NAMES.includes(k))C.NAMES.push(k)}}}
 /* AI가 준 그림은 선·도형과 숫자 값만 남겨요 */
 const OK={path:['d'],circle:['cx','cy','r'],ellipse:['cx','cy','rx','ry'],rect:['x','y','width','height','rx','ry'],line:['x1','y1','x2','y2'],polyline:['points'],polygon:['points']};
 function clean(src){
@@ -401,8 +408,10 @@ const wants=f=>[...['icon','bi','ai'].map(k=>f&&f[k]).filter(Boolean),...String(
 /* keep: 사람이 말로 고친 장면은 낱말 아이콘으로 바꾸지 않고 고른 아이콘을 그대로 둬요 */
 /* AI가 고른 화면 정리: 이름표가 정해 둔 낱말이면 그 아이콘으로, new: 는 그려 둔 아이콘으로 */
 function tidy(tpl,f,keep){load();if(!f)return f;const has=w=>!keep&&words().includes(w);
-  if(tpl==='focus'){const hot=ns((String(f.headline||'').match(/\{([^}]*)\}/)||[])[1]);f.icon=has(hot)?hot:find(f.icon,f.headline)||'sparkles'}
+  if(tpl==='focus'){const hot=ns((String(f.headline||'').match(/\{([^}]*)\}/)||[])[1]);f.icon=!keep&&real(hot)||(has(hot)?hot:find(f.icon,f.headline)||'sparkles')}
   if(tpl==='strike')for(const [k,w] of [['bi','before'],['ai','after']])if(f[k])f[k]=find(f[k],'')||find('',f[w]);
+  /* 실제 아이콘은 모든 칸에 있을 때만 써요. 선 아이콘과 섞이면 지저분해 보여요 */
+  if((tpl==='iconrow'||tpl==='flow')&&!keep){const lb=String(f.items||'').split('\n').filter(x=>x.trim()).map(l=>l.slice(l.indexOf('|')+1).trim());if(lb.length&&lb.every(real)){f.items=lb.map(x=>`${real(x)} | ${x}`).join('\n');return f}}
   if(tpl==='iconrow'||tpl==='flow')f.items=String(f.items||'').split('\n').filter(x=>x.trim()).map(l=>{const i=l.indexOf('|'),n=i>=0?l.slice(0,i).trim():'',lb=(i>=0?l.slice(i+1):l).trim();return `${has(ns(lb))?ns(lb):find(n,lb)||'sparkles'} | ${lb}`}).join('\n');
   return f}
 /* 아이콘 그리기: 여러 낱말을 한 번에 부탁하고, 그린 것은 모아 두고 다음 영상에도 써요 */
@@ -418,5 +427,5 @@ JSON 하나만 출력: {"icons":[{"name":"낱말","svg":"<path d=\\"...\\"/>..."
   const sv=my(),done=[];for(const x of Array.isArray(o&&o.icons)?o.icons:[]){const w=ns(x&&x.name),p=clean(x&&x.svg);if(ws.includes(w)&&p){sv[w]={p,at:Date.now()};done.push(w)}}
   if(done.length){try{localStorage.setItem(LK,JSON.stringify(sv))}catch{}load();window.GDS&&GDS.poke(1)}
   return done}
-window.ICX={find,tidy,wants,make,load,words,setup(ctx){C=ctx;for(const [k,v] of Object.entries(KO)){C.ICONS[k]=v;C.NAMES.push(k)}load()}};
+window.ICX={real:()=>{load();return REAL.map(x=>RP+ns(x.ko))},find,tidy,wants,make,load,words,setup(ctx){C=ctx;for(const [k,v] of Object.entries(KO)){C.ICONS[k]=v;C.NAMES.push(k)}load()}};
 })();
