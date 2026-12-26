@@ -636,7 +636,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=7"></script>
 <script src="tpls.js?v=3"></script>
-<script src="icons.js?v=2"></script>
+<script src="icons.js?v=3"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -1380,7 +1380,7 @@ async function pvFix(list,btn){
         if(!x){no('고치지 못했어요. 다시 눌러 주세요');continue}
         const v=String(x.narration||'').trim(),ph=arts[Math.floor(+x.photo)-1];let r=null,bad='';
         if(ph){try{await artPut(s,ph)}catch{bad='사진을 넣지 못했어요'}samePrj(id)}
-        else if(x.tpl&&x.f){r=safeScene({tpl:x.tpl,f:x.f},{...s,narration:`${v||s.narration} ${j.req}`},ok);
+        else if(x.tpl&&x.f){r=safeScene({tpl:x.tpl,f:x.f},{...s,narration:`${v||s.narration} ${j.req}`},ok,true);
           if(r.tpl!==x.tpl||x.tpl==='title'&&!String(x.f.headline||'').trim())bad='요청한 화면을 채우지 못했어요';
           else{setMode(s,'tpl');s.media='motion';s.tpl=r.tpl;s.f=r.f}}
         if(v&&v!==s.narration){s.narration=v;s.dur=null}
@@ -3363,7 +3363,7 @@ function groupScenes(ss,list){
 }
 /* 비어 있거나 쓸 수 없는 화면은 글자 화면으로 바꿔요 */
 const TPL_NEED={iconrow:2,flow:2,steps:2,check:2,review:2,rank:2,timeline:2,chat:2,bars:2,map:1,place:2,line:3,cal:1,noti:1,toggle:1,crowd:1,talk:2,funnel:2};
-function safeScene(x,s,ok){
+function safeScene(x,s,ok,keep){
   const plain={...s,media:'motion',tpl:'title',f:{kicker:'',headline:headCut(s.narration),sub:''}};
   if(!x)return plain;
   const r=fromAi(x,s);if(r.media!=='motion')return r;
@@ -3372,7 +3372,7 @@ function safeScene(x,s,ok){
   if(TPL_NEED[r.tpl]&&n<TPL_NEED[r.tpl])return plain;
   if(r.tpl==='count'&&!num(f.num)||r.tpl==='donut'&&!num(f.pct)||(r.tpl==='bars'||r.tpl==='line')&&!lines(f.items).every(l=>num(l.split(':').pop()))||r.tpl==='cal'&&!lines(f.items).every(l=>num(l.split('|')[0])))return plain;
   if(r.tpl==='compare'&&!(lines(f.li).length&&lines(f.ri).length)||r.tpl==='strike'&&!(f.before&&f.after)||r.tpl==='before'&&!(f.b&&f.a))return plain;
-  ICX.tidy(r.tpl,f);
+  ICX.tidy(r.tpl,f,keep);
   const main={title:'headline',focus:'headline',question:'q',quote:'q',search:'query'}[r.tpl];
   return main&&!String(f[main]||'').trim()?plain:r;
 }
