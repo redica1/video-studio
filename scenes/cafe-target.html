@@ -7,15 +7,8 @@
 </style>
 <div id="w"><svg id="v" viewBox="0 0 1920 1080"></svg><div class="h" id="h1"></div><div class="h" id="h2"></div></div>
 <script>
-const SET={
-  title1:'손님 대부분이 {여성}',
-  title2:'광고도 {여성에게만}?',
-  sign:'우리 카페',
-  ad:'광고',
-  accent:'#2563eb',
-  point:'#fbbf24',
-  ink:'#0b1b3f'
-};
+const CFG=/*SET*/{"title1": {"n": "앞 제목", "v": "손님 대부분이 {여성}"}, "title2": {"n": "뒤 제목", "v": "광고도 {여성에게만}?"}, "sign": {"n": "간판 글자", "v": "우리 카페"}, "ad": {"n": "광고 글자", "v": "광고"}, "accent": {"n": "강조 색", "t": "color", "v": "#2563eb"}, "ink": {"n": "글자 색", "t": "color", "v": "#0b1b3f"}, "point": {"n": "전등 색", "t": "color", "v": "#fbbf24"}, "icon": {"n": "광고 아이콘", "t": "icon", "v": "coffee", "svg": "\u003cpath d=\"M10 2v2\" pathLength=\"1\"/>\u003cpath d=\"M14 2v2\" pathLength=\"1\"/>\u003cpath d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\" pathLength=\"1\"/>\u003cpath d=\"M6 2v2\" pathLength=\"1\"/>"}}/*END*/;
+const SET=Object.fromEntries(Object.entries(CFG).map(([k,x])=>[k,x.v]));
 (()=>{
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pr=(t,s,d)=>cl((t-s)/d),
 out=x=>1-Math.pow(1-x,3),back=x=>x<=0?0:x>=1?1:1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);
@@ -49,7 +42,7 @@ const man=(p,i)=>{const h=H[p.hair](p.hc),s=skin[i],w=p.m?122:104;return `<g id=
 const lamp=x=>`<path d="M${x} 0V168" stroke="#9db4dd" stroke-width="5"/><path d="M${x-54} 214C${x-54} 150 ${x+54} 150 ${x+54} 214Z" fill="${SET.ink}"/><circle cx="${x}" cy="218" r="17" fill="${SET.point}"/>`;
 /* 광고 카드 */
 const card=i=>P[i].m?`<g id="c${i}"><rect x="-84" y="-62" width="168" height="124" rx="20" fill="#fff9" stroke="#8a9bbd" stroke-width="5" stroke-dasharray="14 11"/><text y="26" text-anchor="middle" font-size="76" font-weight="900" fill="#8a9bbd">?</text></g>`
- :`<g id="c${i}"><path d="M-16 58H16L0 82Z" fill="${SET.accent}"/><rect x="-84" y="-62" width="168" height="124" rx="20" fill="${SET.accent}"/><g transform="translate(-44 4) scale(.9)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M-20-12H18V8C18 20 10 26 0 26H-3C-13 26-20 20-20 8Z" fill="#fff"/><path d="M20-6C34-8 34 14 18 12"/><path d="M-9-26V-34M7-26V-34"/></g><text x="33" y="14" text-anchor="middle" font-size="38" font-weight="900" fill="#fff">${esc(SET.ad)}</text></g>`;
+ :`<g id="c${i}"><path d="M-16 58H16L0 82Z" fill="${SET.accent}"/><rect x="-84" y="-62" width="168" height="124" rx="20" fill="${SET.accent}"/><g transform="translate(-44 0) scale(2.5) translate(-12 -12)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${CFG.icon.svg}</g><text x="33" y="14" text-anchor="middle" font-size="38" font-weight="900" fill="#fff">${esc(SET.ad)}</text></g>`;
 document.getElementById('v').innerHTML=`<rect width="1920" height="1080" fill="#eaf1ff"/>
  <g fill="#dce8ff"><rect x="96" y="250" width="330" height="360" rx="22"/><rect x="1494" y="250" width="330" height="360" rx="22"/></g>
  <g stroke="#eaf1ff" stroke-width="12"><path d="M261 250V610M96 430H426M1659 250V610M1494 430H1824"/></g>
