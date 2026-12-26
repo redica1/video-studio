@@ -4,7 +4,7 @@
 <style>
 :root{--g:#03c75a;--ink:#15181a;--mt:#7d7a72;--ln:#e8e3d7;--bg:#f9f6ef}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,'Noto Sans KR',sans-serif}
-main{max-width:1180px;margin:auto;padding:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:40px;align-items:start}
+main{max-width:1180px;margin:auto;padding:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;align-items:start}
 h1{margin:0 0 20px;font-size:26px;font-weight:800;letter-spacing:-.04em}
 button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:#fff;color:var(--ink);cursor:pointer}button:hover{background:#f0ede4}button:disabled{opacity:.4;cursor:default}
 .pri{background:var(--g);color:#fff}.pri:hover{background:#02b350}
@@ -14,11 +14,11 @@ form{display:flex;gap:8px}input{flex:1;min-width:0;font:inherit;height:52px;bord
 #to{font:inherit;font-weight:600;width:100%;max-width:520px;height:46px;border:1px solid var(--ln);border-radius:12px;padding:0 14px;background:#fff;color:var(--ink);margin-bottom:20px}
 #shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:20px}
 .shot img{display:block;width:100%;border-radius:18px;background:#fff}.shot div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.shot .pri{grid-column:1/-1}.shot button{flex:1;min-height:40px;padding:0 6px;font-size:14px}
-.ph{position:sticky;top:24px;width:min(330px,calc((100vh - 210px)*.462));margin-inline:auto}.scr{border:10px solid var(--ink);border-radius:46px;overflow:hidden;background:#fff;aspect-ratio:390/844;display:grid;place-items:center;position:relative}
-.scr canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.ph{position:sticky;top:24px;width:min(400px,calc((100vh - 258px)*var(--ar,.534) + 20px));margin-inline:auto}.scr{border:10px solid var(--ink);border-radius:46px;overflow:hidden;background:#fff;box-sizing:content-box;padding:14px 0;aspect-ratio:var(--ar,.534);display:grid;place-items:center;position:relative}
+.scr canvas{position:absolute;left:0;top:14px;width:100%;height:calc(100% - 28px);object-fit:contain}
 .act{display:grid;gap:8px;margin-top:16px}.act .pri{min-height:56px;font-size:18px}
 #msg{min-height:24px;margin:10px 0 0;color:var(--mt);font-size:14px;text-align:center}
-@media(max-width:800px){main{grid-template-columns:1fr}.ph{position:static;max-width:330px;margin:auto}}
+@media(max-width:800px){main{grid-template-columns:1fr}.ph{position:static;max-width:400px;margin:auto}}
 </style></head><body><main>
 <section><h1>모바일 캡처</h1>
 <form id="go"><input id="q" aria-label="검색어 또는 주소" placeholder="검색어 또는 주소" autocomplete="off"><button class="pri">열기</button></form>
@@ -46,7 +46,7 @@ $('go').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t)open_(t
 function crop(){const v=$('v'),vw=v.videoWidth,vh=v.videoHeight;
   if(!st||st.getVideoTracks()[0].getSettings().displaySurface!=='window')return [0,0,vw,vh];
   const k=vw/(W+fr.w),x=fr.w/2*k,b=fr.w/2*k,y=Math.max(0,(fr.h-fr.w/2)*k);return [x,y,vw-2*x,vh-y-b]}
-function paint(){const v=$('v'),c=$('cv');if(v.videoWidth){const [x,y,w,h]=crop();if(c.width!==Math.round(w)||c.height!==Math.round(h)){c.width=Math.round(w);c.height=Math.round(h)}c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height)}raf=requestAnimationFrame(paint)}
+function paint(){const v=$('v'),c=$('cv');if(v.videoWidth){const [x,y,w,h]=crop();if(c.width!==Math.round(w)||c.height!==Math.round(h)){c.width=Math.round(w);c.height=Math.round(h);document.querySelector('.ph').style.setProperty('--ar',(w/h).toFixed(4))}c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height)}raf=requestAnimationFrame(paint)}
 function ui(){const on=!!st;$('cv').hidden=!on;$('link').hidden=on;$('snap').disabled=!on;$('off').hidden=!on}
 function stop(){cancelAnimationFrame(raf);if(st)st.getTracks().forEach(t=>t.stop());st=null;$('v').srcObject=null;ui()}
 $('link').onclick=async()=>{say('');
