@@ -2507,7 +2507,9 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
 VTONES.push(['drama','드라마','Read this aloud in Korean as a cinematic film voice-over: low, intimate and restrained, close to the microphone, slow with audible breaths and lingering pauses, deep emotion held back. Read only the text after the colon']);
 const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스']];
 const SFXS=[['','없음'],['auto','움직임에 맞춤 (자동)'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
-const AUD=()=>{P.audio=P.audio||{};const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'none';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
+/* 새 영상의 기본 소리. 이미 소리 설정이 있거나 목소리를 만든 영상은 그대로 둬요 */
+const AU0={voice:'Kore',tone:'bright',rate:1.3,bgm:'lofi',bgmVol:.3};
+const AUD=()=>{P.audio=P.audio||((P.scenes||[]).some(s=>s.tts)?{}:{...AU0});const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'none';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
 const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
 const ttsKey=s=>{const a=AUD();return 't'+hsh(a.voice+'|'+a.tone+'|'+narNorm(s))};
