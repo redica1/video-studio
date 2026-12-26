@@ -436,6 +436,7 @@ header #newP{flex:none}
 .stage.v .stp{zoom:.62}.stage.v .bars{gap:56px}.stage.v .br{grid-template-columns:minmax(0,1fr) auto;gap:14px 24px}.stage.v .br .n{text-align:left;font-size:60px}.stage.v .br .tr{grid-column:1/-1;grid-row:2;height:100px}.stage.v .br .v{font-size:84px}.stage.v .phone{zoom:.86}.stage.v .flw{zoom:.54}.stage.v .tln{zoom:.6}.stage.v .irow{zoom:.62}.stage.v .sbx,.stage.v .srl{zoom:.78}.stage.v .rkl{zoom:.84}.stage.v .ph0{zoom:.7}
 .stage.v .cmp{flex-direction:column;gap:30px;zoom:.86}.stage.v .vs{transform:rotate(90deg)}
 .stage.v .imgw.real{padding:240px 60px 520px}
+.stage .imgw.telf{background:var(--sbg)}.stage .imgw.telf .imc{position:absolute;left:calc(50% - var(--pw)/2);top:44px;width:var(--pw);height:830px;border-radius:52px;box-shadow:0 0 0 12px #15181a}.stage.v .imgw.telf .imc{top:210px;height:1120px;border-radius:64px;box-shadow:0 0 0 14px #15181a}
 .stage.v .capn{left:60px;top:260px}
 dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink);width:min(380px,92vw);padding:24px;text-align:center}dialog#vxDlg::backdrop{background:rgba(0,0,0,.55)}#vxDlg h2{margin:0 0 14px;font-size:18px}#vxDlg progress{width:100%;height:12px;accent-color:var(--ac)}#vxDlg p{margin:10px 0 16px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 </style></head>
@@ -1010,7 +1011,7 @@ function build(s){
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
   case 'cat':return `<div class="catw" data-d="0" data-m="cut"></div>`;
   case 'image':{const real=s.media==='real';
-    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':''}" data-d="0" data-m="cut"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
+    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':s.imgFit==='phone'?' telf':''}"${s.imgFit==='phone'?` style="--pw:${telBox(s)[2]}px"`:''} data-d="0" data-m="cut"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
     return `<div class="ph0" data-d="0"><b>${real?'실사·캡처':'AI 이미지'} 자리</b><p>${esc(real?'앱·사이트 화면 캡처나 사진을 올려 주세요':(s.imgPrompt||'이미지를 만들어 올려 주세요'))}</p></div>`}
   case 'iconrow':{const it=lines(f.items).slice(0,8).map(icItem),n=it.length,w=Math.min(200,Math.floor((1480-(n-1)*30)/Math.max(1,n))),gap=Math.min(.45,Math.max(.18,(dur*.45)/Math.max(1,n)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="irow" data-d="0.15" data-m="fade">${it.map((x,i)=>`<div class="tile" data-d="${(.35+i*gap).toFixed(2)}" data-m="pop" style="width:${w}px;font-size:${Math.min(38,Math.round(w/4.3))}px"><span data-d="${(.45+i*gap).toFixed(2)}" data-draw data-len=".7">${icSvg(x.ic)}</span><b>${esc(x.lb)}</b></div>`).join('')}</div>`}
@@ -1700,7 +1701,7 @@ function renderInsp(){
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
   <label class="f" for="vbTx">바이브로 고치기</label><textarea id="vbTx" rows="2" placeholder="예: 검색창을 보여 주고 배경은 흰색으로">${esc(s.req||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn pri grow" id="vbGo"${pvBusy.has(s)||!String(s.req||'').trim()?' disabled':''}>${pvBusy.has(s)?'고치는 중…':'고치기'}</button>${s.pre?'<button class="btn" id="vbUn">되돌리기</button>':''}</div>${setUI(s)}
-  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">DB에서 가져오기</button></div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">DB에서 가져오기</button><a class="btn sm grow" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center">모바일 캡처</a></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
   <label class="f">배경 사진</label><div class="row"><label class="btn sm" for="fld-bgimg" style="cursor:pointer">${s.bgImg?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-bgimg" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="bgDrive">드라이브에서 찾기</button>${s.bgImg?'<button class="btn sm ghost" id="bgDel">빼기</button>':''}</div>
@@ -1710,7 +1711,7 @@ function renderInsp(){
   <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="imgDrive">드라이브에서 찾기</button>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
-  ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${s.imgFit!=='card'}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button></div>
+  ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${!['card','phone'].includes(s.imgFit)}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button><button class="chip" data-ifit="phone" aria-pressed="${s.imgFit==='phone'}">휴대폰 틀</button></div>
   ${s.imgFit!=='card'?`<label class="f" for="fld-py">사진 위치 · 위아래</label><div class="mvz"><span>↑ 위</span><input type="range" id="fld-py" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.y:50}"><span>아래 ↓</span></div>
   <label class="f" for="fld-px">사진 위치 · 좌우</label><div class="mvz"><span>← 왼쪽</span><input type="range" id="fld-px" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.x:50}"><span>오른쪽 →</span></div>`:''}
   <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}
@@ -1865,7 +1866,7 @@ insp.addEventListener('click',e=>{
     else{if(was==='motion'){s._mtpl=s.tpl;s._mf=s.f}s.media=k;s.tpl='image';s.f={caption:s.f&&s.f.caption||''}}
     changed(true);thLabel();t=0;playing=true}
   else if(b.id==='imgDel'){s.img=null;changed(true)}
-  else if(b.dataset.ifit){s.imgFit=b.dataset.ifit==='card'?'card':'cover';changed(true);t=0;playing=true}
+  else if(b.dataset.ifit){s.imgFit=['card','phone'].includes(b.dataset.ifit)?b.dataset.ifit:'cover';changed(true);t=0;playing=true}
   else if(b.dataset.mvp!=null){const v={...MV_PRE[+b.dataset.mvp][1]};mvSet(b.dataset.mvk,v,true)}
   else if(b.id==='ill1'){makeIlls([s],b)}
   else if(b.id==='ipCopy'){navigator.clipboard.writeText(s.imgPrompt||'').then(()=>toast('프롬프트를 복사했어요'),()=>toast('복사가 막혀 있어요. 글자를 직접 선택해 복사해 주세요'))}
@@ -1939,6 +1940,8 @@ const ILLS=[['line','선 일러스트','minimalist black ink line-art illustrati
  ['soft3d','귀여운 3D','cute soft 3D clay render illustration, rounded shapes, pastel lighting, plain light background, ACC as the accent color, friendly Korean characters'],
  ['photo','사진처럼','natural realistic photo, soft daylight, shallow depth of field, Korean people and places, clean composition with space around the subject']];
 const IMGURL={};
+/* 휴대폰 틀 자리 [왼쪽,위,너비,높이]: 사진 비율대로, 너무 넓거나 좁으면 휴대폰 비율까지만 */
+const telBox=s=>{const v=VERT(),h=v?1120:830,w=Math.round(h*Math.min(.62,Math.max(.42,+(s.img&&s.img.ar)||390/844)));return [Math.round((SW()-w)/2),v?210:44,w,h]};
 const imgSrc=s=>s&&s.img?(s.img.url||IMGURL[s.img.k]||''):'';
 async function imgPreload(){if(!P)return;let n=0;for(const sc of P.scenes){const k=sc.img&&sc.img.k;if(k&&!IMGURL[k]){const r=await idbGet(k);if(r&&r.blob){IMGURL[k]=URL.createObjectURL(r.blob);n++}}}if(n){mountMain();if(step===2)renderThumbs();if(step===3)renderList()}}
 /* ---------- 영상·사진 컷: 장면 뒤에 실제 영상·사진을 깔고, 영상은 필요한 부분만 잘라 써요 ---------- */
@@ -2900,9 +2903,10 @@ async function vxDraw(g,o,t){
     if(c.fit==='contain'){g.save();g.filter='blur(40px) brightness(.5)';vxImg(g,m,W,H,'cover',.5,.5,1.15*S,X-W*.075*S,Y-H*.075*S);g.restore()}
     vxImg(g,m,W,H,c.fit==='contain'?'contain':'cover',.5,.5,S,X,Y);
     const cp=cutCap(c);if(cp){g.save();g.font="600 26px Pretendard,'Noto Sans KR',sans-serif";g.textBaseline='middle';const w=g.measureText(cp).width+32;g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.roundRect(W-40-w,34,w,46,6);g.fill();g.fillStyle='#fff';g.fillText(cp,W-40-w+16,58);g.restore()}
-  }else{const r=mvT(imgMv(s),cl(t/dur)),card=s.imgFit==='card',v=VERT(),bx=card?(v?[60,240,W-120,H-760]:[120,70,W-240,H-270]):[0,0,W,H],p=s.imgPos||{x:50,y:50};
+  }else{const r=mvT(imgMv(s),cl(t/dur)),card=s.imgFit==='card',pho=s.imgFit==='phone',v=VERT(),bx=pho?telBox(s):card?(v?[60,240,W-120,H-760]:[120,70,W-240,H-270]):[0,0,W,H],p=s.imgPos||{x:50,y:50};
     if(card){g.fillStyle=vxVar(css,'ssoft')||'#eee';g.fillRect(0,0,W,H)}
-    g.save();g.beginPath();g.roundRect(...bx,card?24:0);g.clip();g.translate(bx[0],bx[1]);vxImg(g,o.im,bx[2],bx[3],card?'contain':'cover',p.x/100,p.y/100,r.S,-(r.S-1)*bx[2]*r.qx,-(r.S-1)*bx[3]*r.qy);g.restore();
+    if(pho){const e=v?14:12;g.fillStyle='#15181a';g.beginPath();g.roundRect(bx[0]-e,bx[1]-e,bx[2]+2*e,bx[3]+2*e,(v?64:52)+e);g.fill()}
+    g.save();g.beginPath();g.roundRect(...bx,pho?(v?64:52):card?24:0);g.clip();g.translate(bx[0],bx[1]);vxImg(g,o.im,bx[2],bx[3],card?'contain':'cover',p.x/100,p.y/100,r.S,-(r.S-1)*bx[2]*r.qx,-(r.S-1)*bx[3]*r.qy);g.restore();
     const cp=s.f&&String(s.f.caption||'').trim(),a=eo(cl((t-.5*Math.min(8,Math.max(1,(dur-2.6)/.5)))/.6));if(cp&&a>0){g.save();g.globalAlpha=a;g.font=`800 52px '${(s.style||{}).font||DSTYLE.font}',Pretendard,sans-serif`;g.textBaseline='middle';const w=g.measureText(cp).width+64,x=v?60:90,y=v?260:80;g.fillStyle=vxVar(css,'ac');g.beginPath();g.roundRect(x,y,w,92,14);g.fill();g.fillStyle=vxVar(css,'sbg');g.fillText(cp,x+32,y+47);g.restore()}
   }
 }
@@ -3917,6 +3921,18 @@ window.totalDuration=()=>P.scenes.reduce((a,s)=>a+D(s),0);
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({P,sel,step}));
 if(hot?.ready) hot.ready(start); else start(hot?.data??{});
+/* 모바일 캡처(mobile.html)에서 찍은 화면을 장면에 넣기. 스튜디오 탭이 여러 개면 마지막에 본 탭이 받아요 */
+if(window.BroadcastChannel){const ch=new BroadcastChannel('vs.cap'),me=uid();let seen=document.hidden?0:Date.now();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)seen=Date.now()});addEventListener('focus',()=>seen=Date.now());
+  const info=()=>({t:'me',me,seen,title:P.title||'',sel,list:P.scenes.map((s,i)=>({id:s.id,n:(i+1)+'. '+(String(s.narration||'').trim().slice(0,26)||label(s))}))});
+  ch.onmessage=async e=>{const m=e.data||{};if(m.t==='who'){ch.postMessage(info());return}
+    if(m.t!=='put'||m.me!==me||!(m.blob instanceof Blob))return;
+    const s=P.scenes.find(x=>x.id===m.id),pid=P.id;if(!s){ch.postMessage({t:'no',q:m.q});return}
+    try{const bm=await createImageBitmap(m.blob),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.92));if(P.id!==pid||!P.scenes.includes(s))throw 0;
+      const old=JSON.parse(JSON.stringify(s)),re=()=>{renderThumbs();renderList();renderInsp();mountMain();touch()};
+      setMode(s,'photo');s.media='real';s.img={k,ar:+(bm.width/bm.height).toFixed(4)};s.imgFit='phone';delete s.imgPos;delete s.imgMv;re();
+      toast(`장면 ${P.scenes.indexOf(s)+1}에 넣었어요`,'되돌리기',()=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,old);re()});ch.postMessage({t:'ok',q:m.q})}
+    catch{ch.postMessage({t:'no',q:m.q})}}}
 /* DB에서 가져오기: 장면은 DB 페이지(db.html)에서 만들고, 여기서는 찾아서 넣기만 해요 */
 (()=>{
 const C=window.FilmCore&&FilmCore({idbGet,idbPut,ask,toast,gGet,openAiDlg,loadJs,driveToken,GD_CID_DEF,MURL});

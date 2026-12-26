@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>모바일 캡처</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--g:#03c75a;--ink:#15181a;--mt:#7d7a72;--ln:#e8e3d7;--bg:#f9f6ef}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,'Noto Sans KR',sans-serif}
+main{max-width:1180px;margin:auto;padding:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:40px;align-items:start}
+h1{margin:0 0 20px;font-size:26px;font-weight:800;letter-spacing:-.04em}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:46px;padding:0 18px;background:#fff;color:var(--ink);cursor:pointer}button:hover{background:#f0ede4}button:disabled{opacity:.4;cursor:default}
+.pri{background:var(--g);color:#fff}.pri:hover{background:#02b350}
+:is(button,input,a):focus-visible{outline:3px solid color-mix(in srgb,var(--g) 45%,transparent);outline-offset:2px}
+form{display:flex;gap:8px}input{flex:1;min-width:0;font:inherit;height:52px;border:2px solid var(--g);border-radius:26px;padding:0 22px;background:#fff;color:var(--ink)}form button{border-radius:26px;min-height:52px;padding:0 26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 36px}
+#to{font:inherit;font-weight:600;width:100%;max-width:520px;height:46px;border:1px solid var(--ln);border-radius:12px;padding:0 14px;background:#fff;color:var(--ink);margin-bottom:20px}
+#shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:20px}
+.shot img{display:block;width:100%;border-radius:18px;background:#fff}.shot div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.shot .pri{grid-column:1/-1}.shot button{flex:1;min-height:40px;padding:0 6px;font-size:14px}
+.ph{position:sticky;top:24px;width:min(330px,calc((100vh - 210px)*.462));margin-inline:auto}.scr{border:10px solid var(--ink);border-radius:46px;overflow:hidden;background:#fff;aspect-ratio:390/844;display:grid;place-items:center;position:relative}
+.scr canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.act{display:grid;gap:8px;margin-top:16px}.act .pri{min-height:56px;font-size:18px}
+#msg{min-height:24px;margin:10px 0 0;color:var(--mt);font-size:14px;text-align:center}
+@media(max-width:800px){main{grid-template-columns:1fr}.ph{position:static;max-width:330px;margin:auto}}
+</style></head><body><main>
+<section><h1>모바일 캡처</h1>
+<form id="go"><input id="q" aria-label="검색어 또는 주소" placeholder="검색어 또는 주소" autocomplete="off"><button class="pri">열기</button></form>
+<div class="chips" id="chips"></div><select id="to" aria-label="넣을 장면" hidden></select><div id="shots"></div></section>
+<aside class="ph"><div class="scr"><canvas id="cv" hidden></canvas><button id="link" class="pri">화면 연결</button></div>
+<div class="act"><button class="pri" id="snap" disabled>찍기</button><button id="off" hidden>연결 끊기</button></div><p id="msg" role="status"></p></aside>
+</main>
+<video id="v" muted playsinline style="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+<script>
+{
+const $=i=>document.getElementById(i),W=390,H=844;
+const SITES=[['로그인','https://nid.naver.com/nidlogin.login?svctype=262144&url=https%3A%2F%2Fm.naver.com%2F'],['네이버','https://m.naver.com/'],['지도','https://m.map.naver.com/'],['예약','https://m.booking.naver.com/'],['스마트플레이스','https://new.smartplace.naver.com/']];
+let win=null,fr={w:0,h:0},st=null,raf=0,n=0;
+const say=t=>$('msg').textContent=t||'';
+/* 진짜 네이버를 휴대폰 크기의 새 창으로 열어요. 로그인은 그 창에서 하고, 이 페이지는 아이디·비밀번호를 볼 수 없어요 */
+function open_(url){
+  if(win&&!win.closed){try{win.location.href=url;win.focus();return}catch{}}
+  win=window.open('about:blank','mcap',`popup,width=${W},height=${H},left=${Math.max(0,screen.availWidth-W-40)},top=20`);
+  if(!win){say('팝업 차단을 풀어 주세요');return}
+  /* 창 테두리·주소 줄 크기: 창째로 연결했을 때 그만큼 잘라 내요 */
+  setTimeout(()=>{try{fr={w:Math.max(0,win.outerWidth-win.innerWidth),h:Math.max(0,win.outerHeight-win.innerHeight)}}catch{}win.location.href=url;win.focus()},120)}
+const toUrl=t=>/^https?:\/\//i.test(t)?t:/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)?'https://'+t:'https://m.search.naver.com/search.naver?query='+encodeURIComponent(t);
+$('chips').append(...SITES.map(([t,u])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>open_(u);return b}));
+$('go').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t)open_(toUrl(t))};
+function crop(){const v=$('v'),vw=v.videoWidth,vh=v.videoHeight;
+  if(!st||st.getVideoTracks()[0].getSettings().displaySurface!=='window')return [0,0,vw,vh];
+  const k=vw/(W+fr.w),x=fr.w/2*k,b=fr.w/2*k,y=Math.max(0,(fr.h-fr.w/2)*k);return [x,y,vw-2*x,vh-y-b]}
+function paint(){const v=$('v'),c=$('cv');if(v.videoWidth){const [x,y,w,h]=crop();if(c.width!==Math.round(w)||c.height!==Math.round(h)){c.width=Math.round(w);c.height=Math.round(h)}c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height)}raf=requestAnimationFrame(paint)}
+function ui(){const on=!!st;$('cv').hidden=!on;$('link').hidden=on;$('snap').disabled=!on;$('off').hidden=!on}
+function stop(){cancelAnimationFrame(raf);if(st)st.getTracks().forEach(t=>t.stop());st=null;$('v').srcObject=null;ui()}
+$('link').onclick=async()=>{say('');
+  try{st=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:W*3},height:{ideal:H*3},frameRate:{ideal:15},cursor:'never'},audio:false,selfBrowserSurface:'exclude',surfaceSwitching:'exclude'})}
+  catch{st=null;return}
+  if(st.getVideoTracks()[0].getSettings().displaySurface==='monitor'){stop();say('네이버 창을 골라 주세요');return}
+  st.getVideoTracks()[0].onended=stop;$('v').srcObject=st;await $('v').play();ui();paint()};
+$('off').onclick=stop;
+$('snap').onclick=()=>{const v=$('v');if(!st||!v.videoWidth)return;const [x,y,w,h]=crop(),c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height);
+  c.toBlob(b=>add(b),'image/png')};
+const png=async b=>{const m=await createImageBitmap(b),c=document.createElement('canvas');c.width=m.width;c.height=m.height;c.getContext('2d').drawImage(m,0,0);return new Promise(r=>c.toBlob(r,'image/png'))};
+function add(b){const u=URL.createObjectURL(b),d=new Date(),p=x=>String(x).padStart(2,'0'),name=`naver-${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${++n}.${/jpe?g/.test(b.type)?'jpg':/webp/.test(b.type)?'webp':'png'}`;
+  const e=document.createElement('div');e.className='shot';const im=new Image();im.src=u;im.alt='캡처 '+n;const r=document.createElement('div');
+  const bt=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>f(x);r.append(x);return x};
+  const put=bt('영상에 넣기',async x=>{x.disabled=true;const ok=await send(b);x.disabled=false;x.textContent=ok?'넣었어요':'영상에 넣기';if(ok)setTimeout(()=>x.textContent='영상에 넣기',1500)});put.className='pri';
+  bt('저장',()=>{const a=document.createElement('a');a.href=u;a.download=name;a.click()});
+  bt('복사',async x=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':b.type==='image/png'?b:png(b)})]);x.textContent='복사됨';setTimeout(()=>x.textContent='복사',1200)}catch{say('복사하지 못했어요')}});
+  bt('삭제',()=>{e.remove();URL.revokeObjectURL(u)});
+  e.append(im,r);$('shots').prepend(e)}
+/* 휴대폰에서 찍은 사진도 끌어다 놓거나 붙여넣으면 같은 목록에 들어가요 */
+const take=fs=>[...fs].filter(f=>/^image\//.test(f.type)).forEach(add);
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();take(e.dataTransfer.files)});addEventListener('paste',e=>{if(e.clipboardData.files.length)take(e.clipboardData.files)});
+/* 열려 있는 영상 스튜디오의 장면 목록을 받아, 고른 장면에 넣어요 */
+const ch=new BroadcastChannel('vs.cap');let got=[],stu=null;const wait={};
+ch.onmessage=e=>{const m=e.data||{};if(m.t==='me')got.push(m);else if((m.t==='ok'||m.t==='no')&&wait[m.q]){wait[m.q](m.t==='ok');delete wait[m.q]}};
+async function who(){got=[];ch.postMessage({t:'who'});await new Promise(r=>setTimeout(r,250));const s=got.sort((a,b)=>b.seen-a.seen)[0]||null,o=$('to'),keep=stu&&s&&stu.me===s.me&&stu.sel===s.sel&&s.list.some(x=>x.id===o.value)?o.value:'';stu=s;
+  o.hidden=!s;if(s){o.replaceChildren(...s.list.map(x=>new Option(x.n,x.id)));o.value=keep||(s.list[s.sel]||s.list[0]||{}).id||''}return s}
+async function send(blob){const had=$('to').value;const s=await who();if(!s){say('영상 스튜디오를 열어 주세요');return false}
+  const id=s.list.some(x=>x.id===had)?had:$('to').value;$('to').value=id;const q=Math.random().toString(36).slice(2);
+  const ok=await new Promise(r=>{wait[q]=r;ch.postMessage({t:'put',me:s.me,id,blob,q});setTimeout(()=>{if(wait[q]){delete wait[q];r(false)}},15000)});say(ok?'':'넣지 못했어요');return ok}
+who();addEventListener('focus',who);
+if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){$('link').disabled=true;say('PC 크롬에서 열어 주세요')}
+}
+</script></body></html>
