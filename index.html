@@ -522,6 +522,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
       <button class="btn" data-au="sfx">효과음 WAV 받기 <small>장면 시작에 맞춤</small></button>
       <button class="btn" id="toShOpen2">이 영상으로 쇼츠 만들기 <small>세로 9:16 새 프로젝트 · AI가 핵심만</small></button>
       <button class="btn pri" id="mkVid">영상 파일 만들기 <small style="color:#fff">화면+목소리+배경음+효과음</small></button>
+      <button class="btn" id="ytUp">유튜브에 올리기</button>
       <label class="chk" style="margin:0 0 4px"><input type="checkbox" id="vidSub" checked> 영상에 자막 넣기</label>
       <select id="vidQ" aria-label="영상 용량"><option value="8">용량 보통 (유튜브)</option><option value="3">용량 작게 (보내기)</option></select>
       <button class="btn" id="dlCuts">영상·사진 소재 받기 <small>.zip · 원본 파일 + 컷 목록·출처</small></button>
@@ -648,6 +649,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=7"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=7"></script>
+<script src="yt.js?v=1"></script>
 <script src="tpls.js?v=6"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -2898,7 +2900,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 });
 
 /* ---------- 영상 파일 만들기: 이 탭을 녹화해서 화면 부분만 잘라 MP4(또는 WebM)로 ---------- */
-let vidBusy=false;
+let vidBusy=false,lastVid=null,ytWant=false;
+const vidSig=()=>P.id+'|'+hsh(JSON.stringify([P.scenes,AUD(),P.news,P.subSt,P.frame,P.title,P.ar]))+'|'+$('vidQ').value+$('vidSub').checked;
+/* 만든 영상 건네기: 유튜브로 보낼 때는 올리기 창을, 아니면 파일로 */
+function vidGive(blob,name){lastVid={sig:vidSig(),blob};if(ytWant){ytWant=false;YTUP.open(blob);return false}dlBlob(blob,name);return true}
 /* 빠른 만들기: 화면을 녹화하지 않고 한 장씩 그려서 바로 MP4로 (사진·영상 장면). 소리도 스피커로 틀지 않고 파일에 바로 섞어요 */
 const vxCut=c=>c.kind==='image'||c.kind==='video';
 function vxOk(){return !!(window.VideoEncoder&&window.AudioEncoder&&window.OffscreenCanvas)&&!frOn()&&!newsOn()&&['none',undefined,''].includes(subSt().fx)&&P.scenes.every(s=>{
@@ -3012,8 +3017,7 @@ async function exportFast(){
       if(err)throw err;if(f%4===0){say(f/N);await yieldUi()}}
     if(stop){toast('영상 만들기를 멈췄어요');return}
     await ve.flush();if(err)throw err;mx.finalize();say(1);
-    dlBlob(new Blob([mx.target.buffer],{type:'video/mp4'}),`${safeName()}.mp4`);
-    toast(`영상 파일을 받았어요${miss?` · 목소리 없는 장면 ${miss}개`:''}`);
+    if(vidGive(new Blob([mx.target.buffer],{type:'video/mp4'}),`${safeName()}.mp4`))toast(`영상 파일을 받았어요${miss?` · 목소리 없는 장면 ${miss}개`:''}`);
   }catch(e){if(e&&e.fall){dlg.close();vidBusy=false;exportVideo(true);return}console.warn(e);toast('영상 만들기 실패: '+(e&&e.message||'다시 눌러 주세요'))}
   finally{dlg.removeEventListener('cancel',esc);if(dlg.open)dlg.close();if(dom){host&&host.remove();sel=keep;mountMain()}else vxFree(A);for(const x of [ve,ae])try{if(x&&x.state!=='closed')x.close()}catch{}ch.port1.close();vidBusy=false}
 }
@@ -3079,8 +3083,7 @@ async function exportVideo(rec0){
     rec.stop();await done;
     if(stopped){toast('녹화를 멈췄어요. 파일은 만들지 않았어요');cleanup();return}
     const ext=(rec.mimeType||mime).includes('mp4')?'mp4':'webm';
-    dlBlob(new Blob(parts,{type:rec.mimeType||mime||'video/webm'}),`${safeName()}.${ext}`);
-    toast(`영상 파일(${ext.toUpperCase()})을 받았어요${miss?` · 목소리 없는 장면 ${miss}개는 소리 없이 들어갔어요`:''}`);
+    if(vidGive(new Blob(parts,{type:rec.mimeType||mime||'video/webm'}),`${safeName()}.${ext}`))toast(`영상 파일(${ext.toUpperCase()})을 받았어요${miss?` · 목소리 없는 장면 ${miss}개는 소리 없이 들어갔어요`:''}`);
   }catch(e){toast(e&&e.message?'영상 만들기 실패: '+e.message:'영상을 만들지 못했어요')}
   cleanup();
 }
@@ -3093,7 +3096,10 @@ async function give(filename,data){
   try{const u=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(`${filename} 받았어요`);return}catch(e){}
   try{await navigator.clipboard.writeText(data);toast('파일 저장이 안 되는 화면이라 내용을 복사했어요')}catch{toast('이 화면에서는 저장도 복사도 막혀 있어요')}
 }
-$('mkVid').onclick=()=>exportVideo();
+$('mkVid').onclick=()=>{ytWant=false;exportVideo()};
+/* 유튜브에 올리기: 방금 만든 영상이 있으면 그대로, 없거나 고쳤으면 새로 만들어서 올려요 */
+$('ytUp').onclick=async()=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=true;try{await exportVideo()}finally{if(!vidBusy)ytWant=false}};
+YTUP.init({P:()=>P,cid:()=>gGet().gdCid,done:y=>{P.yt=y;touch()}});
 $('dlCuts').onclick=e=>cutsExport(e.currentTarget);
 $('dlSrt').onclick=()=>give(safeName()+'.srt',srt());
 $('dlTxt').onclick=()=>give(safeName()+'_대본.txt',P.scenes.map((s,i)=>`[장면 ${i+1}] ${s.narration}`).join('\n\n'));
