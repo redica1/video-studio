@@ -19,6 +19,11 @@ form{display:flex;gap:8px}input{flex:1;min-width:0;font:inherit;height:52px;bord
 .act{display:grid;gap:8px;margin-top:16px}.act .pri{min-height:56px;font-size:18px}
 #msg{min-height:24px;margin:10px 0 0;color:var(--mt);font-size:14px;text-align:center}
 @media(max-width:800px){main{grid-template-columns:1fr}.ph{position:static;max-width:400px;margin:auto}}
+/* 스튜디오 장면 목록 옆 칸에 들어간 모양 */
+html.dock body{background:transparent}html.dock main{display:flex;flex-direction:column;gap:8px;height:100vh;padding:0;max-width:none;align-items:stretch}html.dock :is(h1,#to,#shots){display:none}
+html.dock form{gap:6px}html.dock input{height:42px;padding:0 14px;font-size:14px}html.dock form button{min-height:42px;padding:0 14px;font-size:14px}html.dock .chips{margin:8px 0 0;gap:3px;flex-wrap:nowrap}html.dock .chips button{flex:1 1 auto;min-height:32px;padding:0 4px;font-size:12px;border-radius:8px;white-space:nowrap;letter-spacing:-.03em}
+html.dock .ph{position:static;flex:1;min-height:0;width:100%;max-width:none;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}html.dock .scr{width:min(calc(100% - 12px),calc((100vh - 184px)*var(--ar,.534)));border-width:6px;border-radius:30px;padding:8px 0;margin:auto}html.dock .scr canvas{top:8px;height:calc(100% - 16px)}
+html.dock .act{width:100%;margin-top:8px;grid-template-columns:1fr auto;gap:6px}html.dock .act button{min-height:46px;font-size:15px}html.dock .act button:only-child,html.dock #snap:has(+[hidden]){grid-column:1/-1}html.dock #msg{min-height:0;margin:4px 0 0;font-size:13px}html.dock #msg:empty{display:none}
 </style></head><body><main>
 <section><h1>모바일 캡처</h1>
 <form id="go"><input id="q" aria-label="검색어 또는 주소" placeholder="검색어 또는 주소" autocomplete="off"><button class="pri">열기</button></form>
@@ -30,6 +35,7 @@ form{display:flex;gap:8px}input{flex:1;min-width:0;font:inherit;height:52px;bord
 <script src="caps.js?v=1"></script>
 <script>
 {
+const DOCK=new URLSearchParams(location.search).has('dock');document.documentElement.classList.toggle('dock',DOCK);
 const $=i=>document.getElementById(i),W=390,H=844;
 const SITES=[['로그인','https://nid.naver.com/nidlogin.login?svctype=262144&url=https%3A%2F%2Fm.naver.com%2F'],['네이버','https://m.naver.com/'],['지도','https://m.map.naver.com/'],['예약','https://m.booking.naver.com/'],['스마트플레이스','https://new.smartplace.naver.com/']];
 let win=null,fr={w:0,h:0},st=null,raf=0,n=0;
@@ -59,7 +65,7 @@ $('off').onclick=stop;
 $('snap').onclick=()=>{const v=$('v');if(!st||!v.videoWidth)return;const [x,y,w,h]=crop(),c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height);
   c.toBlob(b=>add(b),'image/png')};
 const png=async b=>{const m=await createImageBitmap(b),c=document.createElement('canvas');c.width=m.width;c.height=m.height;c.getContext('2d').drawImage(m,0,0);return new Promise(r=>c.toBlob(r,'image/png'))};
-function add(b,o){const u=URL.createObjectURL(b),d=new Date(o?o.at:Date.now()),keep=o?Promise.resolve(o.id):CAPS.add(b);const p=x=>String(x).padStart(2,'0'),name=`naver-${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${++n}.${/jpe?g/.test(b.type)?'jpg':/webp/.test(b.type)?'webp':'png'}`;
+function add(b,o){if(DOCK){CAPS.add(b).then(i=>{if(!i)say('캡처를 저장하지 못했어요')});return}const u=URL.createObjectURL(b),d=new Date(o?o.at:Date.now()),keep=o?Promise.resolve(o.id):CAPS.add(b);const p=x=>String(x).padStart(2,'0'),name=`naver-${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${++n}.${/jpe?g/.test(b.type)?'jpg':/webp/.test(b.type)?'webp':'png'}`;
   const e=document.createElement('div');e.className='shot';const im=new Image();im.src=u;im.alt='캡처 '+n;const r=document.createElement('div');
   const bt=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>f(x);r.append(x);return x};
   const put=bt('영상에 넣기',async x=>{x.disabled=true;const ok=await send(b,await keep);x.disabled=false;x.textContent=ok?'넣었어요':'영상에 넣기';if(ok)setTimeout(()=>x.textContent='영상에 넣기',1500)});put.className='pri';
@@ -78,8 +84,8 @@ async function who(){got=[];ch.postMessage({t:'who'});await new Promise(r=>setTi
 async function send(blob,cap){const had=$('to').value;const s=await who();if(!s){say('영상 스튜디오를 열어 주세요');return false}
   const id=s.list.some(x=>x.id===had)?had:$('to').value;$('to').value=id;const q=Math.random().toString(36).slice(2);
   const ok=await new Promise(r=>{wait[q]=r;ch.postMessage({t:'put',me:s.me,id,blob,cap,q});setTimeout(()=>{if(wait[q]){delete wait[q];r(false)}},15000)});say(ok?'':'넣지 못했어요');return ok}
-CAPS.all().then(a=>a.reverse().forEach(o=>add(o.blob,o)));
-who();addEventListener('focus',who);
+if(!DOCK){CAPS.all().then(a=>a.reverse().forEach(o=>add(o.blob,o)));
+who();addEventListener('focus',who)}
 if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){$('link').disabled=true;say('PC 크롬에서 열어 주세요')}
 }
 </script></body></html>
