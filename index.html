@@ -1155,9 +1155,9 @@ function anim(stageEl,s,t,showSub){
   const cw=layer.querySelector('.catw');
   if(cw){cam='';
     if(!cw.firstChild){const c=s.cat||{};
-      if((stageEl.id==='stage'||stageEl.id==='xstage')&&c.code){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.setAttribute('title','카탈로그 스타일 장면');f.srcdoc=catDoc(c.code);f.onload=()=>{f._ok=1;f._t=-1};cw.appendChild(f)}
+      if(c.code){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.setAttribute('title','카탈로그 스타일 장면');f.srcdoc=catDoc(c.code);f.onload=()=>{f._ok=1;if(f._m)f.contentWindow.postMessage(f._m,'*')};cw.appendChild(f)}
       else cw.innerHTML=`<div class="catph"><b>${c.code?'카탈로그 스타일':'카탈로그 스타일 · 아직 안 만듦'}${c.no?' · No.'+esc(c.no):''}</b><p>${esc(c.note||'오른쪽에서 카탈로그 코드를 붙여 넣고 만들어 주세요')}</p></div>`}
-    const f=cw.querySelector('iframe');if(f&&f._ok&&f.contentWindow&&f._t!==t){f._t=t;f.contentWindow.postMessage({t,dur},'*')}}
+    const f=cw.querySelector('iframe');if(f){const o=f._m;f._m={t,dur};if(f._ok&&f.contentWindow&&(!o||o.t!==t||o.dur!==dur))f.contentWindow.postMessage(f._m,'*')}}
   /* 장면 전환 */
   const tr=stageEl.querySelector('.xov'),TI=.38,TO=.38;let lo=1,ltx='';
   if(tr){tr.style.transform='scaleX(0)';tr.style.opacity=1;tr.style.background='';}
@@ -1354,7 +1354,7 @@ document.addEventListener('click',e=>document.querySelectorAll('details.pvm[open
 $('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요. 이제 목소리를 넣을 수 있어요')};
 function pvReqN(){pvContiUI();const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
 /* 말로 적은 요청대로 장면을 고쳐요: 말·화면 종류·글·아이콘·사진·배경·색 중에서 요청한 것만 */
-const VB_K=['narration','tpl','f','style','media','mode','img','imgFit','imgPos','cuts','_cuts','footOnly','_mtpl','_mf','_pmedia'];
+const VB_K=['narration','tpl','f','style','media','mode','img','imgFit','imgPos','cuts','_cuts','footOnly','_mtpl','_mf','_pmedia','cat'];
 const vbSnap=s=>JSON.parse(JSON.stringify(Object.fromEntries(VB_K.filter(k=>s[k]!==undefined).map(k=>[k,s[k]]))));
 function vbUndo(s){const o=s.pre;if(o)VB_K.forEach(k=>{if(k in o)s[k]=o[k];else delete s[k]});else if(s.was!=null)s.narration=s.was;s.dur=null;delete s.was;delete s.pre;vbShow([s])}
 function vbShow(list){touch();if(step===3)pvRedraw(list);else if(step===2)list.forEach(s=>{const i=P.scenes.indexOf(s);if(i<0)return;if(i===sel){renderInsp();mountMain();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(s)}`})}
@@ -1364,6 +1364,7 @@ async function pvFix(list,btn){
   if(busy){toast('AI가 다른 일을 하고 있어요. 잠시만요');return}
   list=list.filter(s=>String(s.req||'').trim());if(!list.length)return;
   if(list.some(s=>!String(s.narration||'').trim())){toast('문장을 먼저 적어 주세요');return}
+  const cs=list.filter(isCode);if(cs.length){await codeFix(cs,btn);list=list.filter(s=>!cs.includes(s));if(!list.length)return;btn=$('pvFixAll')}
   const id=P.id,c=catOf(P),arts=artPhotos(),ok=c.tpls.filter(k=>k!=='image');
   const jobs=list.map(s=>({s,no:P.scenes.indexOf(s)+1,req:s.req.trim(),old:vbSnap(s),key:JSON.stringify(vbSnap(s))}));
   const bgs=[...new Set(BDS.map(x=>x[1]).concat(Object.values(BG).map(x=>x.n)))],rich=P.scenes.some(richOn);
@@ -1560,8 +1561,36 @@ function catBox(s){const c=s.cat||{},has=!!c.code;
   ${has?`<label class="f" for="catFix">이렇게 고쳐 줘</label><textarea id="catFix" rows="2" placeholder="예: 제목을 더 크게, 0.5초 늦게 나오게. 배경을 어둡게"></textarea>
   <div class="row" style="margin-top:6px"><button class="btn sm pri grow" id="catRe">고쳐서 다시 만들기</button>${c.prev?'<button class="btn sm" id="catUndo">이전 버전</button>':''}</div>`:''}
   </details>`}
+/* 코드 장면을 말로 고치기: 지금 코드에서 요청한 것만 */
+async function codeFix(list,btn){
+  const id=P.id;await runAi(btn,async()=>{
+    list.forEach(s=>pvBusy.add(s));if(step===3)pvRedraw(list);let bad='';
+    try{for(const s of list){const no=P.scenes.indexOf(s)+1,req=s.req.trim(),old=vbSnap(s),was=s.cat.code;if(btn.isConnected)btn.textContent='고치는 중…';
+      const r=await gemini(`너는 모션그래픽 디자이너야. 영상 장면 하나를 그리는 HTML 코드를 요청대로 고쳐 줘.
+
+[내레이션] ${s.narration||'(없음)'}
+[장면 길이] ${D(s).toFixed(1)}초
+[지금 코드]
+${was}
+
+[고칠 점] ${req}
+
+[규칙]
+- 고칠 점만 반영하고 나머지는 그대로 둔다.
+- 전체 ${SW()}×${SH()} 고정 화면이고, window.seek = function(t, dur) 이 t초의 화면을 그린다. 같은 t 에는 항상 같은 화면이어야 한다. requestAnimationFrame, setTimeout, setInterval, CSS animation, CSS transition 을 쓰지 않는다.
+- /*SET*/ 와 /*END*/ 사이의 JSON 모양과 이름은 지킨다.
+- 아래 ${VERT()?'480':'220'}px 은 자막 자리다. 외부 이미지·영상 파일을 쓰지 않는다.
+- 고친 전체 코드를 코드 블록(\`\`\`html … \`\`\`) 하나로만 출력한다.`,n=>{if(btn.isConnected)btn.textContent=`고치는 중… ${n}자`},{json:false});samePrj(id);
+      const m=(r.text||'').match(/\`\`\`(?:html)?\s*([\s\S]*?)\`\`\`/),code=(m?m[1]:r.text||'').trim();
+      if(!P.scenes.includes(s))continue;
+      if(!/seek\s*=|function\s+seek/.test(code)){bad=bad||`${no}번: 고치지 못했어요. 다시 눌러 주세요`;continue}
+      if(!isCode(s)||s.cat.code!==was){bad=bad||`${no}번: 그사이 직접 고친 장면이라 그대로 뒀어요`;continue}
+      s.cat={...s.cat,code,prev:was,at:Date.now()};s.pre=old;delete s.was;if(s.req.trim()===req)s.req=''}
+    }finally{list.forEach(s=>pvBusy.delete(s));if(P.id===id)vbShow(list)}
+    if(bad)throw {message:bad}});if(P.id===id&&step===3)pvReqN()}
 async function catMake(btn,fix){
   const s=cur(),inp=$('catIn'),cin=catParse(inp?inp.value:'')||(s.cat&&s.cat.id?s.cat:null);
+  if(!cin&&fix&&isCode(s)){s.req=fix;return codeFix([s],btn)}
   if(!cin){toast('카탈로그에서 복사한 내용을 붙여 넣어 주세요');return}
   const txt=($('catText')||{}).value||'';
   await runAi(btn,async()=>{
@@ -1587,6 +1616,7 @@ ${fix&&prev?`\n[지금 코드]\n${prev}\n\n[고칠 점] ${fix}\n지금 코드를
 - 0초에 빈 화면이 오래 있지 않게 0.3초 안에 무언가 보이고, 마지막 0.5초는 완성된 화면으로 멈춘다.
 - 아래 ${VERT()?'480':'220'}px 은 자막 자리다. 중요한 글자를 두지 않는다.
 - 화면 글자는 짧게. 내레이션 문장을 통째로 쓰지 않는다. 한국어는 줄바꿈이 어색하지 않게.
+- <script> 맨 앞에 바꿀 수 있는 값을 const CFG=/*SET*/{"title":{"n":"제목","v":"글"},"accent":{"n":"강조 색","t":"color","v":"#2563eb"}}/*END*/; 처럼 JSON으로 모아 두고, 화면의 모든 글과 주요 색은 CFG.title.v 처럼 여기서 읽어 쓴다. n은 짧은 한국어 이름.
 - 외부 이미지·영상 파일을 쓰지 않는다. 필요한 그림은 도형·SVG·CSS 로 그린다. 글꼴은 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"> 나 구글 글꼴만 쓴다.
 - 레퍼런스의 문장과 브랜드 이름은 옮기지 않는다. 색·배치·타이포 처리·움직임·전환 방식만 따른다.
 - 코드 블록(\`\`\`html … \`\`\`) 하나만 출력하고 설명은 쓰지 않는다.`;
@@ -1637,14 +1667,25 @@ async function i2vMake(btn,textOnly){
   }catch(e){toast(e&&e.message||'영상을 만들지 못했어요')}
   finally{clearInterval(tk);if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}}
 }
+/* 코드 장면에서 직접 바꾸는 칸: 코드 안 SET 자리의 글·색·아이콘 */
+const SETRE=/\/\*SET\*\/([\s\S]*?)\/\*END\*\//,isCode=s=>s.tpl==='cat'&&!!(s.cat&&s.cat.code)&&modeOf(s)==='tpl';
+const setGet=s=>{const m=isCode(s)&&s.cat.code.match(SETRE);if(!m)return null;try{const o=JSON.parse(m[1]);return o&&typeof o==='object'&&!Array.isArray(o)?o:null}catch{return null}};
+function setPut(s,k,v){const o=setGet(s);if(!o||!Object.hasOwn(o,k))return;o[k].v=v;if(o[k].t==='icon')o[k].svg=ICONS[v]||'';const j=JSON.stringify(o).replace(/</g,'\\u003c').replace(/\*\//g,'*\\/');s.cat={...s.cat,code:s.cat.code.replace(SETRE,()=>`/*SET*/${j}/*END*/`)}}
+const setUI=s=>{const o=setGet(s);if(!o)return '';const e=Object.entries(o).filter(([,x])=>x&&typeof x==='object'),of=t=>e.filter(([,x])=>(x.t||'text')===t);
+  return of('text').map(([k,x])=>`<label class="f">${esc(x.n||k)}<input type="text" data-set="${esc(k)}" value="${esc(String(x.v??''))}"></label>`).join('')
+    +(of('color').length?`<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:12px">${of('color').map(([k,x])=>`<label class="hint" style="margin:0">${esc(x.n||k)} <input type="color" data-set="${esc(k)}" value="${/^#[0-9a-f]{6}$/i.test(x.v)?x.v:'#000000'}"></label>`).join('')}</div>`:'')
+    +(of('icon').length?`<label class="f">아이콘</label><div class="icset">${of('icon').map(([k,x])=>`<button data-seti="${esc(k)}">${icSvg(x.v)}<span>${esc(x.n||k)}</span></button>`).join('')}</div>`:'')};
+let setTm=0,icKey=null;
+$('insp').addEventListener('input',e=>{const k=e.target.dataset.set;if(k==null)return;const s=cur();setPut(s,k,e.target.value);touch();clearTimeout(setTm);setTm=setTimeout(()=>{if(cur()!==s||step!==2)return;if(!playing)t=D(s);mountMain();drawThumb(sel)},350)});
+$('insp').addEventListener('click',e=>{const b=e.target.closest('[data-seti]');if(!b)return;icKey=b.dataset.seti;$('icQ').value='';$('icNew').value='';icGrid();$('icDlg').showModal()});
 /* 아이콘 고르기·만들기 */
 const icList=s=>s.tpl==='focus'?[{ic:s.f.icon,lb:String(s.f.headline||'').replace(/[{}]/g,'').replace(/\n/g,' ')}]:s.tpl==='iconrow'||s.tpl==='flow'?lines(s.f.items??TPL[s.tpl].d.items).map(icItem):s.tpl==='strike'?[['bi','before'],['ai','after']].map(([k,w])=>({ic:s.f[k]||'',lb:String(s.f[w]||'').replace(/[{}]/g,'')})):[];
 const icUI=s=>{const l=icList(s);return l.length?`<label class="f">아이콘</label><div class="icset">${l.map((x,i)=>`<button data-icp="${i}" aria-label="${esc(x.lb)} 아이콘 바꾸기">${x.ic||s.tpl!=='strike'?icSvg(ICONS[x.ic]?x.ic:ICX.find(x.ic,x.lb)):'<i class="icno">+</i>'}<span>${esc(x.lb)}</span></button>`).join('')}</div>`:''};
 let icAt=0;
-function icOpen(i){const x=icList(cur())[i];if(!x)return;icAt=i;const hot=(String(cur().f.headline||'').match(/\{([^}]*)\}/)||[])[1];$('icQ').value='';$('icNew').value=(cur().tpl==='focus'?hot||'':x.lb).replace(/\s/g,'').slice(0,10);icGrid();$('icDlg').showModal()}
+function icOpen(i){const x=icList(cur())[i];if(!x)return;icAt=i;icKey=null;const hot=(String(cur().f.headline||'').match(/\{([^}]*)\}/)||[])[1];$('icQ').value='';$('icNew').value=(cur().tpl==='focus'?hot||'':x.lb).replace(/\s/g,'').slice(0,10);icGrid();$('icDlg').showModal()}
 function icGrid(){ICX.load();const q=$('icQ').value.replace(/\s/g,'').toLowerCase(),ko=ICX.words(),l=[...ko,...ICON_NAMES.filter(n=>!ko.includes(n))].filter(n=>ICONS[n]&&(!q||n.toLowerCase().includes(q)));
   $('icGrid').innerHTML=l.map(n=>`<button data-ic="${esc(n)}">${icSvg(n)}<span>${/[가-힣]/.test(n)?esc(n):''}</span></button>`).join('')}
-function icSetTo(n){const s=cur(),x=icList(s);if(s.tpl==='focus')s.f.icon=n;else if(s.tpl==='strike')s.f[icAt?'ai':'bi']=n;else s.f.items=x.map((y,i)=>`${i===icAt?n:y.ic} | ${y.lb}`).join('\n');changed(true);$('icDlg').close()}
+function icSetTo(n){const s=cur(),x=icList(s);if(icKey!=null)setPut(s,icKey,n);else if(s.tpl==='focus')s.f.icon=n;else if(s.tpl==='strike')s.f[icAt?'ai':'bi']=n;else s.f.items=x.map((y,i)=>`${i===icAt?n:y.ic} | ${y.lb}`).join('\n');changed(true);$('icDlg').close()}
 $('icQ').addEventListener('input',icGrid);$('icClose').onclick=()=>$('icDlg').close();
 $('icGrid').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(b)icSetTo(b.dataset.ic)});
 $('icMake').onclick=e=>{const w=$('icNew').value.replace(/\s/g,'').slice(0,10),id=P.id,s=cur();if(!w){$('icNew').focus();return}
@@ -1654,7 +1695,7 @@ function renderInsp(){
   const s=cur(), st=s.style, T=TPL[s.tpl], c=catOf(P), media=s.media||'motion';
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
-  <label class="f" for="vbTx">바이브로 고치기</label><textarea id="vbTx" rows="2" placeholder="예: 검색창을 보여 주고 배경은 흰색으로">${esc(s.req||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn pri grow" id="vbGo"${pvBusy.has(s)||!String(s.req||'').trim()?' disabled':''}>${pvBusy.has(s)?'고치는 중…':'고치기'}</button>${s.pre?'<button class="btn" id="vbUn">되돌리기</button>':''}</div>
+  <label class="f" for="vbTx">바이브로 고치기</label><textarea id="vbTx" rows="2" placeholder="예: 검색창을 보여 주고 배경은 흰색으로">${esc(s.req||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn pri grow" id="vbGo"${pvBusy.has(s)||!String(s.req||'').trim()?' disabled':''}>${pvBusy.has(s)?'고치는 중…':'고치기'}</button>${s.pre?'<button class="btn" id="vbUn">되돌리기</button>':''}</div>${setUI(s)}
   <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">DB에서 가져오기</button></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
