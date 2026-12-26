@@ -1127,7 +1127,7 @@ function anim(stageEl,s,t,showSub){
   const live=(stageEl.id==='stage'&&(playing||window.__capture))||stageEl.id==='xstage';
   const E={high:2.2,mid:1,low:.35}[st.energy]||1;
   /* 서서히 겹쳐 넘어가기: 앞 장면의 마지막 화면을 위에 겹쳐 두고 천천히 투명하게 */
-  if(!stageEl.classList.contains('ghost')){const DT=1,i=P.scenes.indexOf(s),pv=i>0?P.scenes[i-1]:null,want=live&&pv&&(pv.style||{}).trans==='dissolve'&&t<DT;
+  if(!stageEl.classList.contains('ghost')){const DT=1,i=P.scenes.indexOf(s),pv=i>0?P.scenes[i-1]:null,want=live&&!stageEl._pre&&pv&&(pv.style||{}).trans==='dissolve'&&t<DT;
     let g=stageEl.querySelector(':scope > .ghost');
     if(want){if(!g||g.dataset.sid!==(pv.id||String(i-1))){if(g)g.remove();g=document.createElement('div');g.className='stage ghost';g.dataset.sid=pv.id||String(i-1);g.dataset.base='left:0;top:0;transform:none;';stageEl.appendChild(g);mount(g,pv);anim(g,pv,D(pv),true)}
       {const x=cl(t/DT);g.style.opacity=String(1-x*x*(3-2*x))}}
@@ -2964,8 +2964,10 @@ async function exportVideo(rec0){
     const W=innerWidth,H=innerHeight,ra=SW()/SH(),w=Math.min(W,H*ra),h=w/ra;
     ov.innerHTML=`<div id="xwrap" style="width:${w}px;height:${h}px"><div class="stage" id="xstage"></div></div>`;
     document.body.appendChild(ov);document.documentElement.style.overflow='hidden';document.addEventListener('keydown',onKey,true);
-    const xs=$('xstage');xs.dataset.base=`transform:scale(${w/SW()});`;
-    sel=0;mount(xs,P.scenes[0]);anim(xs,P.scenes[0],0,$('vidSub').checked);
+    /* 다음 장면을 뒤에 미리 불러 두었다가 앞으로 꺼내요 (장면이 바뀔 때 하얗게 깜빡이지 않게) */
+    const mk=i=>{const e=document.createElement('div');e.className='stage';e.id='xstage';e._pre=1;e._i=i;e.dataset.base=`transform:scale(${w/SW()});z-index:1;`;$('xwrap').appendChild(e);mount(e,P.scenes[i]);anim(e,P.scenes[i],0,$('vidSub').checked);return e};
+    $('xstage').remove();sel=0;let xs=mk(0),nx=P.scenes[1]?mk(1):null,old=null;xs.style.zIndex=2;
+    const frs=e=>[...e.querySelectorAll('.catw iframe')],rdy=async e=>{for(let k=0;k<60&&e&&frs(e).some(f=>!f._ok);k++)await new Promise(r=>setTimeout(r,50))};await rdy(xs);await rdy(nx);
     if(window.CropTarget&&vt.cropTo){try{await vt.cropTo(await CropTarget.fromElement($('xwrap')))}catch{}}
     await new Promise(r=>setTimeout(r,700));
     const c=AC();await c.resume();dest=c.createMediaStreamDestination();OUT().connect(dest);
@@ -2989,8 +2991,12 @@ async function exportVideo(rec0){
     await new Promise(res=>{let cur=-1;
       const loop=()=>{const T=Math.max(0,c.currentTime-t0);
         let acc=0,i=0;for(;i<P.scenes.length-1;i++){if(T<acc+D(P.scenes[i]))break;acc+=D(P.scenes[i])}
-        if(i!==cur){cur=i;sel=i;mount(xs,P.scenes[i])}
-        anim(xs,P.scenes[i],Math.min(D(P.scenes[i]),T-acc),$('vidSub').checked);
+        if(i!==cur){if(cur>=0){if(old)old.remove();old=xs;old.style.zIndex=3;xs=nx&&nx._i===i?nx:mk(i);if(nx&&nx!==xs)nx.remove();nx=null;
+            if((P.scenes[cur].style||{}).trans!=='dissolve'){old.remove();old=null}}
+          cur=i;sel=i;xs.style.zIndex=2}
+        const lt=Math.min(D(P.scenes[i]),T-acc);anim(xs,P.scenes[i],lt,$('vidSub').checked);
+        if(old){const x=Math.min(1,lt);if(x>=1){old.remove();old=null}else old.style.opacity=String(1-x*x*(3-2*x))}
+        if(!nx&&P.scenes[i+1]&&lt>Math.min(.3,D(P.scenes[i])/4))nx=mk(i+1);
         btn.textContent=`녹화 중… ${Math.floor(T/60)}:${String(Math.floor(T%60)).padStart(2,'0')} / ${Math.floor(tot/60)}:${String(Math.round(tot%60)).padStart(2,'0')}`;
         if(stopped||T>=tot+.4||vt.readyState==='ended'){res();return}
         raf=requestAnimationFrame(loop)};
