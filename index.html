@@ -206,7 +206,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 /* step 3 storyboard */
 #v3{grid-template-columns:minmax(0,1fr)}#v3.capon{grid-template-columns:minmax(0,1fr) clamp(170px,24vw,320px)}
 .capd{position:sticky;top:var(--hh,70px);max-height:calc(100vh - var(--hh,70px) - 12px);display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.capd[hidden]{display:none}
-.capd{height:calc(100vh - var(--hh,70px) - 12px)}.capd .capv{flex:1 1 auto;min-height:0;position:relative}.capd .capv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;color-scheme:light}.capd .big{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start}.capd[data-v=live] .big,.capd[data-v=shot] iframe,.capd[data-v=live] [data-cd=del]{visibility:hidden}.capt{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg)}.capt button{border:0;border-radius:8px;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:700;min-height:32px;padding:0 10px;cursor:pointer}.capt button[aria-pressed=true]{background:var(--panel);color:var(--fg,inherit);box-shadow:0 1px 3px rgba(15,23,42,.14)}.capt button:disabled{opacity:.4;cursor:default}.capd .caps:empty{display:none}.capd .big img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;border:1px solid var(--line);cursor:grab}
+.capd{height:calc(100vh - var(--hh,70px) - 12px)}.capd .capv{flex:1 1 auto;min-height:0;position:relative}.capd .capv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;color-scheme:light}.capd .big{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start}.capd[data-v=live] :is([data-cd=del],[data-cd=crop]){display:none}.capd[data-v=live] .big,.capd[data-v=shot] iframe{visibility:hidden}.capd .big{overflow:hidden}.capd.crop .big{touch-action:none;user-select:none}.capd.crop .big img{cursor:crosshair;border-color:var(--ac)}.capd [data-cd=crop][aria-pressed=true]{background:var(--ac);color:#fff}.capd .cropr{position:absolute;border:2px solid var(--ac);border-radius:4px;box-shadow:0 0 0 2000px rgba(16,19,28,.55);pointer-events:none}.capt{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg)}.capt button{border:0;border-radius:8px;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:700;min-height:32px;padding:0 10px;cursor:pointer}.capt button[aria-pressed=true]{background:var(--panel);color:var(--fg,inherit);box-shadow:0 1px 3px rgba(15,23,42,.14)}.capt button:disabled{opacity:.4;cursor:default}.capd .caps:empty{display:none}.capd .big img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;border:1px solid var(--line);cursor:grab}
 .capd .caph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800}
 .capd .caps{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;padding:3px}.capd .caps button{position:relative;flex:0 0 52px;height:92px;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--bg);cursor:pointer;box-shadow:0 0 0 1px var(--line)}.capd .caps button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ac)}.capd .caps img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}.capd .caps i{position:absolute;left:4px;top:4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ac);color:#fff;font:700 12px/20px inherit;font-style:normal;font-size:12px;line-height:20px}
 .pvc .capin{display:none}#v3.caphas .pvc .capin{display:block;position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;font-size:13px;font-weight:700;min-height:32px;padding:0 14px;cursor:pointer;white-space:nowrap}#v3.caphas .pvc .box:hover::after{content:none}
@@ -448,7 +448,7 @@ header #newP{flex:none}
 .stage.v .stp{zoom:.62}.stage.v .bars{gap:56px}.stage.v .br{grid-template-columns:minmax(0,1fr) auto;gap:14px 24px}.stage.v .br .n{text-align:left;font-size:60px}.stage.v .br .tr{grid-column:1/-1;grid-row:2;height:100px}.stage.v .br .v{font-size:84px}.stage.v .phone{zoom:.86}.stage.v .flw{zoom:.54}.stage.v .tln{zoom:.6}.stage.v .irow{zoom:.62}.stage.v .sbx,.stage.v .srl{zoom:.78}.stage.v .rkl{zoom:.84}.stage.v .ph0{zoom:.7}
 .stage.v .cmp{flex-direction:column;gap:30px;zoom:.86}.stage.v .vs{transform:rotate(90deg)}
 .stage.v .imgw.real{padding:240px 60px 520px}
-.stage .imgw.telf{background:var(--sbg)}.stage .imgw.telf .imc{position:absolute;left:calc(50% - var(--pw)/2);top:44px;width:var(--pw);height:830px;border-radius:52px;box-shadow:0 0 0 12px #15181a}.stage.v .imgw.telf .imc{top:210px;height:1120px;border-radius:64px;box-shadow:0 0 0 14px #15181a}
+.stage .imgw.telf{background:var(--sbg)}.stage .imgw.telf .imc{position:absolute;left:calc(50% - var(--pw)/2);top:44px;width:var(--pw);height:830px;border-radius:52px;box-shadow:0 0 0 12px #15181a}.stage.v .imgw.telf .imc{top:210px;height:1120px;border-radius:64px;box-shadow:0 0 0 14px #15181a}.stage .imgw.cutc .imc{top:var(--pt)!important;height:var(--ph)!important;border-radius:28px!important;box-shadow:none!important}.stage:not(.nd) .imgw.cutc .imc{box-shadow:0 0 0 2px var(--ssoft)!important}
 .stage.v .capn{left:60px;top:260px}
 dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink);width:min(380px,92vw);padding:24px;text-align:center}dialog#vxDlg::backdrop{background:rgba(0,0,0,.55)}#vxDlg h2{margin:0 0 14px;font-size:18px}#vxDlg progress{width:100%;height:12px;accent-color:var(--ac)}#vxDlg p{margin:10px 0 16px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 </style></head>
@@ -503,7 +503,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
       <div class="row" style="margin-top:8px"><button class="btn sm" id="rulesReset">카테고리 기본 규칙으로</button></div>
     </details>
   </div>
-  <aside class="capd" id="capDock" aria-label="캡처" hidden><div class="caph"><div class="capt"><button data-cd="live">찍기</button><button data-cd="shot">캡처</button></div><span><button class="btn sm" data-cd="del">삭제</button> <button class="btn sm" data-cd="shut">닫기</button></span></div><div class="capv"><div class="big"></div></div><div class="caps"></div></aside>
+  <aside class="capd" id="capDock" aria-label="캡처" hidden><div class="caph"><div class="capt"><button data-cd="live">찍기</button><button data-cd="shot">캡처</button></div><span><button class="btn sm" data-cd="crop">자르기</button> <button class="btn sm" data-cd="del">삭제</button> <button class="btn sm" data-cd="shut">닫기</button></span></div><div class="capv"><div class="big"></div></div><div class="caps"></div></aside>
 </section>
 
 <!-- 3. 내보내기 -->
@@ -649,7 +649,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=7"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=7"></script>
-<script src="tpls.js?v=6"></script><script src="caps.js?v=1"></script>
+<script src="tpls.js?v=6"></script><script src="caps.js?v=2"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
@@ -1024,7 +1024,7 @@ function build(s){
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="cmp"><div class="cc" data-d="0.3"><h4>${esc(f.lt)}</h4>${L.map((x,i)=>`<p data-d="${(.6+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div><div class="vs" data-d="${(.8+L.length*.35).toFixed(2)}">→</div><div class="cc r" data-d="${(1+L.length*.35).toFixed(2)}"><h4>${esc(f.rt)}</h4>${R.map((x,i)=>`<p data-d="${(1.3+L.length*.35+i*.35).toFixed(2)}">${esc(x)}</p>`).join('')}</div></div>`}
   case 'cat':return `<div class="catw" data-d="0" data-m="cut"></div>`;
   case 'image':{const real=s.media==='real';
-    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':s.imgFit==='phone'?' telf':''}"${s.imgFit==='phone'?` style="--pw:${telBox(s)[2]}px"`:''} data-d="0" data-m="cut"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
+    if(imgSrc(s)) return `<div class="imgw${s.imgFit==='card'?' real':s.imgFit==='phone'?' telf':s.imgFit==='cut'?' telf cutc':''}"${boxed(s)?(b=>` style="--pt:${b[1]}px;--pw:${b[2]}px;--ph:${b[3]}px"`)(telBox(s)):''} data-d="0" data-m="cut"><div class="imc"><img src="${esc(imgSrc(s))}" alt="" style="object-position:${s.imgPos?s.imgPos.x:50}% ${s.imgPos?s.imgPos.y:50}%"></div></div>${f.caption?`<div class="capn" data-d="0.5">${esc(f.caption)}</div>`:''}`;
     return `<div class="ph0" data-d="0"><b>${real?'실사·캡처':'AI 이미지'} 자리</b><p>${esc(real?'앱·사이트 화면 캡처나 사진을 올려 주세요':(s.imgPrompt||'이미지를 만들어 올려 주세요'))}</p></div>`}
   case 'iconrow':{const it=lines(f.items).slice(0,8).map(icItem),n=it.length,w=Math.min(200,Math.floor((1480-(n-1)*30)/Math.max(1,n))),gap=Math.min(.45,Math.max(.18,(dur*.45)/Math.max(1,n)));
     return `${f.title?`<div class="ttl" data-d="0">${hlText(f.title)}</div>`:''}<div class="irow" data-d="0.15" data-m="fade">${it.map((x,i)=>`<div class="tile" data-d="${(.35+i*gap).toFixed(2)}" data-m="pop" style="width:${w}px;font-size:${Math.min(38,Math.round(w/4.3))}px"><span data-d="${(.45+i*gap).toFixed(2)}" data-draw data-len=".7">${icSvg(x.ic)}</span><b>${esc(x.lb)}</b></div>`).join('')}</div>`}
@@ -1060,7 +1060,7 @@ const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['a
 const subSt=()=>({bg:P&&P.subSt?'#000000':'auto',op:.86,fg:'#ffffff',look:'box',k:1,pos:'low',...(P&&P.subSt||{})});
 const mixHex=(a,b,k)=>{const f=h=>{h=String(h).replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const n=parseInt(h,16)||0;return [n>>16&255,n>>8&255,n&255]},x=f(a),y=f(b);return '#'+x.map((v,i)=>Math.round(v*k+y[i]*(1-k)).toString(16).padStart(2,'0')).join('')};
 const subAuto=s=>{const st={...DSTYLE,...(s&&s.style||{})},ink=mixHex(st.ac,'#101413',.14);
-  if(!s||hasCuts(s)||modeOf(s)==='video'||modeOf(s)==='photo'&&!['card','phone'].includes(s.imgFit)||s.bgImg)return {bg:'#101413',fg:'#ffffff',op:.78}; /* 사진·영상 위 */
+  if(!s||hasCuts(s)||modeOf(s)==='video'||modeOf(s)==='photo'&&!['card','phone','cut'].includes(s.imgFit)||s.bgImg)return {bg:'#101413',fg:'#ffffff',op:.78}; /* 사진·영상 위 */
   const rich=richOn(s),dark=rich?st.bg==='accent'||['deep','night'].includes(st.bd):['black','navy','forest','accent'].includes(st.bg);
   return dark?{bg:'#ffffff',fg:ink,op:1}:{bg:ink,fg:'#ffffff',op:1}};
 /* 쇼츠 틀 (세로 영상 전체 공통): 위 제목 띠 · 가운데 화면 · 아래 자막 띠 */
@@ -1124,7 +1124,7 @@ const sfxList=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(
 /* 뉴스 틀 (모든 장면): on, name 이름, dt 날짜, dark 어두운 바탕 */
 const newsDt=()=>{const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일`};
 const newsSt=()=>({on:false,name:'네이버 플레이스 뉴스',dt:newsDt(),dark:true,...(P&&P.news||{})}),newsOn=()=>!!(P&&P.news&&P.news.on)&&!frOn();
-const newsHtml=s=>{const n=newsSt(),st=s.style||{},full=hasCuts(s)||(modeOf(s)!=='tpl'&&s.imgFit!=='phone'),w=full||(modeOf(s)==='tpl'?n.dark||st.bg==='accent'||['deep','night'].includes(st.bd)||['black','navy','forest'].includes(st.bg):n.dark);return `<div class="nbug${w?' onk':''}${full?' ovp':''}"><b>NEWS</b><span>${esc(n.name)}</span>${n.dt?`<u>${esc(n.dt)}</u>`:''}</div>`};
+const newsHtml=s=>{const n=newsSt(),st=s.style||{},full=hasCuts(s)||(modeOf(s)!=='tpl'&&!boxed(s)),w=full||(modeOf(s)==='tpl'?n.dark||st.bg==='accent'||['deep','night'].includes(st.bd)||['black','navy','forest'].includes(st.bg):n.dark);return `<div class="nbug${w?' onk':''}${full?' ovp':''}"><b>NEWS</b><span>${esc(n.name)}</span>${n.dt?`<u>${esc(n.dt)}</u>`:''}</div>`};
 const newsUI=()=>{if(frOn())return'';const n=newsSt(),on=newsOn();return `<label class="f">뉴스 틀 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips">${[['','없음'],['l','밝게'],['d','어둡게']].map(([k,t])=>`<button class="chip" data-news="${k}" aria-pressed="${k===(on?(n.dark?'d':'l'):'')}">${t}</button>`).join('')}</div>${on?`<div class="row" style="margin-top:6px"><input type="text" class="grow" id="nwN" value="${esc(n.name)}" aria-label="뉴스 이름"><input type="text" id="nwD" value="${esc(n.dt)}" aria-label="뉴스 날짜" placeholder="날짜" style="width:110px"></div>`:''}`};
 const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()};
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.toggleAttribute('data-gr',!!st.gr);stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
@@ -1180,7 +1180,7 @@ function anim(stageEl,s,t,showSub){
   }
   /* 사진 장면: 꽉 채운 사진을 정한 방향으로 움직여요 (레이어 카메라는 끄고 사진만 움직여 가장자리가 안 보이게) */
   const imv=layer.querySelector('.imgw img');
-  if(imv){cam='';imv.style.transform=mvCss(mvT(imgMv(s),cl(t/dur)))}
+  if(imv){cam='';imv.style.transform=s.imgFit==='cut'?'':mvCss(mvT(imgMv(s),cl(t/dur)));if(s.imgFit==='cut')imv.parentElement.style.transform=`scale(${cutK(t)})`}
   const cw=layer.querySelector('.catw');
   if(cw){cam='';
     if(!cw.firstChild){const c=s.cat||{};
@@ -1739,8 +1739,8 @@ function renderInsp(){
   <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="imgDrive">드라이브에서 찾기</button>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
-  ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${!['card','phone'].includes(s.imgFit)}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button><button class="chip" data-ifit="phone" aria-pressed="${s.imgFit==='phone'}">휴대폰 틀</button></div>
-  ${s.imgFit!=='card'?`<label class="f" for="fld-py">사진 위치 · 위아래</label><div class="mvz"><span>↑ 위</span><input type="range" id="fld-py" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.y:50}"><span>아래 ↓</span></div>
+  ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${!['card','phone','cut'].includes(s.imgFit)}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button><button class="chip" data-ifit="phone" aria-pressed="${s.imgFit==='phone'}">휴대폰 틀</button><button class="chip" data-ifit="cut" aria-pressed="${s.imgFit==='cut'}">조각</button></div>
+  ${!['card','cut'].includes(s.imgFit)?`<label class="f" for="fld-py">사진 위치 · 위아래</label><div class="mvz"><span>↑ 위</span><input type="range" id="fld-py" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.y:50}"><span>아래 ↓</span></div>
   <label class="f" for="fld-px">사진 위치 · 좌우</label><div class="mvz"><span>← 왼쪽</span><input type="range" id="fld-px" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.x:50}"><span>오른쪽 →</span></div>`:''}
   <label class="f">사진 움직임 · 장면 처음부터 끝까지</label>${mvUI(imgMv(s),'img',imgSrc(s))}
   <div class="catbox"><label class="f" style="margin-top:8px" for="i2vTx">AI로 사진을 살짝 움직이는 영상 만들기</label>
@@ -1895,7 +1895,7 @@ insp.addEventListener('click',e=>{
     else{if(was==='motion'){s._mtpl=s.tpl;s._mf=s.f}s.media=k;s.tpl='image';s.f={caption:s.f&&s.f.caption||''}}
     changed(true);thLabel();t=0;playing=true}
   else if(b.id==='imgDel'){s.img=null;changed(true)}
-  else if(b.dataset.ifit){s.imgFit=['card','phone'].includes(b.dataset.ifit)?b.dataset.ifit:'cover';changed(true);t=0;playing=true}
+  else if(b.dataset.ifit){s.imgFit=['card','phone','cut'].includes(b.dataset.ifit)?b.dataset.ifit:'cover';if(s.imgFit==='cut'&&s.img&&!s.img.ar){const im=new Image();im.onload=()=>{s.img.ar=+(im.naturalWidth/im.naturalHeight).toFixed(4);changed(true)};im.src=imgSrc(s)}changed(true);t=0;playing=true}
   else if(b.dataset.mvp!=null){const v={...MV_PRE[+b.dataset.mvp][1]};mvSet(b.dataset.mvk,v,true)}
   else if(b.id==='ill1'){makeIlls([s],b)}
   else if(b.id==='ipCopy'){navigator.clipboard.writeText(s.imgPrompt||'').then(()=>toast('프롬프트를 복사했어요'),()=>toast('복사가 막혀 있어요. 글자를 직접 선택해 복사해 주세요'))}
@@ -1971,7 +1971,10 @@ const ILLS=[['line','선 일러스트','minimalist black ink line-art illustrati
  ['photo','사진처럼','natural realistic photo, soft daylight, shallow depth of field, Korean people and places, clean composition with space around the subject']];
 const IMGURL={};
 /* 휴대폰 틀 자리 [왼쪽,위,너비,높이]: 사진 비율대로, 너무 넓거나 좁으면 휴대폰 비율까지만 */
-const telBox=s=>{const v=VERT(),h=v?1120:830,w=Math.round(h*Math.min(.62,Math.max(.42,+(s.img&&s.img.ar)||390/844)));return [Math.round((SW()-w)/2),v?210:44,w,h]};
+/* 휴대폰 틀·조각은 사진이 놓이는 네모를 정해서 그려요. 조각은 잘라 낸 비율 그대로 화면 가운데에 크게 */
+const boxed=s=>s.imgFit==='phone'||s.imgFit==='cut',cutK=t=>.92+.08*eo(cl(t/.45));
+const telBox=s=>{const v=VERT();if(s.imgFit==='cut'){const a=+(s.img&&s.img.ar)||1,[mw,mh,top]=v?[960,1090,240]:[1560,760,100],w=Math.round(Math.min(mw,mh*a)),h=Math.round(w/a);return [Math.round((SW()-w)/2),Math.round(top+(mh-h)/2),w,h]}
+  const h=v?1120:830,w=Math.round(h*Math.min(.62,Math.max(.42,+(s.img&&s.img.ar)||390/844)));return [Math.round((SW()-w)/2),v?210:44,w,h]};
 const imgSrc=s=>s&&s.img?(s.img.url||IMGURL[s.img.k]||''):'';
 async function imgPreload(){if(!P)return;let n=0;for(const sc of P.scenes){const k=sc.img&&sc.img.k;if(k&&!IMGURL[k]){const r=await idbGet(k);if(r&&r.blob){IMGURL[k]=URL.createObjectURL(r.blob);n++}}}if(n){mountMain();if(step===2)renderThumbs();if(step===3)renderList()}}
 /* ---------- 영상·사진 컷: 장면 뒤에 실제 영상·사진을 깔고, 영상은 필요한 부분만 잘라 써요 ---------- */
@@ -2933,10 +2936,10 @@ async function vxDraw(g,o,t){
     if(c.fit==='contain'){g.save();g.filter='blur(40px) brightness(.5)';vxImg(g,m,W,H,'cover',.5,.5,1.15*S,X-W*.075*S,Y-H*.075*S);g.restore()}
     vxImg(g,m,W,H,c.fit==='contain'?'contain':'cover',.5,.5,S,X,Y);
     const cp=cutCap(c);if(cp){g.save();g.font="600 26px Pretendard,'Noto Sans KR',sans-serif";g.textBaseline='middle';const w=g.measureText(cp).width+32;g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.roundRect(W-40-w,34,w,46,6);g.fill();g.fillStyle='#fff';g.fillText(cp,W-40-w+16,58);g.restore()}
-  }else{const r=mvT(imgMv(s),cl(t/dur)),card=s.imgFit==='card',pho=s.imgFit==='phone',v=VERT(),bx=pho?telBox(s):card?(v?[60,240,W-120,H-760]:[120,70,W-240,H-270]):[0,0,W,H],p=s.imgPos||{x:50,y:50};
+  }else{const ct=s.imgFit==='cut',r=ct?{S:1,qx:0,qy:0}:mvT(imgMv(s),cl(t/dur)),card=s.imgFit==='card',pho=s.imgFit==='phone',v=VERT(),bx=ct?(([x,y,w,h],k)=>[x+w*(1-k)/2,y+h*(1-k)/2,w*k,h*k])(telBox(s),cutK(t)):pho?telBox(s):card?(v?[60,240,W-120,H-760]:[120,70,W-240,H-270]):[0,0,W,H],p=s.imgPos||{x:50,y:50};
     if(card){g.fillStyle=vxVar(css,'ssoft')||'#eee';g.fillRect(0,0,W,H)}
     if(pho){const e=v?14:12;g.fillStyle='#15181a';g.beginPath();g.roundRect(bx[0]-e,bx[1]-e,bx[2]+2*e,bx[3]+2*e,(v?64:52)+e);g.fill()}
-    g.save();g.beginPath();g.roundRect(...bx,pho?(v?64:52):card?24:0);g.clip();g.translate(bx[0],bx[1]);vxImg(g,o.im,bx[2],bx[3],card?'contain':'cover',p.x/100,p.y/100,r.S,-(r.S-1)*bx[2]*r.qx,-(r.S-1)*bx[3]*r.qy);g.restore();
+    g.save();g.beginPath();g.roundRect(...bx,pho?(v?64:52):ct?28:card?24:0);g.clip();g.translate(bx[0],bx[1]);vxImg(g,o.im,bx[2],bx[3],card?'contain':'cover',p.x/100,p.y/100,r.S,-(r.S-1)*bx[2]*r.qx,-(r.S-1)*bx[3]*r.qy);g.restore();
     const cp=s.f&&String(s.f.caption||'').trim(),a=eo(cl((t-.5*Math.min(8,Math.max(1,(dur-2.6)/.5)))/.6));if(cp&&a>0){g.save();g.globalAlpha=a;g.font=`800 52px '${(s.style||{}).font||DSTYLE.font}',Pretendard,sans-serif`;g.textBaseline='middle';const w=g.measureText(cp).width+64,x=v?60:90,y=v?260:80;g.fillStyle=vxVar(css,'ac');g.beginPath();g.roundRect(x,y,w,92,14);g.fill();g.fillStyle=vxVar(css,'sbg');g.fillText(cp,x+32,y+47);g.restore()}
   }
 }
@@ -3952,29 +3955,39 @@ const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({P,sel,step}));
 if(hot?.ready) hot.ready(start); else start(hot?.data??{});
 /* 캡처를 장면에 넣기 (휴대폰 틀). 넣은 장면 번호가 캡처에 붙어요 */
-async function capPut(s,blob,cap){const pid=P.id;if(!s)return false;
+async function capPut(s,blob,cap){const pid=P.id,crop=(capL.find(o=>o.id===cap)||{}).crop;if(!s)return false;
   try{const bm=await createImageBitmap(blob),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.92));if(P.id!==pid||!P.scenes.includes(s))return false;
     const old=JSON.parse(JSON.stringify(s)),re=()=>{renderThumbs();renderList();renderInsp();mountMain();touch()};
-    setMode(s,'photo');s.media='real';s.img={k,ar:+(bm.width/bm.height).toFixed(4)};if(cap)s.img.cap=cap;s.imgFit='phone';delete s.imgPos;delete s.imgMv;re();
+    setMode(s,'photo');s.media='real';s.img={k,ar:+(bm.width/bm.height).toFixed(4)};if(cap)s.img.cap=cap;s.imgFit=crop||s.img.ar>.75?'cut':'phone';delete s.imgPos;delete s.imgMv;re();
     toast(`장면 ${P.scenes.indexOf(s)+1}에 넣었어요`,'되돌리기',()=>{if(!P.scenes.includes(s))return;for(const k of Object.keys(s))delete s[k];Object.assign(s,old);re()});return true}
   catch{toast('캡처를 넣지 못했어요');return false}}
 /* 장면 목록 바로 옆 캡처 칸: 크게 보면서 장면의 「넣기」를 누르거나 끌어다 놓아요 */
 let capL=[],capSel='',capShut=false;const capU={};try{capShut=localStorage.getItem('vs.capshut')==='1'}catch{}
 const capUrl=o=>capU[o.id]||(capU[o.id]=URL.createObjectURL(o.blob)),capCur=()=>capL.find(o=>o.id===capSel);
-let capView='shot',capAsk=false;
+let capView='shot',capAsk=false,capCrop=false;
 function capDraw(){const d=$('capDock'),t=$('capTog'),n=capL.length,on=!capShut&&(n>0||capAsk);$('v3').classList.toggle('capon',on);$('v3').classList.toggle('caphas',on&&n>0);d.hidden=!on;t.textContent=n?`캡처 ${n}`:'캡처';t.setAttribute('aria-pressed',on);if(!on)return;
   if(!n)capView='live';if(n&&!capCur())capSel=capL[0].id;d.dataset.v=capView;d.style.setProperty('--hh',document.querySelector('header').offsetHeight+12+'px');
   /* 찍기 화면은 처음 열 때 한 번만 만들고 계속 두어요 (다시 만들면 화면 연결이 끊겨요) */
   if(capView==='live'&&!d.querySelector('iframe')){const f=document.createElement('iframe');f.src='mobile.html?dock=1';f.title='모바일 캡처 찍기';f.allow='display-capture; clipboard-write';d.querySelector('.capv').prepend(f)}
   d.querySelectorAll('.capt button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.cd===capView);if(b.dataset.cd==='shot'){b.disabled=!n;b.textContent=n?`캡처 ${n}`:'캡처'}});
   const at=o=>P.scenes.flatMap((s,i)=>s.img&&s.img.cap===o.id&&(s.media||'motion')!=='motion'?[i+1]:[]).join(','),c=d.querySelector('.caps'),x=c.scrollLeft;
-  d.querySelector('.big').innerHTML=n?`<img src="${capUrl(capCur())}" draggable="true" data-id="${capSel}" alt="고른 캡처">`:'';
+  if(capView!=='shot')capCrop=false;d.classList.toggle('crop',capCrop);d.querySelector('[data-cd=crop]').setAttribute('aria-pressed',capCrop);
+  d.querySelector('.big').innerHTML=n?`<img src="${capUrl(capCur())}" draggable="${!capCrop}" data-id="${capSel}" alt="고른 캡처">`:'';
   c.innerHTML=capL.map((o,i)=>{const k=at(o);return `<button data-id="${o.id}" aria-pressed="${o.id===capSel}" aria-label="캡처 ${i+1}${k?`, 장면 ${k}에 넣음`:''}"><img src="${capUrl(o)}" draggable="true" data-id="${o.id}" alt="">${k?`<i>${k}</i>`:''}</button>`}).join('');c.scrollLeft=x}
 function capOpen(){capShut=false;capAsk=true;capView='live';try{localStorage.setItem('vs.capshut','0')}catch{}if(step!==3)setStep(3);capDraw()}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href="mobile.html"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();capOpen()});
 async function capLoad(){const had=new Set(capL.map(o=>o.id));const l=await CAPS.all(),nw=l.find(o=>!had.has(o.id));capL=l;for(const k of Object.keys(capU))if(!l.some(o=>o.id===k)){URL.revokeObjectURL(capU[k]);delete capU[k]}if(nw){capSel=nw.id;$('capDock').querySelector('.caps').scrollLeft=0}capDraw()}
 $('capTog').onclick=()=>{if($('capDock').hidden){if(!capL.length){capOpen();return}capShut=false}else{capShut=true;capAsk=false}try{localStorage.setItem('vs.capshut',capShut?'1':'0')}catch{}capDraw()};
-$('capDock').addEventListener('click',e=>{const c=e.target.closest('[data-cd]'),b=e.target.closest('.caps button');if(b){capSel=b.dataset.id;capView='shot';capDraw();return}if(!c)return;if(c.dataset.cd==='live'||c.dataset.cd==='shot'){capView=c.dataset.cd;capDraw();return}if(c.dataset.cd==='shut')$('capTog').click();else if(capCur()&&confirm('이 캡처를 삭제할까요? 장면에 넣은 사진은 그대로 있어요'))CAPS.del(capSel).then(capLoad)});
+$('capDock').addEventListener('click',e=>{const c=e.target.closest('[data-cd]'),b=e.target.closest('.caps button');if(b){capSel=b.dataset.id;capView='shot';capDraw();return}if(!c)return;if(c.dataset.cd==='crop'){capCrop=!capCrop;capDraw();return}if(c.dataset.cd==='live'||c.dataset.cd==='shot'){capView=c.dataset.cd;capDraw();return}if(c.dataset.cd==='shut')$('capTog').click();else if(capCur()&&confirm('이 캡처를 삭제할까요? 장면에 넣은 사진은 그대로 있어요'))CAPS.del(capSel).then(capLoad)});
+/* 자르기: 큰 캡처에서 네모로 끌면 그 부분만 새 캡처가 돼요 (원래 캡처는 그대로) */
+{let c0=null;const big=$('capDock').querySelector('.big');
+ const box=e=>{const {r,x,y}=c0,p=(v,a,b)=>Math.max(a,Math.min(b,v)),X=p(e.clientX,r.left,r.right),Y=p(e.clientY,r.top,r.bottom);return {l:Math.min(x,X),t:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y)}};
+ big.addEventListener('pointerdown',e=>{const im=big.querySelector('img');if(!capCrop||!im||e.button)return;e.preventDefault();const r=im.getBoundingClientRect(),p=(v,a,b)=>Math.max(a,Math.min(b,v));c0={r,x:p(e.clientX,r.left,r.right),y:p(e.clientY,r.top,r.bottom),o:capCur(),el:document.createElement('i')};c0.el.className='cropr';big.append(c0.el);big.setPointerCapture(e.pointerId)});
+ big.addEventListener('pointermove',e=>{if(!c0)return;const b=box(e),q=big.getBoundingClientRect();c0.el.style.cssText=`left:${b.l-q.left}px;top:${b.t-q.top}px;width:${b.w}px;height:${b.h}px`});
+ big.addEventListener('pointercancel',()=>{if(c0)c0.el.remove();c0=null});
+ big.addEventListener('pointerup',async e=>{if(!c0)return;const b=box(e),{r,o,el}=c0;c0=null;if(b.w<14||b.h<14){el.remove();return}
+  try{const m=await createImageBitmap(o.blob),k=m.width/r.width,c=document.createElement('canvas');c.width=Math.round(b.w*k);c.height=Math.round(b.h*k);c.getContext('2d').drawImage(m,(b.l-r.left)*k,(b.t-r.top)*k,c.width,c.height,0,0,c.width,c.height);const bl=await new Promise(f=>c.toBlob(f,'image/png'));if(!await CAPS.add(bl,{crop:1}))throw 0;capCrop=false;await capLoad()}
+  catch{el.remove();toast('자르지 못했어요')}})}
 $('capDock').addEventListener('dragstart',e=>{capDrag=capL.find(o=>o.id===e.target.dataset.id)||null;if(capDrag)e.dataTransfer.effectAllowed='copy'});
 $('capDock').addEventListener('dragover',e=>{if(!capDrag&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();e.stopPropagation()}});
 $('capDock').addEventListener('drop',async e=>{if(capDrag||!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();for(const f of [...e.dataTransfer.files].filter(f=>/^image\//.test(f.type)))await CAPS.add(f);capLoad()});
