@@ -167,7 +167,7 @@ h2{font-size:17px;margin:0 0 4px}
 .th[aria-current=true]{border-color:var(--ac)}
 .th .box{width:192px;height:108px;position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--line)}
 .th .box .stage{transform:scale(.1)}
-.th span{display:block;font-size:12px;color:var(--mute);padding:3px 4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:192px}
+.th>span{display:block;font-size:12px;color:var(--mute);padding:3px 4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:192px}
 .stagecol{display:grid;gap:10px}
 .stagewrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 2px 12px #0002}
 .stagewrap:fullscreen{border-radius:0}
@@ -913,8 +913,8 @@ const chSave=(k,v)=>{const sv=chSaved();sv[k]=v;try{localStorage.setItem(CHK,JSO
 const chRule=()=>{const c=chGet(P&&P.chan);if(!c)return '';const t=[c.desc&&`채널 소개: ${c.desc}`,c.note,c.ending&&`마지막 장면 내레이션은 반드시 「${c.ending}」로 끝내.`].filter(Boolean);
   return t.length?`\n\n[채널 「${c.n}」 지침 — 이 채널 영상에만 해당하고, 다른 규칙과 겹치면 이 지침을 따라]\n${t.map(x=>'- '+x).join('\n')}`:''};
 const introOf=()=>catOf(P).intro+chRule();
-/* 모든 영상 종류의 기본 테마 */
-for(const c of Object.values(CATS))c.presets=[{n:'네이버 초록',style:{bg:'white',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false}},...c.presets.slice(1),c.presets[0]];
+/* 모든 영상 종류의 기본 테마. 글꼴은 어느 테마든 프리텐다드로 시작해요 */
+for(const c of Object.values(CATS))c.presets=[{n:'네이버 초록',style:{bg:'white',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false}},...c.presets.slice(1),c.presets[0]].map(p=>({...p,style:{...p.style,font:'Pretendard'}}));
 const BG={
  white:{n:'흰색',bg:'#ffffff',fg:'#111318',mute:'#6b7280',soft:'#eef1f6',gray:'#c5ccd8'},
  gray:{n:'연회색',bg:'#f1f3f6',fg:'#111318',mute:'#6b7280',soft:'#e1e5ec',gray:'#bcc4d0'},
