@@ -167,7 +167,7 @@ h2{font-size:17px;margin:0 0 4px}
 .th[aria-current=true]{border-color:var(--ac)}
 .th .box{width:192px;height:108px;position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--line)}
 .th .box .stage{transform:scale(.1)}
-.th span{display:block;font-size:12px;color:var(--mute);padding:3px 4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:192px}
+.th>span{display:block;font-size:12px;color:var(--mute);padding:3px 4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:192px}
 .stagecol{display:grid;gap:10px}
 .stagewrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 2px 12px #0002}
 .stagewrap:fullscreen{border-radius:0}
@@ -631,7 +631,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="rich.js?v=5"></script>
+<script src="rich.js?v=6"></script>
 <script src="gdsync.js?v=6"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=7"></script>
@@ -913,13 +913,13 @@ const chSave=(k,v)=>{const sv=chSaved();sv[k]=v;try{localStorage.setItem(CHK,JSO
 const chRule=()=>{const c=chGet(P&&P.chan);if(!c)return '';const t=[c.desc&&`채널 소개: ${c.desc}`,c.note,c.ending&&`마지막 장면 내레이션은 반드시 「${c.ending}」로 끝내.`].filter(Boolean);
   return t.length?`\n\n[채널 「${c.n}」 지침 — 이 채널 영상에만 해당하고, 다른 규칙과 겹치면 이 지침을 따라]\n${t.map(x=>'- '+x).join('\n')}`:''};
 const introOf=()=>catOf(P).intro+chRule();
-/* 모든 영상 종류의 기본 테마 */
-for(const c of Object.values(CATS))c.presets=[{n:'네이버 초록',style:{bg:'white',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false}},...c.presets.slice(1),c.presets[0]];
+/* 모든 영상 종류의 기본 테마. 글꼴은 어느 테마든 프리텐다드로 시작해요 */
+for(const c of Object.values(CATS))c.presets=[{n:'네이버 초록',style:{bg:'cream',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false}},...c.presets.slice(1),c.presets[0]].map(p=>({...p,style:{...p.style,font:'Pretendard'}}));
 const BG={
  white:{n:'흰색',bg:'#ffffff',fg:'#111318',mute:'#6b7280',soft:'#eef1f6',gray:'#c5ccd8'},
  gray:{n:'연회색',bg:'#f1f3f6',fg:'#111318',mute:'#6b7280',soft:'#e1e5ec',gray:'#bcc4d0'},
  black:{n:'검정',bg:'#111318',fg:'#ffffff',mute:'#a3a9b4',soft:'#262a31',gray:'#4b5260'},
- cream:{n:'크림',bg:'#fbf7ef',fg:'#1f1a14',mute:'#7a6f62',soft:'#efe6d6',gray:'#cdbfa8'},
+ cream:{n:'미색',bg:'#f9f6ef',fg:'#1f1a14',mute:'#7a6f62',soft:'#efe6d6',gray:'#cdbfa8'},
  navy:{n:'네이비',bg:'#0f1b3d',fg:'#ffffff',mute:'#a9b4d0',soft:'#1d2b55',gray:'#3b4a74'},
  forest:{n:'짙은 초록',bg:'#0f2a22',fg:'#ffffff',mute:'#a7c4b8',soft:'#1b3d33',gray:'#3d5f54'},
  accent:{n:'포인트색',bg:null,fg:'#ffffff',mute:'rgba(255,255,255,.8)',soft:'rgba(255,255,255,.18)',gray:'rgba(255,255,255,.5)',ac:'#ffe14d'}
@@ -930,7 +930,7 @@ const MOTIONS=[['cut','없음 (바로 나타나기)'],['pop','톡 튀어나오�
 const ENERGY=[['high','강하게 · 계속 움직임'],['mid','보통'],['low','차분하게']];
 const BGFX=[['shapes','날아다니는 도형'],['orbs','떠다니는 빛 방울'],['grid','흐르는 격자'],['rays','도는 빛줄기'],['dots','반짝이는 점'],['none','없음']];
 const TRANS=[['dissolve','서서히 겹쳐 넘어가기'],['wipe','색 막이 쓸고 지나가기'],['slide','옆으로 밀어내기'],['zoom','확대하며 넘어가기'],['fade','어둡게 넘어가기'],['cut','바로 넘어가기']];
-const DSTYLE={bg:'white',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false,kin:false,bgfx:'none',trans:'dissolve',float:false,energy:'mid'};
+const DSTYLE={bg:'cream',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false,kin:false,bgfx:'none',trans:'dissolve',float:false,energy:'mid'};
 
 /* ---------- 자막 ---------- */
 /* 자막 나누기: Enter(줄바꿈)를 넣은 곳은 꼭 거기서 끊고, 나머지는 한 줄 최대 글자 수 안에서 쉼표·띄어쓰기 자리로 끊어요 */
@@ -2507,7 +2507,9 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
 VTONES.push(['drama','드라마','Read this aloud in Korean as a cinematic film voice-over: low, intimate and restrained, close to the microphone, slow with audible breaths and lingering pauses, deep emotion held back. Read only the text after the colon']);
 const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스']];
 const SFXS=[['','없음'],['auto','움직임에 맞춤 (자동)'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
-const AUD=()=>{P.audio=P.audio||{};const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'none';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
+/* 새 영상의 기본 소리. 이미 소리 설정이 있거나 목소리를 만든 영상은 그대로 둬요 */
+const AU0={voice:'Kore',tone:'bright',rate:1.3,bgm:'lofi',bgmVol:.3};
+const AUD=()=>{P.audio=P.audio||((P.scenes||[]).some(s=>s.tts)?{}:{...AU0});const a=P.audio;if(a.rate==null)a.rate=1;if(a.narVol==null)a.narVol=1;a.voice=a.voice||'Kore';a.tone=a.tone||'calm';a.bgm=a.bgm||'none';if(a.bgmVol==null)a.bgmVol=.3;if(a.sfxVol==null)a.sfxVol=.7;return a};
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
 const narNorm=s=>String(s.narration||'').replace(/\s+/g,' ').trim();
 const ttsKey=s=>{const a=AUD();return 't'+hsh(a.voice+'|'+a.tone+'|'+narNorm(s))};
@@ -3460,9 +3462,9 @@ ${vis==='rich'?`- 「입체 모션」 화면이야. chat의 상대 말에서 핵
 `:''}[지킬 스타일]
 ${(P.rules||c.rules.join('\n')).split('\n').filter(x=>x.trim()&&(ai||!/실사|캡처|사진|그림/.test(x))).map(x=>'- '+x).join('\n')}`};
 /* 배경: 자동으로는 밝은 바탕만 섞어요. 진하게·어둡게는 직접 고를 때만 */
-const BDS=[['','흰색'],['plain','연회색'],['half','연한 포인트 색'],['deep','포인트 색'],['night','어둡게']];
+const BDS=[['','미색'],['plain','흰색'],['half','연한 포인트 색'],['deep','포인트 색'],['night','어둡게']];
 function varyBg(list,rich){
-  const seq=['','','plain','','','half'];let k=0;
+  const seq=['','','','half','','plain'];let k=0;
   for(const s of list){if(modeOf(s)!=='tpl'||s.tpl==='sign')continue;const b=seq[k++%seq.length];
     if(rich){if(s.style.bg!=='accent')s.style.bd=b}
     else if(['white','gray','cream'].includes(s.style.bg))s.style.bg=b===''||b==='plain'?s.style.bg:b==='half'?(s.style.bg==='gray'?'white':'gray'):(s.style.bg==='cream'?'white':'cream')}
