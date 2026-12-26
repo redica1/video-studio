@@ -49,17 +49,19 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
 .empty{padding:40px 10px;text-align:center;color:var(--mute)}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(960px,94vw);padding:14px}dialog::backdrop{background:rgba(0,0,0,.55)}
 #pv video{width:100%;max-height:74vh;background:#000;border-radius:8px;display:block;margin-top:10px}
+.ics{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:14px}.icd{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}.icd img{width:100%;aspect-ratio:1;object-fit:contain;display:block}.icd b{font-size:12px;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none;max-width:90vw}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.th{width:110px}}
 </style></head><body>
 <header><span class="brand"><i></i>영상 스튜디오 DB</span>
-<div class="tabs" role="tablist"><button role="tab" data-tab="s" aria-selected="true">영상 장면</button><button role="tab" data-tab="w" aria-selected="false">작품</button></div>
+<div class="tabs" role="tablist"><button role="tab" data-tab="s" aria-selected="true">영상 장면</button><button role="tab" data-tab="w" aria-selected="false">작품</button><button role="tab" data-tab="i" aria-selected="false">아이콘</button></div>
 <div class="hdr-r"><a class="btn sm" href="./">영상 스튜디오</a></div></header>
 <main id="main"><aside class="card" id="side"><div id="films"></div><div class="row"><button class="btn sm pri" data-f="newDrive">+ 드라이브 영상</button><button class="btn sm" data-f="newFile">+ 내 파일</button></div></aside><section class="card" id="body"></section></main>
 <datalist id="wl"></datalist><input type="file" id="file" accept="video/*,.mkv,.webm,.mp4,.mov" hidden>
+<input type="file" id="icf" accept="image/png,image/jpeg,image/webp" multiple hidden>
 <dialog id="pv" aria-labelledby="pvT"><div class="row" style="justify-content:space-between"><h2 id="pvT"></h2><button class="btn sm" id="pvX">닫기</button></div><video id="pvV" controls muted playsinline></video></dialog>
 <div id="toast" role="status"></div>
-<script src="gdsync.js?v=6"></script>
+<script src="gdsync.js?v=7"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 (()=>{
@@ -100,8 +102,8 @@ const refreshWl=()=>{$('wl').innerHTML=Object.values(C.wAll()).map(w=>`<option v
 function drawFilms(){const A=C.fAll(),all=Object.values(A),n=all.reduce((a,F)=>a+(F.shots||[]).length,0);
   $('films').innerHTML=(all.length>1?`<button data-film=""${FID?'':' aria-current="true"'}><b>모든 영상</b><span class="mute">장면 ${n}개</span></button>`:'')+all.map(F=>`<button data-film="${F.id}"${F.id===FID?' aria-current="true"':''}><b>${esc(F.title||F.name)}</b><span class="mute">장면 ${(F.shots||[]).length}개${F.dur?' · '+mmss(F.dur):''}</span></button>`).join('')}
 let dn=0;
-async function draw(){const my=++dn;$('main').classList.toggle('w',TAB==='w');$('side').hidden=TAB==='w';document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));refreshWl();
-  if(TAB==='w')return drawWorks(my);
+async function draw(){const my=++dn;$('main').classList.toggle('w',TAB!=='s');$('side').hidden=TAB!=='s';document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));refreshWl();
+  if(TAB==='i')return drawIcons();if(TAB==='w')return drawWorks(my);
   const A=C.fAll(),ids=Object.keys(A);if(FID===null||(FID&&!A[FID]))FID=ids.length===1?ids[0]:'';drawFilms();
   const F=A[FID];if(!ids.length){$('body').innerHTML='<div class="empty">아직 영상이 없어요</div>';return}
   let h='';const J=C.job;
@@ -138,6 +140,26 @@ async function drawWorks(my){const ws=C.wAll(),P=C.pool(''),cnt={},pic={};for(co
   $('body').innerHTML=`<div class="row"><input type="text" class="grow" id="wq" aria-label="작품 찾기" value="${esc(WQ)}" autocomplete="off"><button class="btn sm pri" data-f="wfind">찾기</button><button class="btn sm" data-f="wnew">+ 작품</button><span class="mute">${l.length}개</span></div>`+
   (l.length?`<div class="tw"><table><thead><tr><th>그림</th>${cols.map(c=>`<th style="min-width:${c[2]}px">${c[1]}</th>`).join('')}<th>장면</th><th></th></tr></thead><tbody>${l.map(w=>{const p=pic[w.id],th=p&&(C.TH[p[0]]||[])[p[1]];return `<tr data-wid="${w.id}"><td>${p?`<button class="th" style="width:110px" data-pv2="${esc(key(p[0],p[1]))}" title="재생">${th?`<img src="${th}" alt="" loading="lazy">`:''}</button>`:''}</td>${cols.map(c=>`<td><input type="text" data-wf="${c[0]}" value="${esc(w[c[0]]||'')}" aria-label="${c[1]}"></td>`).join('')}<td>${cnt[w.id]?`<button class="btn sm" data-wsc>${cnt[w.id]}개</button>`:''}</td><td><button class="btn sm ghost danger" data-wdel>지우기</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">작품이 없어요</div>')}
 
+/* 아이콘: 실제로 쓰는 그림. localStorage 'longform-studio.icons' → 드라이브 설정 동기화로 어느 컴퓨터에서나 같아요 */
+const IK='longform-studio.icons',iAll=()=>{try{return JSON.parse(localStorage.getItem(IK)||'{}').icons||{}}catch{return {}}};
+function iSave(icons){try{localStorage.setItem(IK,JSON.stringify({icons,t:Date.now()}))}catch{toast('브라우저 저장 공간이 모자라요');return false}try{GDS.poke()}catch{}return true}
+function drawIcons(){const l=Object.values(iAll()).sort((a,b)=>(a.o||0)-(b.o||0));
+  $('body').innerHTML=`<div class="row"><button class="btn sm pri" data-f="inew">+ 그림 넣기</button><span class="mute">${l.length}개</span></div>`+(l.length?`<div class="ics">${l.map(x=>`<div class="icd" data-iid="${esc(x.id)}"><img src="${esc(x.img)}" alt=""><input type="text" data-if="ko" value="${esc(x.ko||'')}" placeholder="이름" aria-label="이름"><input type="text" data-if="also" value="${esc(x.also||'')}" placeholder="다른 이름, 쉼표로" aria-label="다른 이름"><button class="btn sm ghost danger" data-idel>지우기</button></div>`).join('')}</div>`:'<div class="empty">아이콘이 없어요</div>')}
+/* 캡처에서 타일 찾기: 바탕색이 아닌 덩어리 가운데 정사각형에 가까운 큰 것만. 없으면 그림 전체를 하나로 */
+async function icTiles(file){const bm=await createImageBitmap(file),W=bm.width,H=bm.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(bm,0,0);
+  const d=g.getImageData(0,0,W,H).data,bg=(x,y)=>{const i=(y*W+x)*4;return d[i]>=250&&d[i+1]>=250&&d[i+2]>=250},seen=new Uint8Array(W*H),out=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(seen[y*W+x]||bg(x,y))continue;let a=x,b=x,t=y,m=y;const q=[y*W+x];seen[q[0]]=1;
+    while(q.length){const p=q.pop(),px=p%W,py=p/W|0;if(px<a)a=px;if(px>b)b=px;if(py<t)t=py;if(py>m)m=py;for(const [u,v] of [[px+1,py],[px-1,py],[px,py+1],[px,py-1]])if(u>=0&&v>=0&&u<W&&v<H&&!seen[v*W+u]&&!bg(u,v)){seen[v*W+u]=1;q.push(v*W+u)}}
+    const w=b-a+1,h=m-t+1;if(w>=120&&h>=120&&w/h>.85&&w/h<1.18)out.push([a,t,w,h])}
+  if(!out.length)out.push([0,0,W,H]);out.sort((p,q)=>Math.abs(p[1]-q[1])>60?p[1]-q[1]:p[0]-q[0]);
+  return out.map(([x,y,w,h])=>{const s=Math.min(1,480/Math.max(w,h)),o=document.createElement('canvas');o.width=Math.round(w*s);o.height=Math.round(h*s);const k=o.getContext('2d',{willReadFrequently:true});k.imageSmoothingQuality='high';k.drawImage(c,x,y,w,h,0,0,o.width,o.height);
+    /* 둥근 모서리 바깥 흰 바탕을 투명하게 */
+    const I=k.getImageData(0,0,o.width,o.height),e=I.data,V=o.width,Z=o.height,q=[0,V-1,(Z-1)*V,Z*V-1],sn=new Uint8Array(V*Z);while(q.length){const p=q.pop();if(p<0||sn[p])continue;const i=p*4;sn[p]=1;if(e[i]<250||e[i+1]<250||e[i+2]<250)continue;e[i+3]=0;const px=p%V;if(px>0)q.push(p-1);if(px<V-1)q.push(p+1);if(p>=V)q.push(p-V);if(p<V*(Z-1))q.push(p+V)}
+    k.putImageData(I,0,0);return o.toDataURL('image/webp',.9)})}
+$('icf').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let n=0;const a=iAll();let o=Math.max(0,...Object.values(a).map(x=>x.o||0));
+  for(const f of fs)try{for(const img of await icTiles(f)){const id='i'+C.uid();a[id]={id,ko:'',also:'',img,o:++o};n++}}catch{toast('그림을 읽지 못했어요')}
+  if(n&&iSave(a))toast(`${n}개를 넣었어요`);TAB='i';draw()};
+
 /* 재생: 장면 구간만 되풀이 */
 let pvU=null;
 async function play(k){const [f,i]=unk(k),F=C.fAll()[f],s=F&&F.shots[i];if(!s)return;const v=$('pvV'),u=await C.fUrl(f);let a=s[0],b=s[1];
@@ -163,6 +185,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if('pv' in b.dataset)return play(k);if(b.dataset.pv2)return play(b.dataset.pv2);
   if(b.dataset.un){edit([k],s=>unlink(s,b.dataset.un));return redraw(k)}
   if('ok' in b.dataset){edit([k],s=>s[6]=s[6]?0:1);return redraw(k)}
+  if('idel' in b.dataset){const a=iAll(),id=b.closest('[data-iid]').dataset.iid;if(!confirm(`「${a[id]?.ko||'이름 없는 아이콘'}」을 지울까요?`))return;delete a[id];iSave(a);return draw()}
+  if(b.dataset.f==='inew')return $('icf').click();
   if(tr&&tr.dataset.wid){const id=tr.dataset.wid,ws=C.wAll();
     if('wsc' in b.dataset){TAB='s';FID='';RES=null;FL='';WID=id;SHOWN=50;return draw()}
     if('wdel' in b.dataset){const A=C.fAll();let n=0;for(const x of Object.values(A))for(const s of x.shots||[])if((s[5]||[]).includes(id))n++;if(!confirm(`「${C.wLabel(ws[id])||'제목 없는 작품'}」을 지울까요?${n?` 장면 ${n}개에서도 빠져요.`:''}`))return;
@@ -185,6 +209,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(f==='wfind'){WQ=$('wq').value.trim();draw()}
   else if(f==='wnew'){const t=(prompt('작품 제목 (원제는 괄호 안에)')||'').trim();if(!t)return;const ws=C.wAll();C.wGet(t,ws);C.wSave(ws);WQ='';draw()}});
 document.addEventListener('change',e=>{const t=e.target,tr=t.closest('tr'),k=tr&&tr.dataset.k;
+  if(t.dataset.if){const a=iAll(),x=a[t.closest('[data-iid]').dataset.iid];if(x){x[t.dataset.if]=t.value.trim();iSave(a)}return}
   if(t.id==='fl'){FL=t.value;SHOWN=50;draw()}
   else if(t.id==='ca'){document.querySelectorAll('tr[data-k]').forEach(r=>{t.checked?SEL.add(r.dataset.k):SEL.delete(r.dataset.k);r.classList.toggle('on',t.checked);r.querySelector('[data-c]').checked=t.checked});bulk()}
   else if('c' in t.dataset){t.checked?SEL.add(k):SEL.delete(k);tr.classList.toggle('on',t.checked);bulk()}
@@ -195,7 +220,7 @@ document.addEventListener('change',e=>{const t=e.target,tr=t.closest('tr'),k=tr&
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const t=e.target;if(t.id==='q'){e.preventDefault();find(false)}else if(t.id==='wq'){WQ=t.value.trim();draw()}else if(t.matches&&t.matches('td input[type=text]'))t.blur()});
 
 const typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')&&document.activeElement.type!=='checkbox';
-GDS.hook({kinds:[],settings:got=>{if(got.some(k=>/films|works/.test(k))&&!C.job&&!typing())draw()},open:(kind,id)=>{location.href=(kind==='sh'?'shorts.html':'./')+'?open='+encodeURIComponent(id)}});
+GDS.hook({kinds:[],settings:got=>{if(got.some(k=>/films|works|icons/.test(k))&&!C.job&&!typing())draw()},open:(kind,id)=>{location.href=(kind==='sh'?'shorts.html':'./')+'?open='+encodeURIComponent(id)}});
 GDS.ready.then(()=>{C.migrate();draw()});GDS.start();
 })();
 </script></body></html>

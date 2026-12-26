@@ -451,7 +451,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
   </nav>
   <input id="ptitle" type="text" aria-label="영상 제목" title="영상 제목" placeholder="영상 제목을 적어 주세요" autocomplete="off">
   <div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div><button class="btn" id="newP">+ 새 영상</button>
-  <div class="hdr-r"><a class="btn sm" href="db.html" target="_blank" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">DB</a>
+  <div class="hdr-r"><a class="btn sm" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">모바일 캡처</a><a class="btn sm" href="db.html" target="_blank" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">DB</a>
     <span id="saveState"></span>
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
       <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 프로젝트</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button><button class="btn sm danger" id="delP" role="menuitem">이 영상 삭제</button></div></div>
@@ -632,12 +632,12 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="rich.js?v=6"></script>
-<script src="gdsync.js?v=6"></script>
+<script src="rich.js?v=7"></script>
+<script src="gdsync.js?v=7"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=7"></script>
-<script src="tpls.js?v=5"></script>
-<script src="icons.js?v=5"></script>
+<script src="tpls.js?v=6"></script>
+<script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 {
@@ -915,7 +915,7 @@ const chRule=()=>{const c=chGet(P&&P.chan);if(!c)return '';const t=[c.desc&&`채
   return t.length?`\n\n[채널 「${c.n}」 지침 — 이 채널 영상에만 해당하고, 다른 규칙과 겹치면 이 지침을 따라]\n${t.map(x=>'- '+x).join('\n')}`:''};
 const introOf=()=>catOf(P).intro+chRule();
 /* 모든 영상 종류의 기본 테마. 글꼴은 어느 테마든 프리텐다드로 시작해요 */
-for(const c of Object.values(CATS))c.presets=[{n:'네이버 초록',style:{bg:'cream',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false}},...c.presets.slice(1),c.presets[0]].map(p=>({...p,style:{...p.style,font:'Pretendard'}}));
+for(const c of Object.values(CATS))c.presets=[{n:'네이버 초록',style:{bg:'cream',ac:'#03C75A',font:'Pretendard',motion:'up',zoom:false}},{n:'초록 보라',style:{bg:'white',ac:'#03C75A',motion:'up',zoom:false,gr:1}},...c.presets.slice(1),c.presets[0]].map(p=>({...p,style:{...p.style,font:'Pretendard'}}));
 const BG={
  white:{n:'흰색',bg:'#ffffff',fg:'#111318',mute:'#6b7280',soft:'#eef1f6',gray:'#c5ccd8'},
  gray:{n:'연회색',bg:'#f1f3f6',fg:'#111318',mute:'#6b7280',soft:'#e1e5ec',gray:'#bcc4d0'},
@@ -1103,7 +1103,7 @@ const richOwn=s=>richOn(s)&&RICH.has(s);
 /* 장면 효과음 목록 [시각(초), 종류, 크기]. 「움직임에 맞춤」이면 요소가 나타나는 때마다, 아니면 장면 시작에 하나 */
 const sfxList=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(!richOn(s))return P.scenes[0]===s?[]:[[.05,'swish',.45]];RICH.setup(richCtx);return RICH.sfx(s,D(s),P.scenes[0]===s)};
 const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()};
-function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
+function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.toggleAttribute('data-gr',!!st.gr);stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
   const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
   const fr=frOn();stageEl.classList.toggle('fr',fr);
@@ -1688,9 +1688,11 @@ const icList=s=>s.tpl==='focus'?[{ic:s.f.icon,lb:String(s.f.headline||'').replac
 const icUI=s=>{const l=icList(s);return l.length?`<label class="f">아이콘</label><div class="icset">${l.map((x,i)=>`<button data-icp="${i}" aria-label="${esc(x.lb)} 아이콘 바꾸기">${x.ic||s.tpl!=='strike'?icSvg(ICONS[x.ic]?x.ic:ICX.find(x.ic,x.lb)):'<i class="icno">+</i>'}<span>${esc(x.lb)}</span></button>`).join('')}</div>`:''};
 let icAt=0;
 function icOpen(i){const x=icList(cur())[i];if(!x)return;icAt=i;icKey=null;const hot=(String(cur().f.headline||'').match(/\{([^}]*)\}/)||[])[1];$('icQ').value='';$('icNew').value=(cur().tpl==='focus'?hot||'':x.lb).replace(/\s/g,'').slice(0,10);icGrid();$('icDlg').showModal()}
-function icGrid(){ICX.load();const q=$('icQ').value.replace(/\s/g,'').toLowerCase(),ko=ICX.words(),l=[...ko,...ICON_NAMES.filter(n=>!ko.includes(n))].filter(n=>ICONS[n]&&(!q||n.toLowerCase().includes(q)));
-  $('icGrid').innerHTML=l.map(n=>`<button data-ic="${esc(n)}">${icSvg(n)}<span>${/[가-힣]/.test(n)?esc(n):''}</span></button>`).join('')}
+function icGrid(){ICX.load();const q=$('icQ').value.replace(/\s/g,'').toLowerCase(),ko=[...ICX.real(),...ICX.words()],l=[...ko,...ICON_NAMES.filter(n=>!ko.includes(n))].filter(n=>ICONS[n]&&(!q||n.toLowerCase().includes(q)));
+  $('icGrid').innerHTML=l.map(n=>`<button data-ic="${esc(n)}">${icSvg(n)}<span>${/[가-힣]/.test(n)?esc(n.replace(/^실제·/,'')):''}</span></button>`).join('')}
 function icSetTo(n){const s=cur(),x=icList(s);if(icKey!=null)setPut(s,icKey,n);else if(s.tpl==='focus')s.f.icon=n;else if(s.tpl==='strike')s.f[icAt?'ai':'bi']=n;else s.f.items=x.map((y,i)=>`${i===icAt?n:y.ic} | ${y.lb}`).join('\n');changed(true);$('icDlg').close()}
+function icFresh(){try{ICX.load();mountMain();renderThumbs();renderList()}catch{}}
+addEventListener('storage',e=>{if(e.key==='longform-studio.icons')icFresh()});
 $('icQ').addEventListener('input',icGrid);$('icClose').onclick=()=>$('icDlg').close();
 $('icGrid').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(b)icSetTo(b.dataset.ic)});
 $('icMake').onclick=e=>{const w=$('icNew').value.replace(/\s/g,'').slice(0,10),id=P.id,s=cur();if(!w){$('icNew').focus();return}
@@ -3910,7 +3912,7 @@ function gdsInit(){
       else if((P.isSample&&!projects.length)||(!P.isSample&&!saveT&&!lsGet()[P.id])){const a=await listProjects();if(a[0]){openProject(JSON.parse(JSON.stringify(a[0])))}}
       await summ();if(step===0)BOARD.home()},
     media:kind=>{if(kind!=='lf')return;try{imgPreload();cutPreload();auPreload()}catch{}},
-    settings:()=>{try{G0=null;aiState()}catch{}},
+    settings:got=>{try{G0=null;aiState()}catch{}if((got||[]).some(k=>/icons/.test(k)))icFresh()},
     open:(kind,id)=>{if(kind==='lf')switchTo(id);else location.href='shorts.html?open='+encodeURIComponent(id)}
   });
   GDS.start();
