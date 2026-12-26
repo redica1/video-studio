@@ -1124,7 +1124,7 @@ const richOwn=s=>richOn(s)&&RICH.has(s);
 const sfxList=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(!richOn(s))return P.scenes[0]===s?[]:[[.05,'swish',.45]];RICH.setup(richCtx);return RICH.sfx(s,D(s),P.scenes[0]===s)};
 /* 뉴스 틀 (모든 장면): on, name 이름, dt 날짜, dark 어두운 바탕 */
 const newsDt=()=>{const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일`};
-const newsSt=()=>({on:false,name:'네이버 플레이스 뉴스',dt:newsDt(),dark:true,...(P&&P.news||{})}),newsOn=()=>!!(P&&P.news&&P.news.on)&&!frOn();
+const newsSt=()=>({on:false,name:'지오래빗 플레이스 뉴스',dt:newsDt(),dark:true,...(P&&P.news||{})}),newsOn=()=>!!(P&&P.news&&P.news.on)&&!frOn();
 const newsHtml=s=>{const n=newsSt(),st=s.style||{},full=hasCuts(s)||(modeOf(s)!=='tpl'&&s.imgFit!=='phone'),w=full||(modeOf(s)==='tpl'?n.dark||st.bg==='accent'||['deep','night'].includes(st.bd)||['black','navy','forest'].includes(st.bg):n.dark);return `<div class="nbug${w?' onk':''}${full?' ovp':''}"><b>NEWS</b><span>${esc(n.name)}</span>${n.dt?`<u>${esc(n.dt)}</u>`:''}</div>`};
 const newsUI=()=>{if(frOn())return'';const n=newsSt(),on=newsOn();return `<label class="f">뉴스 틀 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips">${[['','없음'],['l','밝게'],['d','어둡게']].map(([k,t])=>`<button class="chip" data-news="${k}" aria-pressed="${k===(on?(n.dark?'d':'l'):'')}">${t}</button>`).join('')}</div>${on?`<div class="row" style="margin-top:6px"><input type="text" class="grow" id="nwN" value="${esc(n.name)}" aria-label="뉴스 이름"><input type="text" id="nwD" value="${esc(n.dt)}" aria-label="뉴스 날짜" placeholder="날짜" style="width:110px"></div>`:''}`};
 const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()};
@@ -3100,7 +3100,7 @@ $('mkVid').onclick=()=>{ytWant=false;exportVideo()};
 /* 유튜브에 올리기: 방금 만든 영상이 있으면 그대로, 없거나 고쳤으면 새로 만들어서 올려요 */
 $('ytUp').onclick=async()=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=true;try{await exportVideo()}finally{if(!vidBusy)ytWant=false}};
 YTUP.init({P:()=>P,cid:()=>gGet().gdCid,done:y=>{P.yt=y;touch()},keep:c=>{P.ytCap=c;touch()},
-  title:()=>{const n=newsOn()&&newsSt().name.replace(/^네이버\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
+  title:()=>{const n=newsOn()&&newsSt().name.replace(/^(네이버|지오래빗)\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
   caption:async()=>{const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${P.scenes.map(narNorm).filter(Boolean).join('\n')}\n[대본 끝]\n\n이 영상을 유튜브에 올릴 때 설명란에 넣을 캡션을 써.
 - 첫 줄은 시청자가 겪는 일이나 얻는 것을 한 문장으로.
 - 이어서 무엇이 달라졌는지 한두 문장, 핵심 2~4가지는 줄마다 「✔ 」로 시작하는 짧은 말로.
