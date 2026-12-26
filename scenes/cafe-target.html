@@ -1,0 +1,85 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+*{box-sizing:border-box}
+#w{position:absolute;inset:0;font-family:Pretendard,'Noto Sans KR','Noto Sans CJK KR',sans-serif;overflow:hidden}
+#w svg{position:absolute;inset:0;width:1920px;height:1080px}
+.h{position:absolute;left:0;right:0;top:52px;text-align:center;font-size:92px;font-weight:900;letter-spacing:-.04em;white-space:nowrap}
+</style>
+<div id="w"><svg id="v" viewBox="0 0 1920 1080"></svg><div class="h" id="h1"></div><div class="h" id="h2"></div></div>
+<script>
+const SET={
+  title1:'손님 대부분이 {여성}',
+  title2:'광고도 {여성에게만}?',
+  sign:'우리 카페',
+  ad:'광고',
+  accent:'#2563eb',
+  point:'#fbbf24',
+  ink:'#0b1b3f'
+};
+(()=>{
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pr=(t,s,d)=>cl((t-s)/d),
+out=x=>1-Math.pow(1-x,3),back=x=>x<=0?0:x>=1?1:1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const hl=s=>esc(s).replace(/\{([^}]*)\}/g,'<span style="color:'+SET.accent+'">$1</span>');
+const skin=['#f8d3b8','#f3c6a5','#fbdcc4','#f1c29f','#f8d3b8','#f5cbab'];
+const P=[
+ {x:270,hair:'long',hc:'#3b2a25',top:'#f9a8b8'},
+ {x:546,hair:'bob',hc:'#1f2430',top:'#7dd3c0'},
+ {x:822,hair:'bun',hc:'#7a4a2b',top:'#fcd34d'},
+ {x:1098,hair:'man',hc:'#23262f',top:'#8fa3c7',m:1},
+ {x:1374,hair:'pony',hc:'#4a2f27',top:'#c4b5fd'},
+ {x:1650,hair:'wave',hc:'#8a4b32',top:'#93c5fd'}];
+/* 머리: 뒤(b)는 얼굴 뒤, 앞(f)은 얼굴 앞 */
+const H={
+ long:c=>({b:`<path d="M-84-206C-84-300 84-300 84-206L92-40C70-24-70-24-92-40Z" fill="${c}"/>`,f:`<path d="M-68-200C-74-286 74-286 68-200C50-214 22-226 8-250C-8-226-40-212-68-200Z" fill="${c}"/>`}),
+ bob:c=>({b:`<path d="M-86-200C-88-304 88-304 86-200L90-112C74-100 52-104 46-116L-46-116C-52-104-74-100-90-112Z" fill="${c}"/>`,f:`<path d="M-68-190C-78-288 78-288 68-190C66-206 60-214 52-218C20-210-20-210-52-218C-60-214-66-206-68-190Z" fill="${c}"/>`}),
+ bun:c=>({b:`<circle cx="0" cy="-284" r="34" fill="${c}"/><path d="M-74-196C-80-292 80-292 74-196C74-160-74-160-74-196Z" fill="${c}"/>`,f:`<path d="M-68-196C-74-284 74-284 68-196C56-226 34-240 0-240C-34-240-56-226-68-196Z" fill="${c}"/>`}),
+ pony:c=>({b:`<path d="M44-262C130-282 142-190 112-96C108-78 88-82 90-98C100-160 86-206 48-220Z" fill="${c}"/><path d="M-74-196C-80-292 80-292 74-196C74-164-74-164-74-196Z" fill="${c}"/>`,f:`<path d="M-68-194C-76-286 74-288 68-200C44-206 6-222-14-246C-22-222-46-206-68-194Z" fill="${c}"/>`}),
+ wave:c=>({b:`<path d="M-82-210C-84-302 84-302 82-210C104-186 84-160 100-132C116-100 92-70 96-46C70-28-70-28-96-46C-92-70-116-100-100-132C-84-160-104-186-82-210Z" fill="${c}"/>`,f:`<path d="M-68-196C-74-286 74-286 68-196C58-222 34-232-24-250C-28-228-50-212-68-196Z" fill="${c}"/>`}),
+ man:c=>({b:'',f:`<path d="M-70-188C-84-262-48-286-8-280C40-296 86-262 70-188C66-202 62-214 56-226C24-218-20-220-46-234C-56-222-66-208-70-188Z" fill="${c}"/>`})};
+const cup=x=>`<g transform="translate(${x} 700)"><path d="M-30-50H30L25-6C24 0 20 2 15 2H-15C-20 2-24 0-25-6Z" fill="#fff"/><path d="M30-42C52-44 50-14 27-16" fill="none" stroke="#fff" stroke-width="8"/><rect x="-30" y="-50" width="60" height="9" rx="4" fill="#8b5e3c"/></g>`;
+const man=(p,i)=>{const h=H[p.hair](p.hc),s=skin[i],w=p.m?122:104;return `<g id="p${i}"><g id="q${i}">${h.b}
+ <path d="M${-w} 40C${-w}-58 ${-w+34}-84-34-88H34C${w-34}-84 ${w}-58 ${w} 40Z" fill="${p.top}"/>
+ <path d="M-24-124H24V-92C24-66-24-66-24-92Z" fill="${s}"/><path d="M-24-112C-8-100 8-100 24-112V-104C8-90-8-90-24-104Z" fill="#0002"/>
+ <circle cx="-67" cy="-184" r="13" fill="${s}"/><circle cx="67" cy="-184" r="13" fill="${s}"/>
+ <path d="M-66-206C-66-266 66-266 66-206V-172C66-90-66-90-66-172Z" fill="${s}"/>${h.f}
+ <circle cx="-25" cy="-180" r="6.500" fill="#1d2433"/><circle cx="25" cy="-180" r="6.500" fill="#1d2433"/>
+ <circle cx="-42" cy="-158" r="11" fill="#f472804d"/><circle cx="42" cy="-158" r="11" fill="#f472804d"/>
+ <path id="m${i}" d="M-16-150Q0-134 16-150" fill="none" stroke="#1d2433" stroke-width="5" stroke-linecap="round"/></g></g>`};
+const lamp=x=>`<path d="M${x} 0V168" stroke="#9db4dd" stroke-width="5"/><path d="M${x-54} 214C${x-54} 150 ${x+54} 150 ${x+54} 214Z" fill="${SET.ink}"/><circle cx="${x}" cy="218" r="17" fill="${SET.point}"/>`;
+/* 광고 카드 */
+const card=i=>P[i].m?`<g id="c${i}"><rect x="-84" y="-62" width="168" height="124" rx="20" fill="#fff9" stroke="#8a9bbd" stroke-width="5" stroke-dasharray="14 11"/><text y="26" text-anchor="middle" font-size="76" font-weight="900" fill="#8a9bbd">?</text></g>`
+ :`<g id="c${i}"><path d="M-16 58H16L0 82Z" fill="${SET.accent}"/><rect x="-84" y="-62" width="168" height="124" rx="20" fill="${SET.accent}"/><g transform="translate(-44 4) scale(.9)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M-20-12H18V8C18 20 10 26 0 26H-3C-13 26-20 20-20 8Z" fill="#fff"/><path d="M20-6C34-8 34 14 18 12"/><path d="M-9-26V-34M7-26V-34"/></g><text x="33" y="14" text-anchor="middle" font-size="38" font-weight="900" fill="#fff">${esc(SET.ad)}</text></g>`;
+document.getElementById('v').innerHTML=`<rect width="1920" height="1080" fill="#eaf1ff"/>
+ <g fill="#dce8ff"><rect x="96" y="250" width="330" height="360" rx="22"/><rect x="1494" y="250" width="330" height="360" rx="22"/></g>
+ <g stroke="#eaf1ff" stroke-width="12"><path d="M261 250V610M96 430H426M1659 250V610M1494 430H1824"/></g>
+ <g id="lm">${lamp(130)}${lamp(1790)}</g>
+ ${P.map(man).join('')}
+ <rect x="0" y="696" width="1920" height="34" fill="#c98d5b"/><rect x="0" y="730" width="1920" height="350" fill="#bcd0fa"/>
+ <g stroke="#fff" stroke-opacity=".35" stroke-width="4">${Array.from({length:15},(_,i)=>`<path d="M${64+i*128} 730V1080"/>`).join('')}</g>
+ <g transform="translate(960 800)"><rect x="-150" y="-40" width="300" height="80" rx="40" fill="#fff"/><text y="16" text-anchor="middle" font-size="44" font-weight="900" fill="${SET.ink}">${esc(SET.sign)}</text></g>
+ ${P.map((p,i)=>`<g id="u${i}">${cup(p.x+92)}</g>`).join('')}
+ ${P.map((p,i)=>card(i)).join('')}`;
+document.getElementById('h1').innerHTML=hl(SET.title1);document.getElementById('h2').innerHTML=hl(SET.title2);
+const $=i=>document.getElementById(i);['h1','h2'].forEach(i=>$(i).style.color=SET.ink);
+const gray=k=>`grayscale(${k}) opacity(${1-.45*k})`;
+window.seek=(t,dur)=>{
+ const T=dur*.5,calm=1-pr(t,dur-1,.5);
+ /* 1. 손님이 한 명씩 앉아요 */
+ P.forEach((p,i)=>{const a=back(pr(t,i*.14-.1,.5)),bob=Math.sin(t*2.6+i*1.7)*3*calm;
+  $('p'+i).setAttribute('transform',`translate(${p.x} ${700+(1-a)*330+bob})`);
+  const u=out(pr(t,.35+i*.14,.35));$('u'+i).setAttribute('opacity',u);$('u'+i).setAttribute('transform',`translate(0 ${(1-u)*-24})`);
+  /* 여성 손님을 하나씩 짚어요 */
+  const j=p.m?0:Math.sin(Math.PI*pr(t,1.25+i*.13,.4));$('q'+i).setAttribute('transform',`translate(0 ${-26*j})`);
+  /* 2. 여성 위에만 광고가 떠요 */
+  const n=P.slice(0,i).filter(x=>!x.m).length,s=p.m?T+1.05:T+.25+n*.13,b=back(pr(t,s,.45)),c=$('c'+i);
+  c.setAttribute('transform',`translate(${p.x} ${(p.hair==="bun"?296:322)+(1-b)*70}) scale(${Math.max(.001,b)})`);c.setAttribute('opacity',cl(b*2));
+  if(p.m){const k=out(pr(t,T+.7,.5));$('q'+i).style.filter=k?gray(k):'';$('m'+i).setAttribute('d',`M-16-${150-6*k}Q0-${134+18*k} 16-${150-6*k}`)}
+ });
+ const a=out(pr(t,0,.35)),z=pr(t,T-.15,.25),b=back(pr(t,T+.05,.45));
+ $('h1').style.opacity=a*(1-z);$('h1').style.transform=`translateY(${(1-a)*24-z*30}px)`;
+ $('h2').style.opacity=cl(b*2);$('h2').style.transform=`translateY(${(1-b)*40}px)`;
+};
+seek(0,6);
+})();
+</script>
