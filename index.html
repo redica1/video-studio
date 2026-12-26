@@ -3396,6 +3396,8 @@ ${newsOn()?'- 영상 맨 앞에 날짜 인사와 제목을 말하는 장면이 �
 - 말투: ${v?`${v.t.replace(/[.\s]+$/,'')}.${v.yo?' ~요, ~죠, ~거든요를 섞어 옆에서 이야기하듯 써.':' ~습니다로 끝맺고 ~요 체는 쓰지 마.'}`:'지금 글의 말투와 끝맺음을 그대로 이어 가.'} 같은 끝맺음이 세 번 넘게 이어지지 않게 해.${VERT()?'\n- 세로 쇼츠야. 첫 문장에서 바로 붙잡고, 한 가지 이야기만 짧고 빠르게 끝내.':''}
 - 제목, 소제목, 번호, 괄호 설명, 화면 지시, 마크다운은 쓰지 마. 말할 문장만 문단으로 써.`};
 const cleanStory=t=>String(t||'').replace(/```\w*/g,'').replace(/\*\*/g,'').replace(/^\s*(#+|[-•]|\d+[.)])\s+/gm,'').replace(/\n{3,}/g,'\n\n').trim();
+/* 아직 제목을 정하지 않은 영상: 「새 영상」, 「새 영상 3」, 템플릿으로 시작한 「새 영상 (플레이스 뉴스)」 */
+const noTitle=()=>!String(P.title||'').trim()||/^새 영상( \d+| \(.*\))?$/.test(P.title.trim())||P.title===sample().title;
 async function writeStory(){
   const w=W(),id=P.id;let src='',about='',link=w.src==='link',topic=w.src==='topic';
   if(link){
@@ -3418,7 +3420,7 @@ async function writeStory(){
 - 주어진 내용에 원하는 길이나 말투를 따로 적어 두었으면 그것을 먼저 따라.
 - 대목은 정한 길이에 맞게 ${VERT()?'3~8':'5~14'}개. 대목마다 앞 대목에서 왜 이 말이 나오는지 이유가 있어야 해. 이유를 못 대면 빼거나 순서를 바꿔.
 - ${truth}
-JSON 하나만 출력: {"title":"30자 이내 영상 제목","seconds":0,"tone":"말투를 한 문장으로","ending":"습니다","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
+JSON 하나만 출력: {"title":"30자 이내 영상 제목${newsOn()?'. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내기':''}","seconds":0,"tone":"말투를 한 문장으로","ending":"습니다","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
   samePrj(id);if(!Array.isArray(plan.steps)||!plan.steps.length)throw {message:'이야기 순서를 받지 못했어요. 다시 눌러 주세요.'};
   const sec=planSec(plan.seconds),goal=Math.round(sec*CPS()*.95/10)*10;
   w.voice={t:String(plan.tone||'').trim()||'차분하고 자연스럽게',yo:/요/.test(String(plan.ending||''))};
@@ -3430,7 +3432,7 @@ JSON 하나만 출력: {"title":"30자 이내 영상 제목","seconds":0,"tone":
   const r=await rereadStory(w,d1,given,truth,`지금 공백 빼고 ${n1}자이고 목표는 ${goal}자야. ${off>1.15?'덜 중요한 대목을 통째로 빼서 줄여. 문장을 잘라 내서 흐름을 끊지는 마.':off<.85?'이유와 예시 설명을 채워서 늘려. 같은 말을 되풀이해 늘리지는 마.':'길이는 그대로 유지해.'}`,'4/4 다시 읽고 고치고 있어요…');
   samePrj(id);const v=W();
   /* 직접 적은 제목은 두고, 처음 이름이나 AI가 지은 제목만 바꿔요 */
-  if(plan.title&&(!P.title||/^새 영상( \d+)?$/.test(P.title)||P.title===sample().title||P.title===v.autoTitle)){P.title=v.autoTitle=String(plan.title);$('ptitle').value=P.title}
+  if(plan.title&&(noTitle()||P.title===v.autoTitle)){P.title=v.autoTitle=String(plan.title);$('ptitle').value=P.title}
   P.topic=topic?w.topic:link?w.url:P.title;
   v.voice=w.voice;v.storyOld=v.story||'';v.story=r.text;v.notes=r.notes;v.fix='';v.made=0;v.stage='story';say('');renderWiz();touch();window.scrollTo({top:0});
 }
@@ -3558,7 +3560,7 @@ JSON 하나만 출력: {"scenes":[{"no":${over[0]+1},"tpl":"...","f":{...}}]}`);
     cnt[a.x.tpl]--;cnt[x.tpl]=(cnt[x.tpl]||0)+1;a.x={...a.x,tpl:x.tpl,f:x.f}}
 }
 /* 뉴스 틀 영상은 날짜 인사와 제목 장면으로 시작해요 */
-const newsOpen=st=>{const n=newsSt(),hi=`${n.dt||newsDt()} ${n.name}`.trim(),raw=String(P.title||'').replace(/[{}]/g,'').trim(),ti=raw.replace(/[\s.?!]+$/,''),ws=ti.split(/\s+/);
+const newsOpen=st=>{const n=newsSt(),hi=`${n.dt||newsDt()} ${n.name}`.trim(),raw=noTitle()?'':String(P.title||'').replace(/[{}]/g,'').trim(),ti=raw.replace(/[\s.?!]+$/,''),ws=ti.split(/\s+/);
   const s={...blankScene('title'),narration:`${hi}입니다.${ti?/\?\s*$/.test(raw)?` ${ti}?`:` 오늘은 ${ti}, 알려드릴게요.`:''}`,style:{...DSTYLE,...st},f:{kicker:hi,headline:ws.length>2?`${ws.slice(0,-2).join(' ')} {${ws.slice(-2).join(' ')}}`:`{${ti||n.name}}`,sub:''}};
   setLook(s,'rich');s.style.kin=false;s.sfx='auto';return s};
 async function makeScenes(){
@@ -3586,6 +3588,7 @@ async function makeScenes(){
   for(const [i,{x}] of all.entries()){const j=x?Math.floor(+x.photo)-1:-1;if(!arts[j]||usedA.has(j))continue;usedA.add(j);say('원고 사진을 넣고 있어요…');try{await artPut(scenes[i],arts[j]);pics++}catch{miss++}samePrj(id)}
   P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
   varyBg(scenes,vis==='rich');
+  if(newsOn()&&noTitle()){say('제목을 짓고 있어요…');try{const o=await ask(`[시나리오]\n${story}\n\n이 영상의 제목을 지어. 30자 이내, 내용에 있는 사실만, 시청자가 궁금해할 말로. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내.\nJSON 하나만 출력: {"title":""}`);samePrj(id);if(o.title){P.title=v.autoTitle=String(o.title).trim();$('ptitle').value=P.title}}catch(e){samePrj(id);console.warn('제목 짓기 실패',e)}}
   if(newsOn()&&!String(scenes[0]&&scenes[0].narration||'').includes(newsSt().name))scenes.unshift(newsOpen(st));
   P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();touch();if(step===1){setStep(3);window.scrollTo(0,0)}
