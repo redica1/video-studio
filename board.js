@@ -105,6 +105,9 @@ function topicRow(p,i,n){
   <div class="row"><button class="btn sm ghost" data-b="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn sm ghost" data-b="down" aria-label="아래로"${i<n-1?'':' disabled'}>↓</button><button class="btn sm ghost" data-b="rm">빼기</button><button class="btn sm pri" data-b="go">${w.story?'시나리오 보기':'시나리오 쓰기'}</button></div></li>`;
 }
 const topics=()=>mine().filter(p=>flow(p).topic&&!said(p).length&&!flow(p).hide).sort((a,b)=>(flow(a).ord||0)-(flow(b).ord||0));
+/* 롱폼(가로) · 숏폼(세로) 탭: 고른 탭은 이 브라우저에 기억해요 */
+const ARS=[['','전체'],['l','롱폼'],['s','숏폼']],arOf=p=>p.ar==='9:16'?'s':'l';
+let arTab='';try{arTab=localStorage.getItem('vs.listAr')||''}catch{}
 async function home(){
   const el=$('v0');if(!el)return;
   const atList=X.atList();
@@ -118,15 +121,16 @@ async function home(){
     return}
   if(document.activeElement&&el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&el.dataset.on==='list')return;
   const pk=X.prj(),yt=X.prjYt(pk);YS=ysOf(pk);
-  const all=mine(),tp=topics(),show=all.filter(p=>!flow(p).hide&&!tp.includes(p)),hid=all.filter(p=>flow(p).hide);
+  const all=mine(),tp=topics(),made=all.filter(p=>!flow(p).hide&&!tp.includes(p)),inTab=p=>!arTab||arOf(p)===arTab,show=made.filter(inTab),hid=all.filter(p=>flow(p).hide&&inTab(p));
   const done=show.filter(p=>stageOf(p)>=4),ing=show.filter(p=>stageOf(p)<4),fix=show.reduce((a,p)=>a+memos(p),0);
   el.dataset.on='list';
   el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 프로젝트</button>
   <div class="bdhead"><div class="bdht"><h1>${esc(X.prjName(pk))}</h1><button class="btn pri" type="button" data-new>영상 만들기</button>${pk==='-'?'':'<button class="btn" type="button" data-pset>설정</button>'}</div><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><div class="bdych">${yt?`<a href="https://www.youtube.com/channel/${esc(yt.id)}" target="_blank" rel="noopener">유튜브 · ${esc(yt.name)}</a>`:''}<button class="btn sm" type="button" data-yton>${yt&&!YS.need?'바꾸기':'유튜브 연결'}</button></div></div>
+  <div class="bdar" role="group" aria-label="영상 길이">${ARS.map(([k,n])=>`<button type="button" data-ar="${k}" aria-pressed="${k===arTab}">${n} <b>${made.filter(p=>!k||arOf(p)===k).length}</b></button>`).join('')}</div>
   ${ing.length?`<section><h2>만드는 중</h2><ul class="bdl">${ing.map(row).join('')}</ul></section>`:''}
-  <section><h2>앞으로 만들 영상</h2>
+  ${arTab?'':`<section><h2>앞으로 만들 영상</h2>
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
-   ${tp.length?`<ul class="bdl">${tp.map((p,i)=>topicRow(p,i,tp.length)).join('')}</ul>`:'<p class="bdemp">아직 정한 주제가 없어요. 여기 넣은 것만 만들어요.</p>'}</section>
+   ${tp.length?`<ul class="bdl">${tp.map((p,i)=>topicRow(p,i,tp.length)).join('')}</ul>`:'<p class="bdemp">아직 정한 주제가 없어요. 여기 넣은 것만 만들어요.</p>'}</section>`}
   <section><h2>완성한 영상</h2>${done.length?`<ul class="bdl">${done.map(row).join('')}</ul>`:'<p class="bdemp">완성한 영상이 여기에 모여요.</p>'}</section>
   ${hid.length?`<details class="bdhid"><summary>숨긴 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 보이기</button></li>`).join('')}</ul></details>`:''}`;
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0];if(s)X.thumb(li.querySelector('.stage'),p,s,li.querySelector('.bdth').clientWidth)});
@@ -153,7 +157,7 @@ function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
   el.addEventListener('change',e=>{if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
     put(p,q=>{const w=q.wiz||{};if(w.src==='topic'&&(!w.topic||w.topic===q.title))w.topic=v;q.title=v})});
-  el.addEventListener('click',e=>{if(e.target.closest('[data-new]'))X.newVideo();if(e.target.closest('[data-pset]'))X.prjOpen(X.prj());if(e.target.closest('[data-pnew]'))X.prjOpen('+new');const b=e.target.closest('[data-prj]');if(b)X.goHome(true,b.dataset.prj);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
+  el.addEventListener('click',e=>{const t=e.target.closest('[data-ar]');if(t){arTab=t.dataset.ar;try{localStorage.setItem('vs.listAr',arTab)}catch{}t.blur();home().then(()=>{const b=el.querySelector(`[data-ar="${arTab}"]`);b&&b.focus({preventScroll:true})});return}if(e.target.closest('[data-new]'))X.newVideo();if(e.target.closest('[data-pset]'))X.prjOpen(X.prj());if(e.target.closest('[data-pnew]'))X.prjOpen('+new');const b=e.target.closest('[data-prj]');if(b)X.goHome(true,b.dataset.prj);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
     if(e.target.closest('[data-yton]'))YTUP.connect(X.prj()).then(ok=>ok&&home().then(()=>ytLoad(true))).catch(x=>X.toast(x&&x.message||'유튜브에 연결하지 못했어요'))});
   const ytSave=async i=>{if(i._x)return;i._x=1;const v=i.value.trim(),y=i.closest('.bdyt'),p=LIST.find(x=>x.id===i.closest('[data-id]').dataset.id);
     const id=ytLink(v);if(v&&!id)X.toast('유튜브 영상 주소가 아니에요');
@@ -309,6 +313,7 @@ const css=`
 body.athome nav.steps,body.athome #ptitle,body.athome #arTabs,body.athome #newP{display:none}body.athome .hgrid{max-width:1132px;justify-content:flex-end}
 #v5{display:none;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}#v5.on{display:grid}#v5.none{grid-template-columns:minmax(0,1fr)}.rvno{display:grid;place-items:center;align-content:center;min-height:240px}.rvs{margin:0 0 8px;font-size:15px;line-height:1.5;word-break:keep-all}#rvChg:empty{display:none}
 .rvl{position:sticky;top:112px;max-height:calc(100vh - 124px);overflow:auto;padding-bottom:12px}.rvl video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block}.rvl video[hidden]{display:none}.rvl .narr{display:none}#rvMsg{margin:6px 0;min-height:0;font-size:14px;color:var(--mute)}#rvMsg:empty{display:none}
+.bdar{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;border-radius:12px;background:var(--line)}.bdar button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;padding:8px 16px;min-height:40px;border-radius:9px;cursor:pointer}.bdar button b{font-weight:600;opacity:.65;margin-left:2px}.bdar button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px #0002}.bdar button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 .rvfil{display:flex;gap:4px;margin:0 0 10px}.rvfil button{border:0;background:transparent;color:var(--mute);font-weight:700;padding:7px 12px;border-radius:9px;cursor:pointer}.rvfil button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
 .rvl .bdst{margin:16px 0 10px;max-width:none}.rvact{margin:0 0 14px}.rvact p{margin:0 0 10px;word-break:keep-all}.rvl>textarea{width:100%}
 .rvlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}.rvc{display:grid;grid-template-columns:168px minmax(0,1fr);gap:14px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;scroll-margin:120px}.rvc[hidden]{display:none}.rvc.now{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
