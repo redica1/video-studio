@@ -60,7 +60,7 @@ function ytLine(p){
   if(!id)return YS.ok?'<span>업로드 안 됨</span><button type="button" data-b="ytadd">링크 넣기</button>':'';
   const v=YS.v[id],pr=v?v.priv:p.yt&&p.yt.priv,n=(k,x)=>x==null?'':`${k} ${(+x).toLocaleString('ko-KR')}`;
   if(YS.ok&&!v&&pr!=='private'&&YS.ids.has(id))return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>';
-  return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>`;
+  return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>${p.news&&p.news.on&&p.ar==='9:16'?'<button type="button" data-b="ytth">썸네일 바꾸기</button>':''}`;
 }
 function ytDraw(){
   const el=$('v0');if(!el||el.dataset.on!=='list')return;
@@ -158,6 +158,7 @@ function homeEv(el){
   el.addEventListener('keydown',e=>{if(!e.target.matches('.bdyt input')||e.isComposing)return;if(e.key==='Enter')ytSave(e.target);else if(e.key==='Escape'){e.target.value='';ytSave(e.target)}});
   el.addEventListener('click',async e=>{const b=e.target.closest('button[data-b]');if(!b)return;const id=b.closest('[data-id]').dataset.id,p=LIST.find(x=>x.id===id),a=b.dataset.b;if(!p)return;
     if(a==='ytadd'){const y=b.closest('.bdyt');y.innerHTML='<input type="url" placeholder="유튜브 링크" aria-label="유튜브 링크">';y.firstChild.focus();return}
+    if(a==='ytth'){const v=ytIdOf(p);if(await X.switchTo(p.id))YTUP.open(null,v);return}
     if(a==='open'||a==='go'){open(p,a==='go');return}
     if(a==='hide'||a==='unhide'||a==='rm'){
       await put(p,q=>{q.flow={...(q.flow||(contiOk(q)?{ok:1}:{})),hide:a==='unhide'?0:1}});home();
@@ -290,7 +291,7 @@ const css=`
 .bdnew i{width:112px;height:63px;border:3px solid #fff;border-radius:8px;display:grid;place-items:center;font-style:normal}.bdnew i::before{content:'+';font-size:30px;font-weight:700;line-height:1}.bdnew [data-new="9:16"] i{width:63px;height:112px}
 .bdoh{display:flex;align-items:center;justify-content:space-between;gap:12px}.bdold{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.bdold button{display:block;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.bdold b{display:block;margin-top:8px;font-size:15px;line-height:1.35;word-break:keep-all}.bdold .bdth{box-shadow:0 0 0 1px var(--line)}.bdold button:hover b{color:var(--ac)}
 .bdnew button:focus-visible,.bdold button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.bdback{margin:0 0 4px}
-.bdyt{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:14px;color:var(--mute)}.bdyt:empty{display:none}.bdyt a{color:var(--ink);font-weight:700;text-decoration:none}.bdyt a:hover{text-decoration:underline}.bdyt button{border:0;background:none;padding:0;color:var(--ac);font:inherit;cursor:pointer}.bdyt input{width:100%;max-width:340px;min-height:34px}.bdhead [data-yton]{margin-top:10px}
+.bdyt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0;font-size:14px;color:var(--mute)}.bdyt:empty{display:none}.bdyt a{color:var(--ink);font-weight:700;text-decoration:none}.bdyt a:hover{text-decoration:underline}.bdyt button{flex-shrink:0;white-space:nowrap;border:0;background:none;padding:0;color:var(--ac);font:inherit;cursor:pointer}.bdyt input{width:100%;max-width:340px;min-height:34px}.bdhead [data-yton]{margin-top:10px}
 .bdhead{margin:10px 0 26px}.bdhead h1{font-size:26px;margin:0;letter-spacing:-.02em}.bdhead p{margin:4px 0 0;font-size:16px;color:var(--mute)}.bdhead b{color:var(--ink)}
 .hot,.bdhead b.hot{color:light-dark(#b45309,#fbbf24)}
 .bdl{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.bdl>li+li{border-top:1px solid var(--line)}
