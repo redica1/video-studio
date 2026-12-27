@@ -426,6 +426,12 @@ header #newP{flex:none}
 /* 뉴스 틀: 위 이름 띠 · 아래 방송 자막 바 · 장면이 바뀔 때 지나가는 색 띠 */
 .stage.news{--g2:#5b7cff;--ngr:linear-gradient(100deg,color-mix(in srgb,var(--acp) 84%,#000),var(--g2))}.stage.news.nd{--sbg:#10131c!important;--sfg:#fff!important;--smute:#98a2b5!important;background:#10131c}
 .nbug{position:absolute;z-index:3;left:56px;right:56px;top:40px;height:64px;display:flex;align-items:center;gap:22px;font:800 32px/1 Pretendard,'Noto Sans KR',sans-serif;letter-spacing:-.02em;color:#15181a}.nbug b{border-radius:12px;display:grid;place-items:center;height:100%;padding:0 22px;background:var(--ngr);color:#fff;font-weight:900;letter-spacing:.04em}.nbug u{margin-left:auto;text-decoration:none;font-weight:700;opacity:.72}.nbug.onk{color:#fff}.nbug.ovp{isolation:isolate}.nbug.ovp::before{content:'';position:absolute;z-index:-1;left:-56px;right:-56px;top:-84px;height:300px;background:linear-gradient(rgba(16,19,28,.78),rgba(16,19,28,0))}
+/* 천원아파트: 노란 간판 */
+.stage.won.won{--sbg:#ffd400!important;--sfg:#17191c!important;--smute:#4d4720!important;background:#ffd400}
+.stage.won.rich{--ink:#17191c;--mt:#4d4720;--cd:#fff;--on:#fff;--ln:rgba(23,25,28,.24);--ssoft:rgba(23,25,28,.14)!important;--sgray:rgba(23,25,28,.42)!important;--tx:var(--acp)}
+.stage.won.rich.ac{background:#17191c;--ink:#fff;--sfg:#fff!important;--smute:#d9d6c8!important;--mt:#d9d6c8;--cd:#2a2d32;--on:#ffd400;--tx:#ffd400;--ch:#ffd400;--ct:#17191c;--ln:rgba(255,255,255,.3)}
+.stage.won.news .nbug b{background:#17191c;color:#ffd400;border-radius:6px;letter-spacing:-.02em}.stage.won.news .nbug.onk b{background:#ffd400;color:#17191c}
+.stage.won.news .sub span:not(:empty){background:#17191c;color:#fff}.stage.won.news.ac .sub span:not(:empty){background:#ffd400;color:#17191c}.stage.won.news .sub span:not(:empty)::before{display:none}
 .stage.v .nbug{top:84px;height:84px;font-size:42px}.stage.v .nbug b{padding:0 26px;border-radius:16px}
 .stage.news .sub{left:0!important;right:0!important}.stage.news .sub span:not(:empty){display:block;position:relative;border-radius:0;padding:26px 60px;background:#10131c;color:#fff;-webkit-text-stroke:0;text-shadow:none;font-weight:800}.stage.news.nd .sub span:not(:empty){background:#fff;color:#10131c}
 .stage.news .sub span:not(:empty)::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:var(--ngr)}
@@ -659,7 +665,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=19"></script>
-<script src="thumb.js?v=6"></script>
+<script src="thumb.js?v=7"></script>
 <script src="yt.js?v=12"></script>
 <script src="tpls.js?v=7"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
@@ -932,7 +938,7 @@ const CH_DEF={
  rento:{n:'렌토',desc:''},
  geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',ban:['순위'],head:'지오래빗 스마트플레이스 마케팅\nhttps://www.zeorabbit.com',insta:{n:'@zeorabbit_mkt',url:'https://zeorabbit.com/admin/instagram/studio/'},note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
  geo_biz:{n:'지오래빗 비즈',desc:''},
- apt:{n:'천원아파트',desc:'아파트 실거래가를 단지·평형별로 알려 주는 짧은 소식',cat:'news',voice:'Zephyr',vtone:'docu',tone:'차분한 존댓말',note:'숫자는 국토교통부 실거래가로 계산한 값만 쓰고 지어내지 마. 앞으로의 가격 예상과 사라·팔라는 말은 쓰지 마. 거래가 적으면 판단을 보류한다고 말해.'}};
+ apt:{skin:'won',n:'천원아파트',desc:'아파트 실거래가를 단지·평형별로 알려 주는 짧은 소식',cat:'news',voice:'Zephyr',vtone:'docu',tone:'차분한 존댓말',note:'숫자는 국토교통부 실거래가로 계산한 값만 쓰고 지어내지 마. 앞으로의 가격 예상과 사라·팔라는 말은 쓰지 마. 거래가 적으면 판단을 보류한다고 말해.'}};
 const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
 const chAll=()=>{const sv=chSaved(),o={};for(const k of Object.keys(CH_DEF))if(!(sv[k]&&sv[k].gone))o[k]={...CH_BLANK,...CH_DEF[k],...(sv[k]||{})};for(const [k,v] of Object.entries(sv))if(!CH_DEF[k]&&v&&!v.gone)o[k]={...CH_BLANK,...v};return o};
 const chGet=k=>k?chAll()[k]||null:null;
@@ -1107,8 +1113,11 @@ function subVars(s){const q0=subSt(),q=q0.bg==='auto'?{...q0,...(q0.look==='box'
   if(q.look==='shadow')return `;--subbg:transparent;--subfg:${fg};--subsh:0 3px 12px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)`+k;
   return (q.bg==='none'?`;--subbg:transparent;--subfg:${fg};--subsh:0 3px 12px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)`:`;--subbg:${hexA(bg,q.op)};--subfg:${fg};--subsh:none`)+k}
 function vars(s){return vars0(s)+subVars(s)+(frOn()?frVars():'')+`;width:${SW()}px;height:${SH()}px`}
+/* 프로젝트 색 옷(skin). won: 노란 간판과 검은 글자. 오름(빨강)·내림(파랑)은 그대로 두고 나머지 포인트색만 바꿔요 */
+const skinOf=()=>(chGet(P&&P.chan)||{}).skin||'',WONAC={'#1d5fe0':'#1559c7','#2563eb':'#1559c7','#ef4444':'#d3202a','#6b7280':'#5a6068'},skAc=a=>skinOf()!=='won'?a:WONAC[a]||(Object.values(WONAC).includes(a)?a:'#17191c');
 function vars0(s){
   const st={...DSTYLE,...s.style}, b=BG[st.bg]||BG.white;
+  st.ac=skAc(st.ac);
   if(hasCuts(s))return `--sbg:#111;--sfg:#fff;--smute:rgba(255,255,255,.88);--ssoft:rgba(255,255,255,.25);--sgray:rgba(255,255,255,.55);--ac:${st.ac==='#111318'?'#facc15':st.ac};--acp:${st.ac};--sf:'${st.font}'`;
   return `--sbg:${b.bg||st.ac};--sfg:${b.fg};--smute:${b.mute};--ssoft:${b.soft};--sgray:${b.gray};--ac:${b.ac||st.ac};--acp:${st.ac};--sf:'${st.font}'`;
 }
@@ -1138,13 +1147,13 @@ const sfxList=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(
 /* 뉴스 틀 (모든 장면): on, name 이름, dt 날짜, dark 어두운 바탕 */
 const newsDt=()=>{const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일`};
 const newsSt=()=>({on:false,name:'지오래빗 플레이스 뉴스',dt:newsDt(),dark:true,...(P&&P.news||{})}),newsOn=()=>!!(P&&P.news&&P.news.on)&&!frOn();
-const newsHtml=s=>{const n=newsSt(),st=s.style||{},full=hasCuts(s)||(modeOf(s)!=='tpl'&&s.imgFit!=='phone'),w=full||(modeOf(s)==='tpl'?n.dark||st.bg==='accent'||['deep','night'].includes(st.bd)||['black','navy','forest'].includes(st.bg):n.dark);return `<div class="nbug${w?' onk':''}${full?' ovp':''}"><b>NEWS</b><span>${esc(n.name)}</span>${n.dt?`<u>${esc(n.dt)}</u>`:''}</div>`};
+const newsHtml=s=>{const n=newsSt(),st=s.style||{},full=hasCuts(s)||(modeOf(s)!=='tpl'&&s.imgFit!=='phone'),w=full||(modeOf(s)==='tpl'?n.dark||st.bg==='accent'||['deep','night'].includes(st.bd)||['black','navy','forest'].includes(st.bg):n.dark);return `<div class="nbug${w?' onk':''}${full?' ovp':''}"><b>${skinOf()==='won'?'천원아파트':'NEWS'}</b><span>${esc(n.name)}</span>${n.dt?`<u>${esc(n.dt)}</u>`:''}</div>`};
 const newsUI=()=>{if(frOn())return'';const n=newsSt(),on=newsOn();return `<label class="f">뉴스 틀 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips">${[['','없음'],['l','밝게'],['d','어둡게']].map(([k,t])=>`<button class="chip" data-news="${k}" aria-pressed="${k===(on?(n.dark?'d':'l'):'')}">${t}</button>`).join('')}</div>${on?`<div class="row" style="margin-top:6px"><input type="text" class="grow" id="nwN" value="${esc(n.name)}" aria-label="뉴스 이름"><input type="text" id="nwD" value="${esc(n.dt)}" aria-label="뉴스 날짜" placeholder="날짜" style="width:110px"></div>`:''}`};
 const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()};
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.toggleAttribute('data-gr',!!st.gr);stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
   const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
-  const fr=frOn(),nw=newsOn();stageEl.classList.toggle('fr',fr);stageEl.classList.toggle('news',nw);stageEl.classList.toggle('nd',nw&&newsSt().dark);
+  const fr=frOn(),nw=newsOn();stageEl.classList.toggle('fr',fr);stageEl.classList.toggle('news',nw);stageEl.classList.toggle('won',!fr&&skinOf()==='won');stageEl.classList.toggle('nd',nw&&newsSt().dark);
   stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span></div>`
     :`${inner}${nw?newsHtml(s):''}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
@@ -3212,7 +3221,7 @@ const upVid=async m=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vi
 $('ytUp').onclick=()=>upVid('yt');$('igReel').onclick=()=>upVid('reel');
 $('igCard').onclick=()=>{if(!vidBusy&&!auBusy)YTUP.open(null,'carousel')}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 */
 /* 가로는 언제나, 세로는 플레이스 뉴스일 때 썸네일을 만들어요 */
-const thOn=()=>!VERT()||newsOn(),thBrand=()=>VERT()?{name:newsSt().name,dt:newsSt().dt}:{fmt:'wide',news:newsOn(),name:newsOn()?newsSt().name:(chGet(P.chan)||{}).n||'',dt:newsSt().dt};
+const thOn=()=>!VERT()||newsOn(),thBrand=()=>({skin:skinOf(),...(VERT()?{name:newsSt().name,dt:newsSt().dt}:{fmt:'wide',news:newsOn(),name:newsOn()?newsSt().name:(chGet(P.chan)||{}).n||'',dt:newsSt().dt})});
 function upBtns(){$('ytSee').hidden=!thOn();$('igCard').hidden=$('igReel').hidden=!(VERT()&&newsOn()&&(chGet(P.chan)||{}).insta)}
 /* 썸네일 문장 후보 3개. text: 시나리오나 장면 내레이션 */
 async function hookAsk(text){const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${text}\n[대본 끝]\n\n이 ${VERT()?'쇼츠':'유튜브 가로 영상'}의 썸네일 후보 3개를 만들어. 시청자가 목록에서 보고 멈춰서 누를 문장이어야 해.
