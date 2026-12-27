@@ -3,7 +3,7 @@
    - 영상 목록(#list): 지금 만드는 영상, 앞으로 만들 영상, 완성한 영상을 한눈에 보고 지금 할 일을 눌러요.
    - 완성 영상(#review, 내보내기 안): 완성 영상을 보면서 장면마다 고칠 점을 적어요.
    프로젝트에 저장하는 값 (프로젝트 파일과 함께 드라이브에 저장돼요)
-     flow  {topic:앞으로 만들 영상, ord:순서, ok:콘티 확정 시각, hide:치워 둠}
+     flow  {topic:앞으로 만들 영상, ord:순서, ok:콘티 확정 시각, hide:숨김}
      memo  영상 전체에 남긴 고칠 점, scene.memo {t:글, at:시각, done:끝난 시각}
      final {fid:드라이브 영상 ID 또는 k:브라우저 저장 키, at, sig:[완성 때 장면 상태], t:[장면 시작 초](선택)} */
 (()=>{
@@ -94,7 +94,7 @@ function row(p){
   const st=stageOf(p),[tx,bt]=todo(p),n=memos(p);
   return `<li class="bdrow" data-id="${esc(p.id)}"><button class="bdth" data-b="open" aria-label="${esc(p.title||'제목 없음')} 열기"><span class="stage"></span></button>
   <div class="bdtx"><h3>${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[p.ar==='9:16'?'세로':'',said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p></div>
-  <div class="bddo"><p class="${n||st<4?'hot':''}">${tx}</p><div class="row"><button class="btn${st<4||n?' pri':''}" data-b="go">${bt}</button><button class="btn ghost sm" data-b="hide" title="목록 아래 「치워 둔 영상」으로 옮겨요. 지워지지 않아요">치워 두기</button></div></div></li>`;
+  <div class="bddo"><p class="${n||st<4?'hot':''}">${tx}</p><div class="row"><button class="btn${st<4||n?' pri':''}" data-b="go">${bt}</button><button class="btn ghost sm" data-b="hide" title="목록 아래 「숨긴 영상」으로 옮겨요. 지워지지 않아요">숨기기</button></div></div></li>`;
 }
 function topicRow(p,i,n){
   const w=p.wiz||{},link=w.src==='link'?w.url:'';
@@ -124,7 +124,7 @@ async function home(){
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
    ${tp.length?`<ul class="bdl">${tp.map((p,i)=>topicRow(p,i,tp.length)).join('')}</ul>`:'<p class="bdemp">아직 정한 주제가 없어요. 여기 넣은 것만 만들어요.</p>'}</section>
   <section><h2>완성한 영상</h2>${done.length?`<ul class="bdl">${done.map(row).join('')}</ul>`:'<p class="bdemp">완성한 영상이 여기에 모여요.</p>'}</section>
-  ${hid.length?`<details class="bdhid"><summary>치워 둔 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 꺼내기</button></li>`).join('')}</ul></details>`:''}`;
+  ${hid.length?`<details class="bdhid"><summary>숨긴 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 보이기</button></li>`).join('')}</ul></details>`:''}`;
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0];if(s)X.thumb(li.querySelector('.stage'),p,s,li.querySelector('.bdth').clientWidth)});
   if(!asked){asked=true;readFinals()}
   ytLoad();
@@ -162,7 +162,7 @@ function homeEv(el){
     if(a==='open'||a==='go'){open(p,a==='go');return}
     if(a==='hide'||a==='unhide'||a==='rm'){
       await put(p,q=>{q.flow={...(q.flow||(contiOk(q)?{ok:1}:{})),hide:a==='unhide'?0:1}});home();
-      if(a!=='unhide')X.toast(`「${p.title||'제목 없음'}」을 치워 두었어요`,'되돌리기',async()=>{const q=(await X.all()).find(x=>x.id===id);if(q){await put(q,z=>{z.flow.hide=0});home()}});return}
+      if(a!=='unhide')X.toast(`「${p.title||'제목 없음'}」을 숨겼어요`,'되돌리기',async()=>{const q=(await X.all()).find(x=>x.id===id);if(q){await put(q,z=>{z.flow.hide=0});home()}});return}
     if(a==='up'||a==='down'){const t=topics(),i=t.indexOf(p),j=i+(a==='up'?-1:1);if(!t[j])return;[t[i],t[j]]=[t[j],t[i]];
       for(let k=0;k<t.length;k++)if(flow(t[k]).ord!==k+1)await put(t[k],q=>{q.flow={...q.flow,ord:k+1}});
       b.blur();home()}
