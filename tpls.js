@@ -182,10 +182,26 @@ const css=`
 .stage .tm-po .h span{background:var(--ssoft);color:var(--mt,#7b8480)}.stage .tm-po .im{background:var(--on,#e1f8ea);color:var(--tx,var(--acp))}.stage .tm-po .im span{width:140px;height:140px}.stage .tm-po .ac{color:var(--mt,#7b8480)}.stage .tm-po .ac i:first-child{color:var(--ch,var(--acp))}
 .stage .tm-mm{gap:28px!important}.stage .tm-mm>div>div,.stage .tm-mm :is(.k1,.k2,.k3)>div{background:var(--cd,#f4f6f5);color:var(--ink,#15181a);box-shadow:none;rotate:none;border-radius:32px}.stage .tm-mm i{display:none}.stage .tm-mm em{color:var(--tx,var(--acp));box-shadow:none}
 .stage .tm-wn>span{width:180px;color:var(--tx,var(--acp))}.stage .tm-wn>b{background:none;color:var(--mt,#7b8480);padding:0}.stage.v .tm-wn>span{width:240px}
+.stage .tm-sh{position:relative;overflow:hidden;border-radius:44px;background:#edf0f5}.stage .shi{position:absolute;left:0;top:0;transform-origin:0 0}.stage .shi img{display:block;max-width:none;height:auto}
+.stage .shr{position:absolute;box-sizing:border-box;border:8px solid #03c75a;border-radius:22px;opacity:0;box-shadow:0 0 0 4000px rgba(16,19,28,.38)}.stage .sht{position:absolute;width:150px;height:150px;border-radius:50%;background:#03c75a;opacity:0}
 /* 진한 바탕에서 흰 카드 위 글자 */
 .stage.rich:is([data-bd=deep],.ac) :is(.tm-pn.a,.tm-ox .o){color:#15181a}.stage.rich:is([data-bd=deep],.ac) :is(.tm-pn.a em,.tm-pn.a small,.tm-ox .o em){color:var(--acp)}.stage.rich:is([data-bd=deep],.ac) .tm-ox .o svg{stroke:var(--acp)}.stage.rich:is([data-bd=deep],.ac) .tm-po .im{color:var(--acp)}
 `;
-window.TPLX={defs,has:k=>!!B[k],build:(s,f,dur)=>B[s.tpl](s,f,dur),
- setup(ctx,TPL,CATS){C=ctx;Object.assign(TPL,defs);for(const c of Object.values(CATS)){const i=c.tpls.indexOf('image');c.tpls.splice(i<0?c.tpls.length:i,0,...Object.keys(defs))}
+/* 화면 확대: 올린 화면 이미지(s.img)를 카드에 넣고, 말에 맞춰 중요한 곳으로 다가가 테두리를 그려요.
+   s.shot={w:이미지 너비, h:카드 높이, list:[{at:말, v:[왼쪽,위,너비] 보이는 곳, r:[왼쪽,위,너비,높이] 테두리, tap:누르기}]} (이미지 픽셀 기준, 첫 줄은 0초부터) */
+const SW0=()=>C.vert()?960:1240;
+B.shot=(s,f,dur)=>{const o=s.shot||{},src=C.img(s),W=SW0(),H=C.vert()?(+o.h||820):640;
+ if(!src||!(o.list||[]).length)return wrap(f,`<div class="tm-sh" style="width:${W}px;height:${H}px"></div>`);
+ const l=o.list,cs=[0,...cues(s,l.slice(1).map(x=>x.at),.9,dur)];
+ return wrap(f,`<div class="tm-sh" data-d="0" data-m="up" style="width:${W}px;height:${H}px"><div class="shi" data-cs="${cs.map(n2).join()}"><img src="${C.esc(src)}" alt="" style="width:${+o.w||966}px">${l.map((x,i)=>x.r?`<i class="shr" data-i="${i}" style="left:${x.r[0]-8}px;top:${x.r[1]-8}px;width:${x.r[2]+16}px;height:${x.r[3]+16}px"></i>${x.tap?`<u class="sht" data-i="${i}" style="left:${x.r[0]+x.r[2]*.5}px;top:${x.r[1]+x.r[3]*.5}px"></u>`:''}`:'').join('')}</div></div>`)};
+const shotAnim=(layer,s,t,dur)=>{const el=layer.querySelector('.shi');if(!el)return;const l=s.shot.list,cs=el.dataset.cs.split(',').map(Number),W=SW0(),H=C.vert()?(+s.shot.h||820):640,cl=x=>Math.max(0,Math.min(1,x)),ez=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,M=.75;
+ const at=i=>{const [x,y,w]=l[i].v,e=(cs[i+1]??dur)-cs[i],k=1-.05*cl((t-cs[i])/Math.max(1,e)),r=l[i].r,cx=r?r[0]+r[2]/2:x+w/2,cy=r?r[1]+r[3]/2:y+w*H/W/2;return [cx+(x-cx)*k,cy+(y-cy)*k,w*k]};
+ let i=0;while(i<l.length-1&&t>=cs[i+1])i++;let v=at(i);if(i){const p=ez(cl((t-cs[i])/M)),a=at(i-1);v=v.map((b,j)=>a[j]+(b-a[j])*p)}
+ const k=W/v[2];el.style.transform=`translate(${(-v[0]*k).toFixed(2)}px,${(-v[1]*k).toFixed(2)}px) scale(${k.toFixed(4)})`;
+ el.querySelectorAll('.shr').forEach(e=>{const j=+e.dataset.i,a=cs[j]+(j?M*.8:.9),p=cl((t-a)/.35),q=cs[j+1]===undefined?1:1-cl((t-cs[j+1])/.2),o=Math.min(p,q);e.style.opacity=o.toFixed(3);e.style.transform=`scale(${(1+.12*(1-ez(p))).toFixed(4)})`;e.style.borderWidth=(8/k).toFixed(2)+'px'});
+ el.querySelectorAll('.sht').forEach(e=>{const j=+e.dataset.i,p=cl((t-cs[j]-M-.25)/.7);e.style.opacity=(p<=0||p>=1?0:.55*(1-p)).toFixed(3);e.style.transform=`translate(-50%,-50%) scale(${((.4+1.3*p)/k*1.4).toFixed(3)})`})};
+defs.shot={n:'화면 확대',fields:[['title','제목 · 강조할 말은 {중괄호}','text']],d:{title:''},ai:'',ic:'<rect x="4" y="3" width="26" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="29" cy="14" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M34 19l6 5" stroke="currentColor" stroke-width="3"/>'};
+window.TPLX={defs,has:k=>!!B[k],build:(s,f,dur)=>B[s.tpl](s,f,dur),shotAnim,
+ setup(ctx,TPL,CATS){C=ctx;Object.assign(TPL,defs);for(const c of Object.values(CATS)){const i=c.tpls.indexOf('image');c.tpls.splice(i<0?c.tpls.length:i,0,...Object.keys(defs).filter(k=>k!=='shot'))}
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)}};
 })();

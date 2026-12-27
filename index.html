@@ -653,7 +653,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="board.js?v=14"></script>
 <script src="thumb.js?v=2"></script>
 <script src="yt.js?v=6"></script>
-<script src="tpls.js?v=6"></script><script src="caps.js?v=1"></script>
+<script src="tpls.js?v=7"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
@@ -1057,7 +1057,7 @@ function build(s){
   return '';
 }
 /* 추가 템플릿(tpls.js)을 모든 영상 종류에 넣어요 */
-TPLX.setup({esc:x=>esc(x),lines,br,hl:hlText,num:parseNum,fmt,ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()},TPL,CATS);
+TPLX.setup({esc:x=>esc(x),lines,br,hl:hlText,num:parseNum,fmt,ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT(),img:s=>imgSrc(s)},TPL,CATS);
 /* 자막 모양 (모든 장면 공통) */
 const SUB_BG=[['auto','자동'],['#000000','검정'],['#ffffff','흰색'],['#facc15','노랑'],['acc','포인트 색'],['none','없음 (그림자)']];
 const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['acc','포인트 색']];
@@ -1186,6 +1186,7 @@ function anim(stageEl,s,t,showSub){
   /* 사진 장면: 꽉 채운 사진을 정한 방향으로 움직여요 (레이어 카메라는 끄고 사진만 움직여 가장자리가 안 보이게) */
   const imv=layer.querySelector('.imgw img');
   if(imv){cam='';imv.style.transform=mvCss(mvT(imgMv(s),cl(t/dur)))}
+  if(s.tpl==='shot'){cam='';TPLX.shotAnim(layer,s,t,dur)}
   const cw=layer.querySelector('.catw');
   if(cw){cam='';
     if(!cw.firstChild){const c=s.cat||{};
@@ -1393,7 +1394,7 @@ document.addEventListener('click',e=>document.querySelectorAll('details.pvm[open
 $('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요. 이제 목소리를 넣을 수 있어요')};
 function pvReqN(){pvContiUI();const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
 /* 말로 적은 요청대로 장면을 고쳐요: 말·화면 종류·글·아이콘·사진·배경·색 중에서 요청한 것만 */
-const VB_K=['narration','tpl','f','style','media','mode','img','imgFit','imgPos','cuts','_cuts','footOnly','_mtpl','_mf','_pmedia','cat'];
+const VB_K=['narration','tpl','f','style','media','mode','img','imgFit','imgPos','cuts','_cuts','footOnly','_mtpl','_mf','_pmedia','cat','shot'];
 const vbSnap=s=>JSON.parse(JSON.stringify(Object.fromEntries(VB_K.filter(k=>s[k]!==undefined).map(k=>[k,s[k]]))));
 function vbUndo(s){const o=s.pre;if(o)VB_K.forEach(k=>{if(k in o)s[k]=o[k];else delete s[k]});else if(s.was!=null)s.narration=s.was;s.dur=null;delete s.was;delete s.pre;vbShow([s])}
 function vbShow(list){touch();if(step===3)pvRedraw(list);else if(step===2)list.forEach(s=>{const i=P.scenes.indexOf(s);if(i<0)return;if(i===sel){renderInsp();mountMain();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(s)}`})}
@@ -1582,7 +1583,7 @@ function renderNarr(){const s=cur();$('narrBox').innerHTML=`<span class="hint" s
 
 /* 2단계 설정 패널 */
 function thLabel(){const e=document.querySelector(`#thumbs .th[data-i="${sel}"] > span`);if(e)e.textContent=`${sel+1}. ${label(cur())}`}
-const tplPick=(s,c)=>`<div class="tpls">${[...(s.cat&&s.cat.code?['cat']:[]),...c.tpls.filter(k=>k!=='image')].map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`;
+const tplPick=(s,c)=>`<div class="tpls">${[...(s.cat&&s.cat.code?['cat']:[]),...(s.shot?['shot']:[]),...c.tpls.filter(k=>k!=='image')].map(k=>[k,TPL[k]]).map(([k,v])=>`<button data-tpl="${k}" aria-pressed="${k===s.tpl}"><svg viewBox="0 0 44 26">${v.ic}</svg>${v.n}</button>`).join('')}</div>`;
 /* ---------- 카탈로그 스타일 장면: motion-reference-catalog 의 분석 노트(MIT, GitHub)를 읽어 AI가 이 장면의 seek(t) 화면을 만들어요 ---------- */
 const CAT_RAW='https://raw.githubusercontent.com/byungjunjang/motion-graphic-video/main/references/';
 function catParse(v){v=String(v||'').trim();let j=null;try{const m=v.match(/\{[\s\S]*\}/);j=m?JSON.parse(m[0]):null}catch{}
