@@ -2569,7 +2569,7 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
   ['news','뉴스 앵커','Read this aloud in Korean in a crisp, confident news-anchor voice. Read only the text after the colon'],
   ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
 VTONES.push(['drama','드라마','Read this aloud in Korean as a cinematic film voice-over: low, intimate and restrained, close to the microphone, slow with audible breaths and lingering pauses, deep emotion held back. Read only the text after the colon']);
-const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스'],['newsup','경쾌한 뉴스']];
+const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스'],['newsup','경쾌한 뉴스'],['morning','상쾌한 아침'],['party','신나는 소식'],['marimba','통통 마림바'],['strum','산뜻한 기타'],['brass','활기찬 브라스']];
 const SFXS=[['','없음'],['auto','움직임에 맞춤 (자동)'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
 /* 새 영상의 기본 소리. 이미 소리 설정이 있거나 목소리를 만든 영상은 그대로 둬요 */
 const AU0={voice:'Kore',tone:'bright',rate:1.3,bgm:'lofi',bgmVol:.3};
@@ -2797,6 +2797,38 @@ const BGM_DEF={
       for(let k=0;k<4;k++){if(k%2===0)kick(c,o,t+k*b,.19);else{nz(c,o,t+k*b,.14,{ft:'bandpass',f:1900,q:.8,v:.09});nz(c,o,t+k*b,.06,{v:.03,f:5000})}}
       kick(c,o,t+2.5*b,.12);for(let k=0;k<16;k++)nz(c,o,t+k*b/4,.035,{v:k%4===2?.038:.016,f:8500});
       if(i===7)[3,3.25,3.5,3.75].forEach((p,k)=>nz(c,o,t+p*b,.09,{ft:'bandpass',f:1700+k*200,q:.8,v:.04+k*.015}))})}},
+  /* 반짝이는 건반이 계속 굴러가고 북은 가볍게 */
+  morning:{bpm:108,lim:.075,bars:8,fn(c,o,b){const ch=[[41,65,69,72],[48,64,67,72],[50,65,69,74],[46,65,70,74],[41,65,69,72],[45,64,69,72],[46,65,70,74],[48,64,67,72]],me=[84,79,81,82,84,81,82,79];
+    ch.forEach((cd,i)=>{const t=i*4*b;for(let k=0;k<16;k++){const m=cd[[1,2,3,2,1,3,2,3][k%8]]+(k%8>5?12:0);tone(c,o,mtof(m),t+k*b/4,.4,{type:'triangle',v:k%4?.032:.05,a:.003,r:.3,sus:.05,lp:3200})}
+      cd.slice(1).forEach(m=>tone(c,o,mtof(m-12),t,4*b,{v:.022,a:.3,r:.6,hold:1}));
+      [0,2,3].forEach((p,k)=>tone(c,o,mtof(cd[0]+(k===2?7:0)),t+p*b,.85*b,{type:'triangle',v:.09,r:.1,lp:600}));
+      tone(c,o,mtof(me[i]),t+2*b,1.1,{v:.04,a:.004,r:.9,sus:.04});tone(c,o,mtof(me[i]+(i%2?-3:3)),t+3*b,.9,{v:.032,a:.004,r:.7,sus:.04});
+      for(let k=0;k<4;k++){if(k%2===0)kick(c,o,t+k*b,.13);nz(c,o,t+k*b+b/2,.05,{v:.028,f:8000})}})}},
+  /* 네 박자 북과 뒷박 화음, 박수 */
+  party:{bpm:126,lim:.075,bars:8,fn(c,o,b){const ch=[[43,62,67,71],[40,64,67,71],[48,64,67,72],[50,62,66,69],[43,62,67,71],[40,64,67,71],[48,64,67,72],[50,66,69,74]],me=[[0,83],[.5,86],[1.5,83],[2,79],[3,81]];
+    ch.forEach((cd,i)=>{const t=i*4*b,up=cd.slice(1);
+      for(let k=0;k<4;k++){kick(c,o,t+k*b,.2);up.forEach((m,j)=>tone(c,o,mtof(m),t+k*b+b/2,.17,{type:'sawtooth',v:.042,lp:2600,r:.1,det:j%2?7:-7}));tone(c,o,mtof(cd[0]-12),t+k*b+b/2,.4*b,{type:'triangle',v:.12,r:.05,lp:700});tone(c,o,mtof(cd[0]),t+k*b+b*.75,.2*b,{type:'triangle',v:.07,r:.04,lp:700});nz(c,o,t+k*b+b/2,.05,{v:.045,f:8500});
+        if(k%2)[0,.012,.024].forEach(d=>nz(c,o,t+k*b+d,.11,{ft:'bandpass',f:1600,q:.9,v:.055}))}
+      if(i%2===0)me.forEach(([p,m])=>tone(c,o,mtof(m+(i===4&&p===3?5:0)),t+p*b,.32,{type:'square',v:.026,a:.003,r:.2,lp:3000,sus:.1}));
+      else [0,.5,1].forEach((p,k)=>tone(c,o,mtof(up[k]+12),t+(p+2)*b,.35,{type:'square',v:.022,a:.003,r:.2,lp:2800,sus:.1}))})}},
+  /* 나무 건반 소리로 엇박을 톡톡 */
+  marimba:{bpm:112,lim:.075,bars:8,fn(c,o,b){const ch=[[50,66,69,74],[47,66,71,74],[43,67,71,74],[45,64,69,73],[50,66,69,74],[47,66,71,74],[43,67,71,74],[45,69,73,76]],W=(m,t,v)=>{tone(c,o,mtof(m),t,.32,{v,a:.002,r:.2,sus:.02});tone(c,o,mtof(m)*4,t,.09,{v:v*.35,a:.001,r:.06})};
+    ch.forEach((cd,i)=>{const t=i*4*b;[[0,1],[.5,3],[.75,2],[1.25,3],[1.75,1],[2,2],[2.5,3],[3,2],[3.25,3],[3.75,1]].forEach(([p,n],k)=>W(cd[n]+(i%4===3&&k>6?12:0),t+p*b,k%3?.075:.1));
+      [0,1.5,2.5].forEach((p,k)=>{W(cd[0]+12,t+p*b,.05);tone(c,o,mtof(cd[0]-(k===1?0:12)),t+p*b,.6*b,{type:'triangle',v:.1,r:.08,lp:600})});
+      kick(c,o,t,.15);kick(c,o,t+2.5*b,.1);[1,3].forEach(p=>nz(c,o,t+p*b,.05,{ft:'bandpass',f:2600,q:2.2,v:.13}));for(let k=0;k<8;k++)nz(c,o,t+k*b/2,.03,{v:k%2?.026:.012,f:9000})})}},
+  /* 줄을 훑듯 화음이 조금씩 어긋나게, 손뼉과 함께 */
+  strum:{bpm:104,lim:.075,bars:8,fn(c,o,b){const ch=[[45,57,64,69,73],[52,56,64,68,71],[42,57,61,66,69],[50,57,62,66,69],[45,57,64,69,73],[52,56,64,68,71],[50,57,62,66,69],[52,56,64,68,71]],me=[[81,1],[80,1],[78,1],[78,2],[81,1],[83,1],[85,2],[83,1]];
+    ch.forEach((cd,i)=>{const t=i*4*b,st=cd.slice(1);[[0,0,1],[1,0,.8],[1.5,1,.6],[2.5,1,.7],[3,0,.9],[3.5,1,.6]].forEach(([p,up,v])=>(up?[...st].reverse():st).forEach((m,j)=>tone(c,o,mtof(m),t+p*b+j*.013,.55,{type:'sawtooth',v:.036*v,a:.002,r:.4,sus:.04,lp:up?2800:2200})));
+      [0,2,2.5].forEach(p=>tone(c,o,mtof(cd[0]-(cd[0]>47?12:0)),t+p*b,(p===2?.45:.8)*b,{type:'triangle',v:.11,r:.08,lp:600}));
+      const [m,n]=me[i];tone(c,o,mtof(m),t+n*b,1,{type:'triangle',v:.04,a:.01,r:.7,sus:.1});tone(c,o,mtof(m+(i%2?2:-3)),t+(n+1.5)*b,.8,{type:'triangle',v:.032,a:.01,r:.6,sus:.1});
+      kick(c,o,t,.17);kick(c,o,t+2*b,.14);[1,3].forEach(p=>[0,.014].forEach(d=>nz(c,o,t+p*b+d,.1,{ft:'bandpass',f:1500,q:.9,v:.06})));for(let k=0;k<16;k++)nz(c,o,t+k*b/4,.03,{v:k%4===2?.03:.013,f:8800})})}},
+  /* 짧은 나팔 화음과 작은북 */
+  brass:{bpm:120,lim:.075,bars:8,fn(c,o,b){const ch=[[46,62,65,70],[43,62,67,70],[51,63,67,70],[41,60,65,69],[46,62,65,70],[43,62,67,70],[51,63,67,70],[41,63,69,72]],me=[[[0,77],[.5,77],[1,82]],[[.5,79],[1,82]],[[0,79],[.5,82],[1,84]],[[.5,81],[1,77]]];
+    ch.forEach((cd,i)=>{const t=i*4*b,up=cd.slice(1),B=(m,p,d,v)=>[-6,6].forEach(q=>tone(c,o,mtof(m),t+p*b,d,{type:'sawtooth',v,a:.018,r:.07,hold:1,lp:2100,det:q}));
+      [[0,.14],[.75,.14],[2.5,.14],[3,.26]].forEach(([p,d])=>up.forEach(m=>B(m,p,d,.018)));me[i%4].forEach(([p,m])=>B(m,p+(i%2?1:1.25),p===1?.3:.13,.017));
+      [0,1,1.5,2,3,3.5].forEach((p,k)=>tone(c,o,mtof(cd[0]-12+(k%3===2?7:0)),t+p*b,.42*b,{type:'triangle',v:.12,r:.06,lp:700}));
+      kick(c,o,t,.2);kick(c,o,t+2*b,.17);kick(c,o,t+2.75*b,.1);[1,3].forEach(p=>{nz(c,o,t+p*b,.13,{ft:'bandpass',f:2100,q:.7,v:.075});tone(c,o,190,t+p*b,.08,{v:.05,r:.05})});
+      for(let k=0;k<8;k++)nz(c,o,t+k*b/2,.035,{v:k%2?.036:.018,f:8200});if(i%4===3)[3.25,3.5,3.75].forEach((p,k)=>nz(c,o,t+p*b,.07,{ft:'bandpass',f:2100,q:.8,v:.035+k*.015}))})}},
 };
 const SFX_DEF={
   swish:[.45,(c,o)=>{nz(c,o,0,.42,{ft:'bandpass',f:700,f2:2600,glide:.22,q:.9,v:.32,a:.13})}],
@@ -2828,6 +2860,8 @@ async function bgmBuf(k){if(BUF['b'+k])return BUF['b'+k];if(myBgm(k))return myBu
   /* 곡마다 크기를 비슷하게 맞추기 */
   let ss=0,pk=0;for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++){ss+=d[i]*d[i];const v=Math.abs(d[i]);if(v>pk)pk=v}}
   const g=Math.min(.18/Math.sqrt(ss/(2*n)||1e-6),.95/(pk||1));for(let ch=0;ch<2;ch++){const d=out.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=g}
+  /* lim 곡은 평균 크기를 맞추고, 튀는 부분만 부드럽게 눌러요 */
+  if(d.lim){const q=d.lim/(g*Math.sqrt(ss/(2*n)||1e-6)),T=.6;for(let ch=0;ch<2;ch++){const x=out.getChannelData(ch);for(let i=0;i<x.length;i++){const v=x[i]*q,w=Math.abs(v);x[i]=w>T?Math.sign(v)*(T+(.95-T)*Math.tanh((w-T)/(.95-T))):v}}}
   return BUF['b'+k]=out}
 async function sfxBuf(k){if(!SFX_DEF[k])return null;if(BUF['s'+k])return BUF['s'+k];const [len,fn]=SFX_DEF[k],ctx=new OfflineAudioContext(1,Math.ceil(len*SR),SR);fn(ctx,ctx.destination);const r=await ctx.startRendering();return BUF['s'+k]=r}
 
