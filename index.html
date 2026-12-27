@@ -84,7 +84,7 @@ dialog#aiDlg::backdrop{background:rgba(0,0,0,.45)}
 .mvz{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin-top:8px}.mvz input{accent-color:var(--ac)}
 .fpick i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000a;pointer-events:none}
 dialog#srcDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(1000px,95vw);max-height:92vh;padding:18px}
-dialog#tplDlg,dialog#icDlg,dialog#prjDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:18px}#prjDlg .chform{margin:0;padding:0;border:0;background:none;box-shadow:none}#prjDlg .chform>.row:last-child{position:sticky;bottom:-18px;margin-bottom:-18px;padding:12px 0 18px;background:var(--panel)}.wths{display:grid;grid-template-columns:repeat(3,minmax(0,180px));gap:12px;margin:0 0 12px}.wths button{aspect-ratio:2/3;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--mute);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 0 0 1px var(--line)}.wths button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}.wths button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}.wths canvas{display:block;width:100%;height:100%;object-fit:cover}#wzThT{display:block;width:100%;margin:0 0 10px}#wzTh{margin:0 0 6px}#wzTh>.wq:first-child{display:flex;align-items:center;gap:10px}dialog#tplDlg::backdrop,dialog#prjDlg::backdrop,dialog#icDlg::backdrop{background:rgba(0,0,0,.5)}
+dialog#tplDlg,dialog#icDlg,dialog#prjDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:18px}#prjDlg .chform{margin:0;padding:0;border:0;background:none;box-shadow:none}#prjDlg .chform>.row:last-child{position:sticky;bottom:-18px;margin-bottom:-18px;padding:12px 0 18px;background:var(--panel)}.wpicb .wq{display:flex;align-items:center;gap:10px}.wpicb label{cursor:pointer;position:relative}.wpicb label:focus-within{outline:3px solid var(--ink);outline-offset:2px}#wzPics{position:absolute;inset:0;opacity:0;pointer-events:none}.wpics{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.wpics span{position:relative}.wpics img{display:block;height:110px;max-width:200px;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px var(--line)}.wpics button{position:absolute;top:4px;right:4px;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:17px;line-height:26px;cursor:pointer}.wths{display:grid;grid-template-columns:repeat(3,minmax(0,180px));gap:12px;margin:0 0 12px}.wths button{aspect-ratio:2/3;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--mute);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 0 0 1px var(--line)}.wths button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}.wths button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}.wths canvas{display:block;width:100%;height:100%;object-fit:cover}#wzThT{display:block;width:100%;margin:0 0 10px}#wzTh{margin:0 0 6px}#wzTh>.wq:first-child{display:flex;align-items:center;gap:10px}dialog#tplDlg::backdrop,dialog#prjDlg::backdrop,dialog#icDlg::backdrop{background:rgba(0,0,0,.5)}
 .tpll{display:grid;gap:8px;margin-top:12px}.tpli{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tpli:hover{border-color:var(--ac)}.tpli .grow{min-width:0}.tpli b{display:block}.tpli small{color:var(--mute);font-size:12px}
 dialog#toShDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);padding:18px}dialog#toShDlg::backdrop{background:rgba(0,0,0,.5)}
 dialog#shDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(900px,95vw);max-height:90vh;padding:18px}dialog#shDlg::backdrop{background:rgba(0,0,0,.5)}
@@ -2198,7 +2198,7 @@ async function gdSearch(q,page){
 async function srcBlob(x){try{if(x.url){const r=await fetch(x.url,{referrerPolicy:'no-referrer'});if(r.ok)return await r.blob()}}catch{}if(x.from==='drive')return (await gdApi(`files/${x.id}?alt=media&supportsAllDrives=true`)).blob();throw 0}
 async function provSearch(p,q,page){
   if(p==='gd')return gdSearch(q,page);
-  if(p==='art')return artPhotos().filter(x=>!q||x.alt.replace(/\s/g,'').includes(q.replace(/\s/g,''))).map(x=>({kind:'image',url:x.url,thumb:x.url,title:x.alt,credit:x.alt,from:'article',sid:'art'+x.url}));
+  if(p==='art')return artPhotos().filter(x=>x.url&&(!q||x.alt.replace(/\s/g,'').includes(q.replace(/\s/g,'')))).map(x=>({kind:'image',url:x.url,thumb:x.url,title:x.alt,credit:x.alt,from:'article',sid:'art'+x.url}));
   const g=gGet(),per=24;
   if(p==='pxv'||p==='pxp'){if(!g.pexels)throw {nokey:'pexels'};
     const u=p==='pxv'?`https://api.pexels.com/videos/search?query=${encodeURIComponent(q)}&per_page=${per}&page=${page}&orientation=landscape`:`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=${per}&page=${page}&orientation=landscape`;
@@ -3242,7 +3242,7 @@ function renderWiz(){
       +navBar('start','');
   }else if(st==='link'){
     h+=scr('링크를 넣어 주세요','',
-      `<input id="wzUrl" type="url" placeholder="https://..." value="${esc(w.url||'')}">`)
+      `<input id="wzUrl" type="url" placeholder="https://..." value="${esc(w.url||'')}"><div class="wpicb"></div>`)
       +navBar('src',`<button class="btn pri" data-w="story">시나리오 쓰기 →</button>`);
   }else if(st==='paste'){
     h+=scr('글을 붙여넣어 주세요','',
@@ -3251,7 +3251,7 @@ function renderWiz(){
   }else if(st==='story'){
     const n=stLen(w.story),nt=(w.notes||[]).filter(Boolean),vis=visOf(w);
     h+=scr('시나리오를 읽어 보세요','',
-      `${thOn()?'<div id="wzTh"></div>':''}<textarea id="wzStory" rows="18" aria-label="시나리오">${esc(w.story||'')}</textarea>
+      `${thOn()?'<div id="wzTh"></div>':''}<div class="wpicb"></div><textarea id="wzStory" rows="18" aria-label="시나리오">${esc(w.story||'')}</textarea>
        <p class="hint" id="stLen">${stLenTxt(n)}</p>
        ${nt.length?`<details class="rulesbox"><summary>AI가 다시 읽고 고친 곳 ${nt.length}가지</summary><ul>${nt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
        <label class="f" for="wzFix">고치고 싶은 점</label><div class="row"><input id="wzFix" type="text" class="grow" placeholder="예: 첫 부분을 더 짧게, 예시를 더 쉽게" value="${esc(w.fix||'')}"><button class="btn" data-w="fix">고치기</button>${w.storyOld?'<button class="btn ghost" data-w="stundo">되돌리기</button>':''}</div>
@@ -3285,7 +3285,7 @@ function renderWiz(){
        <div class="row" style="margin-top:12px"><button class="btn sm ghost grow" data-w="go" data-to="start">처음부터 다시</button></div>`)
       +navBar('design','');
   }
-  $('wiz').innerHTML=h;hookDraw();
+  $('wiz').innerHTML=h;hookDraw();picsDraw();
 }
 $('wiz').addEventListener('input',e=>{const w=W();if(e.target.id==='wzPaste')w.paste=e.target.value;if(e.target.id==='wzUrl')w.url=e.target.value;if(e.target.id==='wzTopic')w.topic=e.target.value;if(e.target.id==='wzExtra')w.extra=e.target.value;if(e.target.id==='wzFix')w.fix=e.target.value;if(e.target.id==='wzStory'){w.story=e.target.value;$('stLen').textContent=stLenTxt(stLen(w.story));touch()}});
 $('wiz').addEventListener('click',e=>{
@@ -3303,6 +3303,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='ills'){const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x));makeIlls(left.length?left:ai,b)}
   else if(a==='story') runAi(b,writeStory);
   else if(a==='fix') runAi(b,()=>fixStory());
+  else if(a==='picrm'){picsOf().splice(+b.dataset.i,1);touch();picsDraw()}
   else if(a==='thre') hookMake();
   else if(a==='thpick'){P.ytTh.sel=+b.dataset.i;touch();hookDraw();$('wzTh').querySelector(`[data-i="${b.dataset.i}"]`).focus()}
   else if(a==='thfix'){const t=P.ytTh&&P.ytTh.list[P.ytTh.sel];if(t)runAi(b,()=>fixStory(`이 영상의 썸네일 문장은 「${t.lines.join(' ')}」야. 이 문장을 보고 누른 사람이 첫마디부터 바로 그 이야기를 듣도록 맨 앞 한두 문장만 고쳐. 썸네일 문장을 그대로 되풀이하지는 마. 이미 잘 이어지면 고치지 말고 그대로 내 줘.`))}
@@ -3423,14 +3424,39 @@ async function readUrl(url,label){
     text=r.t}
   samePrj(id);W().read={url,text};touch();return text;
 }
+/* 시나리오 단계에서 올린 이미지(공지 화면 등): 장면을 만들 때 말이 맞는 장면에 넣어요. w.pics=[{k,name,alt}] */
+const picsOf=()=>(P&&P.wiz&&P.wiz.pics)||[];
+async function picsAdd(files){
+  const id=P.id,fs=[...files].filter(f=>/^image\//.test(f.type));if(!fs.length)return;let bad=0;
+  for(const f of fs){if(picsOf().length>=20)break;try{const bm=await createImageBitmap(f),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.92));if(P.id!==id)return;const w=W();(w.pics=w.pics||[]).push({k,name:String(f.name||'').replace(/\.\w+$/,'')})}catch{bad++}}
+  if(bad)toast(`읽지 못한 이미지가 ${bad}장 있어요. JPG나 PNG로 넣어 주세요`);touch();picsDraw();
+}
+async function picsDraw(){
+  const el=$('wiz').querySelector('.wpicb');if(!el)return;const l=picsOf();
+  el.innerHTML=`<div class="wq">이미지 <label class="btn sm">올리기<input type="file" id="wzPics" accept="image/*" multiple></label></div>${l.length?`<div class="wpics">${l.map((p,i)=>`<span><img src="${esc(IMGURL[p.k]||'')}" alt="${esc(p.alt||p.name||'올린 이미지')}"><button type="button" data-w="picrm" data-i="${i}" aria-label="${i+1}번 이미지 빼기">×</button></span>`).join('')}</div>`:''}`;
+  let n=0;for(const p of l)if(!IMGURL[p.k]){const r=await idbGet(p.k);if(r&&r.blob){IMGURL[p.k]=URL.createObjectURL(r.blob);n++}}
+  if(n&&el.isConnected)el.querySelectorAll('img').forEach((m,i)=>{if(l[i])m.src=IMGURL[l[i].k]||''});
+}
+/* 이미지마다 무엇이 보이는지 적어 둬요. 못 읽으면 파일 이름으로 넘어가요 */
+async function picsRead(){
+  const l=picsOf().filter(p=>!p.alt);if(!l.length)return;const parts=[],ok=[];
+  for(const p of l){const r=await idbGet(p.k);if(!r||!r.blob)continue;const bm=await createImageBitmap(r.blob);parts.push({inlineData:{mimeType:'image/jpeg',data:await phB64(await phJpg(bm,0,0,bm.width,bm.height,1000,.85))}});ok.push(p)}
+  if(!ok.length)return;
+  const r=await gemini(`첨부한 이미지 ${ok.length}장에 무엇이 보이는지 순서대로 적어. 영상 편집자가 이 설명만 보고 어떤 말에 붙일지 정할 거야.\n- 한 장에 60자 이내. 화면 이름, 할 수 있는 동작, 강조된 글자를 적어. 보이는 것만 적어.\nJSON 하나만 출력: {"pics":["설명"]}`,null,{parts});
+  const j=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1));ok.forEach((p,i)=>{const t=String((j.pics||[])[i]||'').trim();if(t)p.alt=t.slice(0,120)});
+}
+$('wiz').addEventListener('change',e=>{if(e.target.id==='wzPics')picsAdd(e.target.files)});
+$('wiz').addEventListener('dragover',e=>{if($('wiz').querySelector('.wpicb')&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+$('wiz').addEventListener('drop',e=>{if(!$('wiz').querySelector('.wpicb')||!e.dataTransfer.files.length)return;e.preventDefault();picsAdd(e.dataTransfer.files)});
+document.addEventListener('paste',e=>{if(step!==1||!$('wiz').querySelector('.wpicb')||document.querySelector('dialog[open]'))return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].filter(x=>/^image\//.test(x.type));if(f.length){e.preventDefault();picsAdd(f)}});
 /* 원고(링크 글)에 들어 있는 사진: 설명 글이 있는 것만, 로고처럼 되풀이되는 것은 빼고 */
 function artPhotos(){
-  const r=W().read,out=[],seen=new Set();if(!r||!r.text)return out;
+  const r=W().read,out=picsOf().map(p=>({alt:p.alt||p.name||'올린 이미지',url:IMGURL[p.k]||'',k:p.k})),seen=new Set();if(!r||!r.text)return out;
   for(const m of r.text.matchAll(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)/g)){let u='';try{u=new URL(m[2],r.url).href}catch{continue}
     const alt=m[1].trim();if(!alt||!/^https?:/.test(u)||/\.svg(\?|$)/i.test(u)||seen.has(u))continue;seen.add(u);out.push({alt,url:u})}
   return out.slice(0,24)}
 const artFit=bm=>!VERT()&&bm.width>=1200&&bm.width/bm.height>1.5&&bm.width/bm.height<2?'cover':'card';
-async function artPut(s,ph){const bm=await createImageBitmap(await srcBlob({url:ph.url})),k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.9));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.imgFit=artFit(bm)}
+async function artPut(s,ph){const own=ph.k&&await idbGet(ph.k),bm=await createImageBitmap(own&&own.blob||await srcBlob({url:ph.url})),k=own&&own.blob?ph.k:await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.9));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.imgFit=artFit(bm)}
 async function topicMat(w){
   const u=(`${w.topic||''} ${w.extra||''}`.match(/https?:\/\/[^\s<>"')\]]+/)||[])[0];
   return u?readUrl(u,'참고할 글을 읽고 있어요…'):'';
@@ -3583,7 +3609,7 @@ ${tp.map(k=>'- '+TPL[k].ai).join('\n')}
 ${ai?'사람이나 상황을 보여 줄 장면은 "media":"ai"로 하고 imgPrompt에 영어 그림 설명(글자 없는 그림)을 써. 전체의 20~30%만 그렇게 하고 나머지는 템플릿으로 해.':artPhotos().length?'원고 사진 말고 다른 사진이나 그림은 쓰지 않아.':'사진이나 그림은 쓰지 않아. 모든 장면을 템플릿으로 해.'}${(a=>a.length?`
 [원고 사진]
 ${a.map((x,i)=>`${i+1}. ${x.alt}`).join('\n')}
-문장이 이 사진에 담긴 것을 말하면 그 장면에 "photo":사진 번호를 붙여. 사진이 있어도 tpl과 f는 채워. 같은 사진은 한 번만 쓰고, 내용이 다른 문장에는 붙이지 마.`:'')(artPhotos())}
+문장이 이 사진에 담긴 것을 말하면 그 장면에 "photo":사진 번호를 붙여. 사진이 있어도 tpl과 f는 채워. 같은 사진은 한 번만 쓰고, 내용이 다른 문장에는 붙이지 마.${picsOf().length?` 1~${picsOf().length}번은 사용자가 이 영상에 쓰려고 직접 올린 사진이야. 내용이 맞는 장면을 찾아 되도록 모두 써.`:''}`:'')(artPhotos())}
 [장면 묶는 법]
 - 한 장면은 문장 1~2개, 공백 빼고 ${VERT()?'15~40':'20~60'}자쯤. 뜻이 바로 이어지는 짧은 문장끼리만 묶어.
 - 같은 대목이라도 보여 줄 것이 달라지면 장면을 나눠.
@@ -3641,6 +3667,7 @@ function endFix(l){const c=endOf(),s=l[l.length-1];if(!c||!s||!isEnd(s.narration
 async function makeScenes(){
   const w=W(),id=P.id,story=(w.story||'').trim(),ss=sentences(story),end=endOf();if(end&&ss.length>1){const l=ss[ss.length-1];if(isEnd(l,end))ss.pop();else if(l.trim().endsWith(end.ending.trim()))ss[ss.length-1]=l.trim().slice(0,-end.ending.trim().length).trim()}if(!ss.length){toast('시나리오가 비어 있어요');return}
   const vis=visOf(w),SZ=30,all=[];let bigs=0;
+  if(picsOf().some(p=>!p.alt)){say('이미지를 보고 있어요…');try{await picsRead()}catch(e){console.warn('이미지 읽기 실패',e)}samePrj(id)}
   const parts=[];for(let i=0;i<ss.length;i+=SZ)parts.push(ss.slice(i,i+SZ));
   if(parts.length>1&&parts[parts.length-1].length<8){const x=parts.pop();parts[parts.length-1].push(...x)}
   for(const [k,g] of parts.entries()){
@@ -3661,6 +3688,7 @@ async function makeScenes(){
   /* 원고 사진 넣기 */
   const arts=artPhotos(),usedA=new Set();let pics=0,miss=0;
   for(const [i,{x}] of all.entries()){const j=x?Math.floor(+x.photo)-1:-1;if(!arts[j]||usedA.has(j))continue;usedA.add(j);say('원고 사진을 넣고 있어요…');try{await artPut(scenes[i],arts[j]);pics++}catch{miss++}samePrj(id)}
+  const left=picsOf().filter((p,i)=>!usedA.has(i)).length;
   P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
   varyBg(scenes,vis==='rich');
   if(newsOn()&&noTitle()){say('제목을 짓고 있어요…');try{const o=await ask(`[시나리오]\n${story}\n\n이 영상의 제목을 지어. 30자 이내, 내용에 있는 사실만, 시청자가 궁금해할 말로. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고, 네이버 플레이스 이야기면 「플레이스」를 넣어.\nJSON 하나만 출력: {"title":""}`);samePrj(id);if(o.title){P.title=v.autoTitle=String(o.title).trim();$('ptitle').value=P.title}}catch(e){samePrj(id);console.warn('제목 짓기 실패',e)}}
@@ -3668,7 +3696,7 @@ async function makeScenes(){
   if(end){const s={...blankScene('title'),narration:end.ending.trim(),style:{...st},f:endF(end)};if(vis==='rich'){setLook(s,'rich');s.sfx='auto'}scenes.push(s)}
   P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();touch();if(step===1){setStep(3);window.scrollTo(0,0)}
-  toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 원고 사진 ${pics}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch();setStep(1)});
+  toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 사진 ${pics}장`:''}${left?` · 맞는 장면이 없는 이미지 ${left}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch();setStep(1)});
 }
 async function getDirs(){
   const w=W(),id=P.id; w.topic=(w.topic||'').trim(); if(!w.topic){toast('주제를 먼저 적어 주세요');return}
