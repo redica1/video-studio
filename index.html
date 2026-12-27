@@ -523,6 +523,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
       <button class="btn" data-au="sfx">효과음 WAV 받기 <small>장면 시작에 맞춤</small></button>
       <button class="btn" id="toShOpen2">이 영상으로 쇼츠 만들기 <small>세로 9:16 새 프로젝트 · AI가 핵심만</small></button>
       <button class="btn pri" id="mkVid">영상 파일 만들기 <small style="color:#fff">화면+목소리+배경음+효과음</small></button>
+      <button class="btn" id="ytSee">썸네일 보기</button>
       <button class="btn" id="ytUp">유튜브에 올리기</button>
       <label class="chk" style="margin:0 0 4px"><input type="checkbox" id="vidSub" checked> 영상에 자막 넣기</label>
       <select id="vidQ" aria-label="영상 용량"><option value="8">용량 보통 (유튜브)</option><option value="3">용량 작게 (보내기)</option></select>
@@ -651,9 +652,9 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=9"></script>
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
-<script src="board.js?v=16"></script>
+<script src="board.js?v=17"></script>
 <script src="thumb.js?v=4"></script>
-<script src="yt.js?v=7"></script>
+<script src="yt.js?v=8"></script>
 <script src="tpls.js?v=7"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -1364,7 +1365,7 @@ function setStep(n){
   if(n===1)renderWiz();
   if(n===2){renderThumbs();renderInsp()}
   if(n===3){renderList();$('rules').value=P.rules||catOf(P).rules.join('\n');if(from===2)requestAnimationFrame(()=>document.querySelector(`#pvGrid .pvc[data-i="${sel}"]`)?.scrollIntoView({block:'center'}))}
-  if(n===4){renderStats();renderBanner();auRender()}
+  if(n===4){$('ytSee').hidden=!thOn();renderStats();renderBanner();auRender()}
   if(n===2||n===3||n===4){auPreload();const a=AUD();if(a.bgm!=='none')bgmBuf(a.bgm)}
   $('tlBox').innerHTML=n===4?'<div class="tl" id="tl"></div>':'';
   requestAnimationFrame(()=>{stage.style.transform=`scale(${sw.clientWidth/SW()})`;stage.dataset.base=`transform:scale(${sw.clientWidth/SW()});`;if(step===3)sideDraw();else mountMain();renderNarr()});
@@ -3183,6 +3184,7 @@ async function give(filename,data){
 }
 $('mkVid').onclick=()=>{ytWant=false;exportVideo()};
 /* 유튜브에 올리기: 방금 만든 영상이 있으면 그대로, 없거나 고쳤으면 새로 만들어서 올려요 */
+$('ytSee').onclick=()=>YTUP.open(null,'look');
 $('ytUp').onclick=async()=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=true;try{await exportVideo()}finally{if(!vidBusy)ytWant=false}};
 const thOn=()=>newsOn()&&VERT(),thBrand=()=>({name:newsSt().name,dt:newsSt().dt});
 /* 썸네일 문장 후보 3개. text: 시나리오나 장면 내레이션 */
