@@ -2569,7 +2569,7 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
   ['news','뉴스 앵커','Read this aloud in Korean in a crisp, confident news-anchor voice. Read only the text after the colon'],
   ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
 VTONES.push(['drama','드라마','Read this aloud in Korean as a cinematic film voice-over: low, intimate and restrained, close to the microphone, slow with audible breaths and lingering pauses, deep emotion held back. Read only the text after the colon']);
-const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스']];
+const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스'],['newsup','경쾌한 뉴스']];
 const SFXS=[['','없음'],['auto','움직임에 맞춤 (자동)'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
 /* 새 영상의 기본 소리. 이미 소리 설정이 있거나 목소리를 만든 영상은 그대로 둬요 */
 const AU0={voice:'Kore',tone:'bright',rate:1.3,bgm:'lofi',bgmVol:.3};
@@ -2786,6 +2786,17 @@ const BGM_DEF={
       for(let k=0;k<8;k++)tone(c,o,mtof(cd[0]-12),t+k*b/2,b/2*.8,{type:'square',v:.05,lp:400,r:.05});
       tone(c,o,mtof(cd[0]-24),t,1.2,{f2:mtof(cd[0]-26),v:.25,r:.8,lp:300});kick(c,o,t+2*b,.35);
       for(let k=0;k<16;k++)nz(c,o,t+k*b/4,.03,{v:k%4===2?.05:.025,f:8000})})}},
+  /* 밝은 장조, 통통 튀는 베이스와 짧은 멜로디. 말소리를 가리지 않게 가운데 음역은 짧게 끊어 쳐요 */
+  newsup:{bpm:116,bars:8,fn(c,o,b){const ch=[[48,64,67,72],[43,62,67,71],[45,60,64,69],[41,60,65,69],[48,64,67,72],[43,62,67,71],[41,60,65,69],[43,62,65,71]];
+    const me=[[[0,79],[.75,76],[1.5,79],[2.5,84]],[[0,83],[.75,79],[1.5,74]],[[0,76],[.75,72],[1.5,76],[2.5,81]],[[0,77],[.75,81],[1.5,79]],[[0,79],[.75,76],[1.5,79],[2.5,84]],[[0,83],[.75,86],[1.5,83]],[[0,81],[.75,77],[1.5,81],[2.5,84]],[[0,83],[1,79],[2,83],[3,86]]];
+    ch.forEach((cd,i)=>{const t=i*4*b,up=cd.slice(1);
+      [0,.75,1.5,2.5,3.25].forEach((p,k)=>up.forEach((m,j)=>tone(c,o,mtof(m),t+p*b,.2,{type:'sawtooth',v:k?.032:.042,lp:2600,r:.12,det:j%2?6:-6})));
+      up.forEach(m=>tone(c,o,mtof(m-12),t,4*b,{type:'triangle',v:.02,a:.15,r:.4,hold:1,lp:1000}));
+      [[0,0],[.75,0],[1.5,12],[2,0],[2.75,0],[3.5,7]].forEach(([p,d])=>tone(c,o,mtof(cd[0]-12+d),t+p*b,.36*b,{type:'triangle',v:.11,r:.06,lp:800}));
+      me[i].forEach(([p,m])=>{tone(c,o,mtof(m),t+p*b,.7,{type:'triangle',v:.06,a:.003,r:.5,sus:.04});tone(c,o,mtof(m+12),t+p*b,.35,{v:.02,a:.003,r:.25,sus:.02})});
+      for(let k=0;k<4;k++){if(k%2===0)kick(c,o,t+k*b,.19);else{nz(c,o,t+k*b,.14,{ft:'bandpass',f:1900,q:.8,v:.09});nz(c,o,t+k*b,.06,{v:.03,f:5000})}}
+      kick(c,o,t+2.5*b,.12);for(let k=0;k<16;k++)nz(c,o,t+k*b/4,.035,{v:k%4===2?.038:.016,f:8500});
+      if(i===7)[3,3.25,3.5,3.75].forEach((p,k)=>nz(c,o,t+p*b,.09,{ft:'bandpass',f:1700+k*200,q:.8,v:.04+k*.015}))})}},
 };
 const SFX_DEF={
   swish:[.45,(c,o)=>{nz(c,o,0,.42,{ft:'bandpass',f:700,f2:2600,glide:.22,q:.9,v:.32,a:.13})}],
