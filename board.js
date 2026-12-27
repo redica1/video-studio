@@ -108,7 +108,7 @@ const topics=()=>mine().filter(p=>flow(p).topic&&!said(p).length&&!flow(p).hide)
 async function home(){
   const el=$('v0');if(!el)return;
   const atList=X.atList();
-  LIST=await X.all();if(X.step()!==0||X.atList()!==atList)return;
+  LIST=await X.all();if(X.step()!==0||X.atList()!==atList)return;X.prjSel();
   if(!atList){
     const vis=LIST.filter(p=>!flow(p).hide),ks=X.prjs();if(vis.some(p=>X.prjOf(p)==='-'))ks.push('-');
     el.dataset.on='home';
