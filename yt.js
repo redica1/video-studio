@@ -70,13 +70,13 @@ function thDraw(){
   const b=$('#ytTh');b.hidden=!thOn();if(b.hidden)return;
   const l=th?th.list:[null,null,null];
   $('#ytThs').innerHTML=l.map((t,i)=>`<button type="button" data-th="${i}" aria-label="${esc(t?t.lines.join(' '):'썸네일 만드는 중')}" aria-pressed="${!!t&&i===th.sel}"${busy||!t?' disabled':''}>${t?'<canvas></canvas>':'만드는 중…'}</button>`).join('');
-  $('#ytThs').querySelectorAll('canvas').forEach((c,i)=>THUMB.draw(c,thOpt(l[i])));
+  $('#ytThs').querySelectorAll('canvas').forEach((c,i)=>THUMB.draw(c,thOpt(l[i])));$('#ytThSt').hidden=!th;if(th)THUMB.styles($('#ytThSt'),thOpt(thSel()),'',busy);
   $('#ytThT').disabled=busy||!th;$('#ytThR').disabled=busy||thBusy}
 function thText(){$('#ytThT').value=thSel()?thSel().lines.join('\n'):''}
 async function thMake(again){
   const n=++thN,pid=X.P().id;if(!again&&X.P().ytTh&&(X.P().ytTh.list||[]).length){th=JSON.parse(JSON.stringify(X.P().ytTh));await THUMB.ready();if(n===thN){thDraw();thText();draw()}return}
   thBusy=true;const old=th;th=null;thDraw();thText();draw('');let l=[],m='';
-  try{l=(await X.thumbs()).map(THUMB.safe).filter(Boolean).slice(0,3)}catch(e){m=e&&e.message||'썸네일 문장을 쓰지 못했어요'}
+  try{l=THUMB.vary((await X.thumbs()).map(THUMB.safe).filter(Boolean).slice(0,3),pid+Date.now())}catch(e){m=e&&e.message||'썸네일 문장을 쓰지 못했어요'}
   await THUMB.ready();if(n!==thN||X.P().id!==pid)return;
   thBusy=false;th=l.length?{list:l,sel:0}:old||{list:[THUMB.title(X.P().title)],sel:0};if(l.length)X.keepTh(th);thDraw();thText();draw(m)}
 const LIM=5000,bytes=s=>new TextEncoder().encode(s).length;
@@ -91,7 +91,7 @@ function mount(){
   if(dlg)return;const st=document.createElement('style');st.textContent=`dialog#ytDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);max-height:92vh;padding:20px}dialog#ytDlg::backdrop{background:rgba(0,0,0,.5)}#ytDlg h2{margin:0 0 10px;font-size:19px}#ytDlg textarea,#ytDlg input,#ytDlg select{width:100%}#ytDlg progress{width:100%;height:12px;accent-color:var(--ac);margin-top:14px}#ytThs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 10px}#ytThs button{aspect-ratio:2/3;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--mute);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 0 0 1px var(--line)}#ytThs button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}#ytThs button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}#ytThs canvas{display:block;width:100%;height:100%;object-fit:cover}#ytDlg [hidden]{display:none}#ytDlg>.row:last-child{position:sticky;bottom:-20px;margin-bottom:-20px;padding:12px 0 20px;background:var(--panel)}#ytDlg a{color:var(--ac)}#ytMsg:empty,#ytOld:empty{display:none}#ytMsg,#ytOld{margin:12px 0 0}`;document.head.appendChild(st);
   dlg=document.createElement('dialog');dlg.id='ytDlg';dlg.setAttribute('aria-labelledby','ytH');
   dlg.innerHTML=`<h2 id="ytH">유튜브에 올리기</h2><div class="row" style="align-items:center"><b class="grow" id="ytCh"></b><button class="btn sm" id="ytPick" type="button"></button></div>
-  <div id="ytTh"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytThT" style="margin:0">썸네일</label><button class="btn sm" id="ytThR" type="button">다시 만들기</button></div><div id="ytThs"></div><textarea id="ytThT" rows="3" aria-label="썸네일 문장"></textarea></div>
+  <div id="ytTh"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytThT" style="margin:0">썸네일</label><button class="btn sm" id="ytThR" type="button">다시 만들기</button></div><div id="ytThs"></div><div id="ytThSt" class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="ytThT" rows="3" aria-label="썸네일 문장"></textarea></div>
   <div id="ytF"><label class="f" for="ytT">제목</label><input type="text" id="ytT" maxlength="100"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytD" style="margin:0">설명</label><button class="btn sm" id="ytCap" type="button">설명 다시 쓰기</button></div><textarea id="ytD" rows="6"></textarea>
   <label class="f" for="ytP">공개 범위</label><select id="ytP"><option value="private">비공개</option><option value="unlisted">일부 공개</option><option value="public">공개</option></select></div>
   <progress id="ytBar" max="1" value="0" hidden></progress><p id="ytMsg" role="status"></p><p id="ytOld"></p>
@@ -102,7 +102,8 @@ function mount(){
   $('#ytPick').onclick=async()=>{try{await connect(key);draw('')}catch(e){draw(e&&e.message||'연결하지 못했어요',e&&e.link)}};
   $('#ytThR').onclick=()=>thMake(true);
   $('#ytThs').onclick=e=>{const b=e.target.closest('[data-th]');if(!b||!th)return;th.sel=+b.dataset.th;X.keepTh(th);thDraw();thText();$(`[data-th="${th.sel}"]`).focus()};
-  $('#ytThT').oninput=e=>{const t=thSel();if(!t)return;if(!THUMB.edit(t,e.target.value))return;THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));X.keepTh(th)};
+  $('#ytThSt').onclick=e=>{const b=e.target.closest('[data-st]'),t=thSel();if(!b||!t||busy)return;t.st=b.dataset.st;X.keepTh(th);thDraw();$(`[data-st="${t.st}"]`).focus()};
+  $('#ytThT').oninput=e=>{const t=thSel();if(!t)return;if(!THUMB.edit(t,e.target.value))return;THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));THUMB.styles($('#ytThSt'),thOpt(t),'',busy);X.keepTh(th)};
   $('#ytCap').onclick=caption;
   $('#ytGo').onclick=go}
 let cur=null,capN=0;
