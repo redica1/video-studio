@@ -56,6 +56,9 @@ const ytGet=async(k,path)=>{try{return await GDS.yt(path)}catch(e){if(e&&e.scope
 const ytNew=()=>mine().some(p=>p.yt&&p.yt.id&&!YS.ids.has(p.yt.id)); /* 아직 조회하지 않은 영상 */
 const ytN=t=>String(t||'').normalize('NFC').replace(/^\s*\[[^\]]*\]/,'').replace(/#\S+/g,'').replace(/[^\p{L}\p{N}]+/gu,'').toLowerCase();
 const ytIdOf=p=>p.yt&&p.yt.id||YS.byT[ytN(p.title)]||'';
+/* 유튜브에 올라가 있으면 완성으로 쳐요. 지워져서 볼 수 없는 영상은 빼요 */
+const upOf=p=>{const id=ytIdOf(p);return !!id&&!(YS.ok&&!YS.v[id]&&(p.yt&&p.yt.priv)!=='private'&&YS.ids.has(id))};
+const isDone=p=>stageOf(p)>=4||upOf(p);
 const ytLink=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|video)\/)([\w-]{11})(?![\w-])/)||[])[1]||'';
 function ytLine(p){
   const id=ytIdOf(p);
@@ -85,6 +88,7 @@ async function ytLoad(force){
   }catch(e){if(e&&e.scope)S.need=true;else console.warn('유튜브 읽기 실패',e)}
   finally{S.run=false}
   if(S!==YS){ytLoad();return}
+  const el=$('v0');if(el&&el.dataset.on==='list'&&[...el.querySelectorAll('.bdrow')].some(li=>{const p=LIST.find(x=>x.id===li.dataset.id);return p&&isDone(p)!==!!li.closest('[data-done]')}))await home();
   ytDraw();if(YS.ok&&!YS.need&&YS.ids.size&&Date.now()-YS.at<5e3&&ytNew())ytLoad();
 }
 
@@ -94,7 +98,7 @@ const day=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}월 $
 const len=p=>{const f=finalOf(p);if(f&&!f.d)return '';const s=f?f.d:X.total(p);return s?`${Math.floor(s/60)}분 ${Math.round(s%60)}초`:''};
 const bar=st=>`<ol class="bdst" aria-label="진행 단계">${STAGES.map((n,i)=>{const k=st>=4||i<(st===3?3:st)?'done':i===Math.min(st,3)?'now':'';return `<li class="${k}"${k==='now'?' aria-current="step"':''}>${n}</li>`}).join('')}</ol>`;
 function row(p){
-  const st=stageOf(p),[tx,bt]=todo(p),n=memos(p);
+  const up=upOf(p)&&stageOf(p)<4,st=up?4:stageOf(p),n=memos(p),[tx,bt]=up?[n?`고칠 점 ${n}개를 남겨 두었어요`:'','장면 보기']:todo(p);
   return `<li class="bdrow" data-id="${esc(p.id)}"><button class="bdth" data-b="open" aria-label="${esc(p.title||'제목 없음')} 열기"><span class="stage"></span></button>
   <div class="bdtx"><h3>${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[p.ar==='9:16'?'세로':'',said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p></div>
   <div class="bddo"><p class="${n||st<4?'hot':''}">${tx}</p><div class="row"><button class="btn${st<4||n?' pri':''}" data-b="go">${bt}</button><button class="btn ghost sm" data-b="hide" title="목록 아래 「숨긴 영상」으로 옮겨요. 지워지지 않아요">숨기기</button></div></div></li>`;
@@ -122,7 +126,7 @@ async function home(){
   if(document.activeElement&&el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&el.dataset.on==='list')return;
   const pk=X.prj(),yt=X.prjYt(pk);YS=ysOf(pk);
   const all=mine(),tp=topics(),made=all.filter(p=>!flow(p).hide&&!tp.includes(p)),inTab=p=>!arTab||arOf(p)===arTab,show=made.filter(inTab),hid=all.filter(p=>flow(p).hide&&inTab(p));
-  const done=show.filter(p=>stageOf(p)>=4),ing=show.filter(p=>stageOf(p)<4),fix=show.reduce((a,p)=>a+memos(p),0);
+  const done=show.filter(isDone),ing=show.filter(p=>!isDone(p)),fix=show.reduce((a,p)=>a+memos(p),0);
   el.dataset.on='list';
   el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 프로젝트</button>
   <div class="bdhead"><div class="bdht"><h1>${esc(X.prjName(pk))}</h1><button class="btn pri" type="button" data-new>영상 만들기</button>${pk==='-'?'':'<button class="btn" type="button" data-pset>설정</button>'}</div><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><div class="bdych">${yt?`<a href="https://www.youtube.com/channel/${esc(yt.id)}" target="_blank" rel="noopener">유튜브 · ${esc(yt.name)}</a>`:''}<button class="btn sm" type="button" data-yton>${yt&&!YS.need?'바꾸기':'유튜브 연결'}</button></div></div>
@@ -131,7 +135,7 @@ async function home(){
   ${arTab?'':`<section><h2>앞으로 만들 영상</h2>
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
    ${tp.length?`<ul class="bdl">${tp.map((p,i)=>topicRow(p,i,tp.length)).join('')}</ul>`:'<p class="bdemp">아직 정한 주제가 없어요. 여기 넣은 것만 만들어요.</p>'}</section>`}
-  <section><h2>완성한 영상</h2>${done.length?`<ul class="bdl">${done.map(row).join('')}</ul>`:'<p class="bdemp">완성한 영상이 여기에 모여요.</p>'}</section>
+  <section><h2>완성한 영상</h2>${done.length?`<ul class="bdl" data-done>${done.map(row).join('')}</ul>`:'<p class="bdemp">완성한 영상이 여기에 모여요.</p>'}</section>
   ${hid.length?`<details class="bdhid"><summary>숨긴 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 보이기</button></li>`).join('')}</ul></details>`:''}`;
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0];if(s)X.thumb(li.querySelector('.stage'),p,s,li.querySelector('.bdth').clientWidth)});
   if(!asked){asked=true;readFinals()}
@@ -151,7 +155,7 @@ async function open(p,go){
   if(!await X.switchTo(p.id))return;
   const st=stageOf(X.P());
   if(st===0){X.write();return}
-  X.setStep(st===4?5:go&&st===3?4:3);
+  X.setStep(st===4?5:go&&st===3&&!ytIdOf(X.P())?4:3);
 }
 function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
