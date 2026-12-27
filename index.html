@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,'No
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 0 8px}
-.hbrand{padding:0 16px 4px;display:flex;align-items:center;gap:14px}body.athome #toHome{display:none}body.athome #delP{display:none}body.scnonly nav.steps,body.scnonly #arTabs{display:none}
+#prjSel{margin-left:auto;width:auto;max-width:52vw;min-height:34px;padding:4px 30px 4px 12px;font-size:15px;font-weight:700}.hbrand{padding:0 16px 4px;display:flex;align-items:center;gap:14px}body.athome #toHome{display:none}body.athome #delP{display:none}body.scnonly nav.steps,body.scnonly #arTabs{display:none}
 /* 단계 탭·톱니를 아래 내용(제목 줄·카드)과 같은 폭·같은 줄에 맞춰요 */
 .hgrid{max-width:1680px;margin:0 auto;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 body.scnonly .hgrid{max-width:calc(760px + 32px)}
@@ -453,7 +453,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </style></head>
 <body>
 <header>
-  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>롱폼 영상 스튜디오</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button></div>
+  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>롱폼 영상 스튜디오</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button><select id="prjSel" aria-label="프로젝트 선택"></select></div>
   <div class="hgrid">
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
@@ -649,7 +649,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=8"></script>
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
-<script src="board.js?v=13"></script>
+<script src="board.js?v=14"></script>
 <script src="thumb.js?v=2"></script>
 <script src="yt.js?v=6"></script>
 <script src="tpls.js?v=6"></script><script src="caps.js?v=1"></script>
@@ -1356,7 +1356,7 @@ function setStep(n){
   if(n===2) $('slot2').appendChild(box); else if(n===4) $('slot3').appendChild(box);
   box.style.display=[0,1,3,5].includes(n)?'none':'';
   if([0,1,3,5].includes(n))document.body.appendChild(box);
-  if(n===0)BOARD.home();
+  prjSelDraw();if(n===0)BOARD.home();
   if(n===1)renderWiz();
   if(n===2){renderThumbs();renderInsp()}
   if(n===3){renderList();$('rules').value=P.rules||catOf(P).rules.join('\n');if(from===2)requestAnimationFrame(()=>document.querySelector(`#pvGrid .pvc[data-i="${sel}"]`)?.scrollIntoView({block:'center'}))}
@@ -3184,6 +3184,10 @@ function chForm(k,v){
    <div class="row"><button class="btn pri grow" data-w="chsave">저장</button><button class="btn ghost" data-w="chcancel">닫기</button>${k!=='+new'?'<button class="btn ghost" data-w="chdel">프로젝트 지우기</button>':''}</div></div>`;
 }
 const chRead=()=>{const g=id=>($(id)?.value||'').trim();return {n:g('chN'),desc:g('chD'),cat:g('chC'),preset:g('chP'),voice:g('chV'),vtone:g('chVT'),tone:g('chT'),ending:g('chE'),brand:g('chB'),note:g('chNo')}};
+/* 오른쪽 위 프로젝트 고르기: 고르면 그 프로젝트의 영상 목록으로 가요 */
+function prjSelDraw(){const el=$('prjSel'),cur=step===0&&!atList?'':prjK,all=Object.entries(chAll()),none=cur==='-'||Object.values(window.GDS&&GDS.mem?GDS.mem.lf:{}).some(p=>prjOf(p)==='-'&&!p.isSample);
+  el.innerHTML=`<option value="">프로젝트 전체</option>`+all.map(([k,v])=>`<option value="${esc(k)}">${esc(v.n)}</option>`).join('')+(none?'<option value="-">구분 없음</option>':'');el.value=cur}
+$('prjSel').onchange=e=>{const k=e.target.value;k?goHome(true,k):goHome(false)};
 /* 프로젝트 만들기·설정 창 */
 function prjYt(k){return (chGet(k)||{}).yt||null}
 function prjBase(k){const c=chGet(k);return {chan:c?k:'',cat:c&&CATS[c.cat]?c.cat:'explain'}}
@@ -3287,7 +3291,7 @@ $('wiz').addEventListener('input',e=>{const w=W();if(e.target.id==='wzPaste')w.p
 $('wiz').addEventListener('click',e=>{
   const b=e.target.closest('[data-w]'); if(!b) return; const w=W(), a=b.dataset.w;
   if(a==='cat'){setCat(b.dataset.k);renderWiz();renderList();touch()}
-  else if(a==='chan'){applyChan(b.dataset.k);w.chEdit=null;renderWiz();renderList();touch()}
+  else if(a==='chan'){applyChan(b.dataset.k);setPrj(prjOf(P));prjSelDraw();w.chEdit=null;renderWiz();renderList();touch()}
   else if(a==='chedit')prjOpen(b.dataset.k)
   else if(a==='pre'){applyPreset(+b.dataset.i);renderWiz();renderList();touch()}
   else if(a==='src'){w.src=b.dataset.v;w.has=w.src!=='topic';w.stage=w.src;renderWiz();touch()}
@@ -3998,7 +4002,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
-BOARD.init({swapped:i=>{if(!P.scenes[i]||!(step===2))return;if(i===sel){renderInsp();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(P.scenes[i])}`},defs:k=>TPL[k].d,atList:()=>atList,goHome,newVideo:()=>tplChooser(prjK),prj:()=>prjK,prjs:()=>Object.keys(chAll()),prjOf,prjName:k=>(chGet(k)||{n:'구분 없음'}).n,prjYt,prjOpen,prjBase:()=>prjBase(prjK),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
+BOARD.init({swapped:i=>{if(!P.scenes[i]||!(step===2))return;if(i===sel){renderInsp();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(P.scenes[i])}`},defs:k=>TPL[k].d,atList:()=>atList,goHome,newVideo:()=>tplChooser(prjK),prj:()=>prjK,prjs:()=>Object.keys(chAll()),prjSel:prjSelDraw,prjOf,prjName:k=>(chGet(k)||{n:'구분 없음'}).n,prjYt,prjOpen,prjBase:()=>prjBase(prjK),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
   P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
   all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
   put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
@@ -4055,7 +4059,7 @@ function gdsInit(){
       else if((P.isSample&&!projects.length)||(!P.isSample&&!saveT&&!lsGet()[P.id])){const a=await listProjects();if(a[0]){openProject(JSON.parse(JSON.stringify(a[0])))}}
       await summ();if(step===0)BOARD.home()},
     media:kind=>{if(kind!=='lf')return;try{imgPreload();cutPreload();auPreload()}catch{}},
-    settings:got=>{try{G0=null;aiState()}catch{}if((got||[]).some(k=>/icons/.test(k)))icFresh()},
+    settings:got=>{try{G0=null;aiState()}catch{}prjSelDraw();if((got||[]).some(k=>/icons/.test(k)))icFresh()},
     open:(kind,id)=>{if(kind==='lf')switchTo(id);else location.href='shorts.html?open='+encodeURIComponent(id)}
   });
   GDS.start();
