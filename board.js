@@ -60,13 +60,14 @@ const ytIdOf=p=>p.yt&&p.yt.id||YS.byT[ytN(p.title)]||'';
 const upOf=p=>{const id=ytIdOf(p);return !!id&&!(YS.ok&&!YS.v[id]&&(p.yt&&p.yt.priv)!=='private'&&YS.ids.has(id))};
 const isDone=p=>stageOf(p)>=4||upOf(p);
 const ytLink=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|video)\/)([\w-]{11})(?![\w-])/)||[])[1]||'';
-const thBtn=p=>p.news&&p.news.on&&p.ar==='9:16'&&said(p).length?'<button type="button" data-b="ytsee">썸네일 보기</button>':'';
+const thCan=p=>p.ar!=='9:16'||!!(p.news&&p.news.on);
+const thBtn=p=>thCan(p)&&said(p).length?'<button type="button" data-b="ytsee">썸네일 보기</button>':'';
 function ytLine(p){
   const id=ytIdOf(p);
   if(!id)return YS.ok?(X.prjYt(YS.k)?'<span>업로드 안 됨</span>':'')+'<button type="button" data-b="ytadd">링크 넣기</button>'+thBtn(p):thBtn(p);
   const v=YS.v[id],pr=v?v.priv:p.yt&&p.yt.priv,n=(k,x)=>x==null?'':`${k} ${(+x).toLocaleString('ko-KR')}`;
   if(YS.ok&&!v&&pr!=='private'&&YS.ids.has(id))return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>'+thBtn(p);
-  return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>${p.news&&p.news.on&&p.ar==='9:16'?'<button type="button" data-b="ytth">썸네일 바꾸기</button>':''}`;
+  return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>${thCan(p)?'<button type="button" data-b="ytth">썸네일 바꾸기</button>':''}`;
 }
 function ytDraw(){
   const el=$('v0');if(!el||el.dataset.on!=='list')return;
