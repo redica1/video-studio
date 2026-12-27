@@ -37,6 +37,8 @@ window.THUMB={draw,ready,
   /* AI가 준 값을 그릴 수 있는 모양으로 정리해요 */
   safe(t){const lines=(Array.isArray(t&&t.lines)?t.lines:[]).map(x=>S(x,14)).filter(Boolean).slice(0,3);if(!lines.length)return null;const a=t.art||{},k=ARTS.includes(a.k)?a.k:'empty';
     return {lines,hl:Number.isInteger(t.hl)&&t.hl>=0&&t.hl<lines.length?t.hl:lines.length-1,art:{k,t:S(a.t,12),v:S(a.v,8),a:S(a.a,14),b:S(a.b,14),q:S(a.q,12)}}},
+  /* 문장 칸에서 고친 글을 넣어요. 비었으면 그대로 두고 false */
+  edit(t,v){const l=String(v).split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3);if(!l.length)return false;const last=t.hl>=t.lines.length-1;t.lines=l;t.hl=last?l.length-1:Math.min(t.hl,l.length-1);return true},
   /* AI를 못 쓸 때: 제목을 세 줄로 나눠요 */
   title(s){const w=String(s||'').replace(/[{}]/g,'').trim().split(/\s+/),n=Math.min(3,w.length),L=[];let left=w.join(' ').length;
     for(let i=0;i<n;i++){let l=w.shift()||'';const goal=left/(n-i);while(w.length>n-i-1&&(i===n-1||(l+' '+w[0]).length<=goal+1))l+=' '+w.shift();L.push(l);left-=l.length+1}

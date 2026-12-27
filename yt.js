@@ -102,7 +102,7 @@ function mount(){
   $('#ytPick').onclick=async()=>{try{await connect(key);draw('')}catch(e){draw(e&&e.message||'연결하지 못했어요',e&&e.link)}};
   $('#ytThR').onclick=()=>thMake(true);
   $('#ytThs').onclick=e=>{const b=e.target.closest('[data-th]');if(!b||!th)return;th.sel=+b.dataset.th;X.keepTh(th);thDraw();thText();$(`[data-th="${th.sel}"]`).focus()};
-  $('#ytThT').oninput=e=>{const t=thSel();if(!t)return;const l=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3);if(!l.length)return;const last=t.hl>=t.lines.length-1;t.lines=l;t.hl=last?l.length-1:Math.min(t.hl,l.length-1);THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));X.keepTh(th)};
+  $('#ytThT').oninput=e=>{const t=thSel();if(!t)return;if(!THUMB.edit(t,e.target.value))return;THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));X.keepTh(th)};
   $('#ytCap').onclick=caption;
   $('#ytGo').onclick=go}
 let cur=null,capN=0;
