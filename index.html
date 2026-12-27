@@ -648,8 +648,9 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=8"></script>
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
-<script src="board.js?v=9"></script>
-<script src="yt.js?v=3"></script>
+<script src="board.js?v=10"></script>
+<script src="thumb.js?v=1"></script>
+<script src="yt.js?v=4"></script>
 <script src="tpls.js?v=6"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -3099,7 +3100,17 @@ async function give(filename,data){
 $('mkVid').onclick=()=>{ytWant=false;exportVideo()};
 /* 유튜브에 올리기: 방금 만든 영상이 있으면 그대로, 없거나 고쳤으면 새로 만들어서 올려요 */
 $('ytUp').onclick=async()=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=true;try{await exportVideo()}finally{if(!vidBusy)ytWant=false}};
-YTUP.init({P:()=>P,cid:()=>gGet().gdCid,done:y=>{P.yt=y;touch()},keep:c=>{P.ytCap=c;touch()},
+YTUP.init({P:()=>P,cid:()=>gGet().gdCid,done:y=>{P.yt=y;touch()},keep:c=>{P.ytCap=c;touch()},keepTh:t=>{P.ytTh=JSON.parse(JSON.stringify(t));touch()},
+  thumbOn:()=>newsOn()&&VERT(),brand:()=>({name:newsSt().name,dt:newsSt().dt}),
+  thumbs:async()=>{const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${P.scenes.map(narNorm).filter(Boolean).join('\n')}\n[대본 끝]\n\n이 쇼츠의 썸네일 후보 3개를 만들어. 가게 사장님이 목록에서 보고 멈춰서 누를 문장이어야 해.
+- 문장은 2~3줄, 한 줄은 공백 포함 7자 이내. 줄은 말이 끊기는 자리에서 나눠.
+- 후보마다 접근을 다르게: ① 사장님이 겪는 순간의 혼잣말이나 질문 ② 놀라운 변화나 결과 ③ 이유나 방법이 궁금해지는 말.
+- 기능 이름이나 제목을 그대로 옮기지 마. 예: 「이 팀은 / 몇 번 / 테이블이지?」, 「가게 이름 옆 / 표시가 사라진 / 진짜 이유」
+- 대본에 있는 사실만 써. 없는 숫자·혜택·불이익은 지어내지 말고, 사실과 다르게 겁주지 마. 날짜와 채널 이름은 쓰지 마.
+- hl은 강조할 줄 번호(0부터).
+- art는 문장 아래 그림. 내용에 맞는 것을 고르고, 글은 대본에 나온 낱말로 짧게:
+  {"k":"empty","t":"이름"} 이름 아래 빈칸 3개(사라짐·비어 있음) · {"k":"grid"} 테이블 배치도에 물음표 · {"k":"ask","t":"이름","v":"? : ??"} 큰 물음표나 짧은 값 · {"k":"list","t":"이름"} 목록에서 줄이 빠짐 · {"k":"change","a":"전","b":"후"} 바뀜 · {"k":"chat","q":"손님 질문","a":"짧은 대답"} 대화
+JSON 하나만 출력: {"thumbs":[{"lines":["",""],"hl":1,"art":{"k":"ask","t":"","v":""}}]}`);return Array.isArray(o.thumbs)?o.thumbs:[]},
   title:()=>{const n=newsOn()&&newsSt().name.replace(/^(네이버|지오래빗)\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
   caption:async()=>{const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${P.scenes.map(narNorm).filter(Boolean).join('\n')}\n[대본 끝]\n\n이 영상을 유튜브에 올릴 때 설명란에 넣을 캡션을 써.
 - 첫 줄은 시청자가 겪는 일이나 얻는 것을 한 문장으로.
