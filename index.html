@@ -925,7 +925,8 @@ const CH_BLANK={yt:null,n:'',desc:'',cat:'',preset:'',voice:'',vtone:'',tone:'',
 const CH_DEF={
  rento:{n:'렌토',desc:''},
  geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',ban:['순위'],insta:{n:'@zeorabbit_mkt',url:'https://zeorabbit.com/admin/instagram/studio/'},note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
- geo_biz:{n:'지오래빗 비즈',desc:''}};
+ geo_biz:{n:'지오래빗 비즈',desc:''},
+ apt:{n:'천원아파트',desc:'아파트 실거래가를 단지·평형별로 알려 주는 짧은 소식',cat:'news',voice:'Zephyr',vtone:'docu',tone:'차분한 존댓말',note:'숫자는 국토교통부 실거래가로 계산한 값만 쓰고 지어내지 마. 앞으로의 가격 예상과 사라·팔라는 말은 쓰지 마. 거래가 적으면 판단을 보류한다고 말해.'}};
 const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
 const chAll=()=>{const sv=chSaved(),o={};for(const k of Object.keys(CH_DEF))if(!(sv[k]&&sv[k].gone))o[k]={...CH_BLANK,...CH_DEF[k],...(sv[k]||{})};for(const [k,v] of Object.entries(sv))if(!CH_DEF[k]&&v&&!v.gone)o[k]={...CH_BLANK,...v};return o};
 const chGet=k=>k?chAll()[k]||null:null;
