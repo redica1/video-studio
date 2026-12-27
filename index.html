@@ -653,8 +653,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=17"></script>
-<script src="thumb.js?v=4"></script>
-<script src="yt.js?v=8"></script>
+<script src="thumb.js?v=5"></script>
+<script src="yt.js?v=9"></script>
 <script src="tpls.js?v=7"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -924,7 +924,7 @@ const CHK='longform-studio.channels';
 const CH_BLANK={yt:null,n:'',desc:'',cat:'',preset:'',voice:'',vtone:'',tone:'',ending:'',brand:'',note:''};
 const CH_DEF={
  rento:{n:'렌토',desc:''},
- geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',ban:['순위'],note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
+ geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',ban:['순위'],insta:{n:'@zeorabbit_mkt',url:'https://zeorabbit.com/admin/instagram/studio/'},note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
  geo_biz:{n:'지오래빗 비즈',desc:''}};
 const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
 const chAll=()=>{const sv=chSaved(),o={};for(const k of Object.keys(CH_DEF))if(!(sv[k]&&sv[k].gone))o[k]={...CH_BLANK,...CH_DEF[k],...(sv[k]||{})};for(const [k,v] of Object.entries(sv))if(!CH_DEF[k]&&v&&!v.gone)o[k]={...CH_BLANK,...v};return o};
@@ -3066,9 +3066,25 @@ async function vxDomLoad(host,i,sub){
   const mc=MH?new OffscreenCanvas(W,MH).getContext('2d',{willReadFrequently:true}):null;
   return {s,e,i,head,tail,last:'',im:null,ready:async im=>{if(!mc)return;const cw=Math.min(marks.length,pr)*24;for(const t1=performance.now()+8000;;){mc.clearRect(0,0,W,MH);mc.drawImage(im,0,H,W,MH,0,0,W,MH);const d=mc.getImageData(0,0,cw,MH).data,on=new Set();for(let y=0;y<MH;y++)for(let x=0;x<cw;x++)if(d[(y*cw+x)*4+3]>60)on.add(Math.floor(y/24)*pr+Math.floor(x/24));if(marks.every((m,k)=>on.has(k)))return;if(performance.now()>t1)throw {fall:1};await new Promise(r=>setTimeout(r,4))}}}}
 async function vxDomDraw(g,o,t,sub){
-  sel=o.i;anim(o.e,o.s,t,sub);let x=new XMLSerializer().serializeToString(o.e);
+  sel=o.i;anim(o.e,o.s,t,sub);if(o.fix)o.fix(o.e);let x=new XMLSerializer().serializeToString(o.e);
   if(x!==o.last){o.last=x;for(const u in vxI64)if(x.includes(u))x=x.split(u).join(vxI64[u]);const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+o.head+encodeURIComponent(x)+o.tail;await im.decode();await o.ready(im);o.im=im}
   g.drawImage(o.im,0,0,SW(),SH(),0,0,SW(),SH())}
+/* 인스타 카드: 장면이 다 나온 모습을 4:5(1080×1350)로. 화면은 위로 줄여 올리고, 아래 띠에 내레이션을 다 적어요 */
+async function cardJpg(i){
+  const keep=sel,host=document.createElement('div');host.style.cssText=`position:fixed;left:-9999px;top:0;width:${SW()}px;height:${SH()}px;overflow:hidden;pointer-events:none`;host.setAttribute('aria-hidden','true');document.body.appendChild(host);
+  try{const o=await vxDomLoad(host,i,true),s=o.s,cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const g=cv.getContext('2d');
+    o.fix=e=>{const l=e.querySelector('.layer'),b=e.querySelector('.sub'),sp=b&&b.querySelector('span'),tx=String(s.narration||'').trim();
+      l.style.transformOrigin='540px 780px';l.style.transform='translateY(-115px) scale(.84)';
+      if(sp){sp.textContent=tx;b.style.bottom='530px';sp.style.cssText=`font-size:${tx.length>110?36:tx.length>75?40:tx.length>40?46:54}px;line-height:1.4;padding:34px 64px 38px;word-break:keep-all`}};
+    const D2=new OffscreenCanvas(SW(),SH()),d=D2.getContext('2d');await vxDomDraw(d,o,Math.max(.1,D(s)-.4),true);
+    g.drawImage(D2,0,40,1080,1350,0,0,1080,1350);return await new Promise(r=>cv.toBlob(r,'image/jpeg',.93))}
+  finally{host.remove();sel=keep}}
+/* 표지 말고 9장까지. 넘치면 표지와 겹치는 첫 장면부터, 그다음 내레이션이 짧은 가운데 장면을 빼요 */
+function cardPick(){let l=P.scenes.map((s,i)=>i);if(l.length>9)l=l.slice(1);while(l.length>9){const m=l.slice(0,-1).reduce((a,b)=>narNorm(P.scenes[b]).length<narNorm(P.scenes[a]).length?b:a);l=l.filter(i=>i!==m)}return l}
+async function instaCards(){
+  if(vidBusy)throw {message:'영상을 만드는 중이에요'};if(!vxDomOk())throw {message:'카드로 만들 수 없는 장면이 있어요'};await imgPreload();
+  const out=[];for(const i of cardPick()){const s=P.scenes[i],f=s.f||{};out.push({blob:await cardJpg(i),title:String(f.headline||f.title||f.label||f.text||P.title||'').replace(/[{}]/g,'').replace(/\s+/g,' ').slice(0,80),text:String(s.narration||'').slice(0,220)})}
+  return out}
 async function exportFast(){
   vidBusy=true;const dlg=$('vxDlg'),FPS=30,W=SW(),H=SH();let stop=false,err=null,A=null,B=null,ve=null,ae=null;const dom=!vxOk(),keep=sel;let host=null;
   const say=p=>{$('vxBar').value=p;$('vxP').textContent=Math.floor(p*100)+'%'},ch=new MessageChannel(),yieldUi=()=>new Promise(r=>{ch.port1.onmessage=r;ch.port2.postMessage(0)});
@@ -3198,7 +3214,7 @@ async function hookAsk(text){const o=await ask(`${writerOf()}\n\n[영상 제목]
   {"k":"empty","t":"이름"} 이름 아래 빈칸 3개(사라짐·비어 있음) · {"k":"fill","t":"이름","i":["","",""]} 이름 아래 새로 생긴 것 2~3개, 하나에 6자 이내(추가됨·늘어남) · {"k":"grid"} 테이블 배치도에 물음표 · {"k":"ask","t":"이름","v":"? : ??"} 큰 물음표나 짧은 값 · {"k":"list","t":"이름"} 목록에서 줄이 빠짐 · {"k":"change","a":"전","b":"후"} 바뀜 · {"k":"chat","q":"손님 질문","a":"짧은 대답"} 대화
 JSON 하나만 출력: {"thumbs":[{"lines":["",""],"hl":1,"art":{"k":"ask","t":"","v":""}}]}`);return Array.isArray(o.thumbs)?o.thumbs:[]}
 YTUP.init({pk:()=>prjOf(P),prjYt,setPrjYt:(k,y)=>{const v=chGet(k);if(v)chSave(k,{...v,yt:{id:y.id,name:y.name}})},P:()=>P,cid:()=>gGet().gdCid,done:y=>{P.yt=y;touch()},keep:c=>{P.ytCap=c;touch()},keepTh:t=>{P.ytTh=JSON.parse(JSON.stringify(t));touch()},
-  thumbOn:thOn,brand:thBrand,
+  thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
   thumbs:()=>hookAsk(P.scenes.map(narNorm).filter(Boolean).join('\n')),
   title:()=>{const n=newsOn()&&newsSt().name.replace(/^(네이버|지오래빗)\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
   caption:async()=>{const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${P.scenes.map(narNorm).filter(Boolean).join('\n')}\n[대본 끝]\n\n이 영상을 유튜브에 올릴 때 설명란에 넣을 캡션을 써.
