@@ -48,6 +48,42 @@ async function readFinals(){
   }catch(e){console.warn('완성 영상 찾기 실패',e)}
 }
 
+/* ---------- 유튜브: 올렸는지 · 조회수 · 좋아요 · 댓글 ---------- */
+const YCH=['UCvRqj3ipiVKMCuRg3w7_Z5Q']; /* 지오래빗 */
+const YS={ok:false,need:false,v:{},byT:{},at:0,run:false};
+const ytN=t=>String(t||'').normalize('NFC').replace(/^\s*\[[^\]]*\]/,'').replace(/#\S+/g,'').replace(/[^\p{L}\p{N}]+/gu,'').toLowerCase();
+const ytIdOf=p=>p.yt&&p.yt.id||YS.byT[ytN(p.title)]||'';
+const ytLink=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|video)\/)([\w-]{11})(?![\w-])/)||[])[1]||'';
+function ytLine(p){
+  const id=ytIdOf(p);
+  if(!id)return YS.ok?'<span>업로드 안 됨</span><button type="button" data-b="ytadd">링크 넣기</button>':'';
+  const v=YS.v[id],pr=v?v.priv:p.yt&&p.yt.priv,n=(k,x)=>x==null?'':`${k} ${(+x).toLocaleString('ko-KR')}`;
+  if(YS.ok&&!v&&pr!=='private')return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>';
+  return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>`;
+}
+function ytDraw(){
+  const el=$('v0');if(!el||el.dataset.on!=='list')return;
+  el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),y=li.querySelector('.bdyt');if(p&&y&&!y.querySelector('input'))y.innerHTML=ytLine(p)});
+  const b=el.querySelector('[data-yton]');if(b)b.hidden=!YS.need;
+}
+async function ytLoad(force){
+  if(YS.run||!(window.GDS&&GDS.on&&GDS.yt)||(!force&&Date.now()-YS.at<60e3))return;
+  YS.run=true;
+  try{
+    const byT={},v={},ids=new Set(LIST.map(p=>p.yt&&p.yt.id).filter(Boolean));
+    for(const c of YCH){let pt='';
+      do{const r=await GDS.yt(`playlistItems?part=snippet&maxResults=50&playlistId=UU${c.slice(2)}${pt?'&pageToken='+pt:''}`);
+        for(const i of r.items||[]){const id=i.snippet.resourceId.videoId,k=ytN(i.snippet.title);ids.add(id);if(k&&!byT[k])byT[k]=id}
+        pt=r.nextPageToken}while(pt)}
+    const a=[...ids];
+    for(let i=0;i<a.length;i+=50){const r=await GDS.yt(`videos?part=statistics,status&maxResults=50&id=${a.slice(i,i+50).join(',')}`);
+      for(const x of r.items||[]){const s=x.statistics||{};v[x.id]={priv:x.status&&x.status.privacyStatus,view:s.viewCount,like:s.likeCount,com:s.commentCount}}}
+    Object.assign(YS,{v,byT,ok:true,need:false,at:Date.now()});
+  }catch(e){if(e&&e.scope)YS.need=true;else console.warn('유튜브 읽기 실패',e)}
+  finally{YS.run=false}
+  ytDraw();
+}
+
 /* ---------- 영상 목록 ---------- */
 let LIST=[],asked=false;
 const day=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일`};
@@ -56,7 +92,7 @@ const bar=st=>`<ol class="bdst" aria-label="진행 단계">${STAGES.map((n,i)=>{
 function row(p){
   const st=stageOf(p),[tx,bt]=todo(p),n=memos(p);
   return `<li class="bdrow" data-id="${esc(p.id)}"><button class="bdth" data-b="open" aria-label="${esc(p.title||'제목 없음')} 열기"><span class="stage"></span></button>
-  <div class="bdtx"><h3>${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[p.ar==='9:16'?'세로':'',said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}</div>
+  <div class="bdtx"><h3>${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[p.ar==='9:16'?'세로':'',said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p></div>
   <div class="bddo"><p class="${n||st<4?'hot':''}">${tx}</p><div class="row"><button class="btn${st<4||n?' pri':''}" data-b="go">${bt}</button><button class="btn ghost sm" data-b="hide" title="목록 아래 「치워 둔 영상」으로 옮겨요. 지워지지 않아요">치워 두기</button></div></div></li>`;
 }
 function topicRow(p,i,n){
@@ -81,7 +117,7 @@ async function home(){
   const done=show.filter(p=>stageOf(p)>=4),ing=show.filter(p=>stageOf(p)<4),fix=show.reduce((a,p)=>a+memos(p),0);
   el.dataset.on='list';
   el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 처음으로</button>
-  <div class="bdhead"><h1>영상 목록</h1><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p></div>
+  <div class="bdhead"><h1>영상 목록</h1><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><button class="btn sm" type="button" data-yton${YS.need?'':' hidden'}>유튜브 연결</button></div>
   ${ing.length?`<section><h2>만드는 중</h2><ul class="bdl">${ing.map(row).join('')}</ul></section>`:''}
   <section><h2>앞으로 만들 영상</h2>
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
@@ -90,6 +126,7 @@ async function home(){
   ${hid.length?`<details class="bdhid"><summary>치워 둔 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 꺼내기</button></li>`).join('')}</ul></details>`:''}`;
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0];if(s)X.thumb(li.querySelector('.stage'),p,s,li.querySelector('.bdth').clientWidth)});
   if(!asked){asked=true;readFinals()}
+  ytLoad();
 }
 async function put(p,fn){ /* 열려 있지 않은 영상도 고쳐요 */
   if(p.id===X.P().id){fn(X.P());X.touch()}
@@ -111,8 +148,15 @@ function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
   el.addEventListener('change',e=>{if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
     put(p,q=>{const w=q.wiz||{};if(w.src==='topic'&&(!w.topic||w.topic===q.title))w.topic=v;q.title=v})});
-  el.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)X.newVideo(b.dataset.new);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list')});
+  el.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)X.newVideo(b.dataset.new);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
+    if(e.target.closest('[data-yton]'))GDS.token(true,true).then(()=>ytLoad(true)).catch(x=>X.toast(x&&x.message||'유튜브에 연결하지 못했어요'))});
+  const ytSave=async i=>{if(i._x)return;i._x=1;const v=i.value.trim(),y=i.closest('.bdyt'),p=LIST.find(x=>x.id===i.closest('[data-id]').dataset.id);
+    const id=ytLink(v);if(v&&!id)X.toast('유튜브 영상 주소가 아니에요');
+    if(id&&p){await put(p,q=>{q.yt={...(q.yt||{}),id,priv:undefined}});y.innerHTML=ytLine(p);await ytLoad(true)}ytDraw();if(y.isConnected&&p)y.innerHTML=ytLine(p)};
+  el.addEventListener('focusout',e=>{if(e.target.matches('.bdyt input'))ytSave(e.target)});
+  el.addEventListener('keydown',e=>{if(!e.target.matches('.bdyt input')||e.isComposing)return;if(e.key==='Enter')ytSave(e.target);else if(e.key==='Escape'){e.target.value='';ytSave(e.target)}});
   el.addEventListener('click',async e=>{const b=e.target.closest('button[data-b]');if(!b)return;const id=b.closest('[data-id]').dataset.id,p=LIST.find(x=>x.id===id),a=b.dataset.b;if(!p)return;
+    if(a==='ytadd'){const y=b.closest('.bdyt');y.innerHTML='<input type="url" placeholder="유튜브 링크" aria-label="유튜브 링크">';y.firstChild.focus();return}
     if(a==='open'||a==='go'){open(p,a==='go');return}
     if(a==='hide'||a==='unhide'||a==='rm'){
       await put(p,q=>{q.flow={...(q.flow||(contiOk(q)?{ok:1}:{})),hide:a==='unhide'?0:1}});home();
@@ -245,6 +289,7 @@ const css=`
 .bdnew i{width:112px;height:63px;border:3px solid #fff;border-radius:8px;display:grid;place-items:center;font-style:normal}.bdnew i::before{content:'+';font-size:30px;font-weight:700;line-height:1}.bdnew [data-new="9:16"] i{width:63px;height:112px}
 .bdoh{display:flex;align-items:center;justify-content:space-between;gap:12px}.bdold{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.bdold button{display:block;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.bdold b{display:block;margin-top:8px;font-size:15px;line-height:1.35;word-break:keep-all}.bdold .bdth{box-shadow:0 0 0 1px var(--line)}.bdold button:hover b{color:var(--ac)}
 .bdnew button:focus-visible,.bdold button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.bdback{margin:0 0 4px}
+.bdyt{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:14px;color:var(--mute)}.bdyt:empty{display:none}.bdyt a{color:var(--ink);font-weight:700;text-decoration:none}.bdyt a:hover{text-decoration:underline}.bdyt button{border:0;background:none;padding:0;color:var(--ac);font:inherit;cursor:pointer}.bdyt input{width:100%;max-width:340px;min-height:34px}.bdhead [data-yton]{margin-top:10px}
 .bdhead{margin:10px 0 26px}.bdhead h1{font-size:26px;margin:0;letter-spacing:-.02em}.bdhead p{margin:4px 0 0;font-size:16px;color:var(--mute)}.bdhead b{color:var(--ink)}
 .hot,.bdhead b.hot{color:light-dark(#b45309,#fbbf24)}
 .bdl{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.bdl>li+li{border-top:1px solid var(--line)}
