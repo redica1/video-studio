@@ -4,6 +4,9 @@
 const W=1080,H=1920,INK='#1F2A44',BLUE='#3A63E6',MUTE='#5B6475',FF="Pretendard,'Noto Sans KR',sans-serif";
 /* 틀: 기본 · 흰 바탕 · 신문 · 초록파랑 · 꽉 찬 글자 · 말풍선 · 방송 자막 */
 const STS=[['base','기본'],['white','흰 바탕'],['paper','신문'],['grad','초록파랑'],['full','꽉 찬 글자'],['bubble','말풍선'],['cast','방송 자막']];
+/* 천원아파트(skin won) 틀 4개. 저장되는 이름은 위의 틀과 같이 쓰고, 여기 없는 이름은 WMAP으로 바꿔 그려요 */
+const WSTS=[['base','간판'],['white','가격표'],['full','반반'],['grad','아파트']],WMAP={base:'base',white:'white',paper:'white',grad:'grad',full:'full',bubble:'full',cast:'base'};
+const wst=st=>WMAP[st]||'base',stsOf=o=>o.skin==='won'?WSTS:STS;
 const ARTS=['empty','grid','ask','list','change','chat','fill'];
 function draw(cv,o){
   /* fmt: 없으면 9:16 · 'card' 4:5 카드(1080×1350) · 'reel' 인스타 칸에서 안 잘리게 조금 줄인 9:16 · 'wide' 유튜브 가로 */
@@ -37,6 +40,7 @@ function draw(cv,o){
   const small=(y,h,al='center')=>{const ah={grid:504,ask:460,list:484,change:440,chat:420}[(o.art||{}).k]||350,k=Math.min(1,h/ah),x=al==='left'?64*(1-k):W/2*(1-k);c.save();c.translate(x,y+(al==='left'?0:Math.max(0,(h-ah*k)/2)));c.scale(k,k);art(0);c.restore()};
   /* 유튜브 가로 썸네일(1280×720). 오른쪽 아래는 영상 길이가 덮으니 비워 둬요 */
   if(o.fmt==='wide'){
+    if(o.skin==='won'){won(c,{o,LN,HL,W:1280,H:720,wide:true,fit,font,text,box,bgR:(y,h,x)=>c.fillRect(0,y,1280,h),fill:(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}});return}
     const VW=1280,VH=720,st=o.st||'base',news=o.news!==false,full=x=>{c.fillStyle=x;c.fillRect(0,0,VW,VH)};
     /* 배지 · 이름 · 날짜 한 줄. 넘치면 통째로 줄여요 */
     const head=(y,ink,al='left',inv)=>{const L=[];font(44);if(news)L.push(['b','NEWS',126]);if(o.name)L.push(['t',o.name,c.measureText(o.name).width]);if(news&&o.dt)L.push(['d',o.dt,c.measureText(o.dt).width]);if(!L.length)return;
@@ -60,6 +64,7 @@ function draw(cv,o){
       LN.forEach((t,i)=>{const y=top+i*(h+g2);font(f);const w=c.measureText(t).width+96;box(-40,y,w+40,h,[0,12,12,0],i===HL?grd(0,0,w,0):'#fff');if(i!==HL){c.fillStyle=BLUE;c.fillRect(0,y,18,h)}text(t,56,y+h/2,f,i===HL?'#fff':INK,{al:'left',max:9999})});return}
     full(INK);c.fillStyle='#E7FBF3';c.fillRect(0,0,VW,124);const g=c.createLinearGradient(0,0,VW,0);['#CBFC7F','#77FBAF','#56E0FD','#4A76F1'].forEach((x,i)=>g.addColorStop(i/3,x));c.fillStyle=g;c.fillRect(0,124,VW,12);head(62,INK);
     say(56,156,720,530,176,'left',()=>'#fff',(x,y,w,h)=>box(x,y+3,w,h-6,20,BLUE),24);pic(806,190,418,430);return}
+  if(o.skin==='won'){won(c,{o,LN,HL,W,H,fit,font,text,box,bgR,fill:(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}});return}
   if(o.st==='white'){
     c.fillStyle='#fff';bgR(0,H);badge(185,INK,'left');text(o.name||'',64,335,84,INK,{al:'left'});c.fillStyle=grd(64,0,1016,0);c.fillRect(64,410,952,14);
     const f=size(196,952),h=f*1.2;let y=500;LN.forEach((t,i)=>{font(f);const w=c.measureText(t).width;text(t,64,y+h/2,f,i===HL?grd(64,0,64+w,0):'#15181F',{al:'left'});y+=h});
@@ -102,11 +107,50 @@ function draw(cv,o){
   L.forEach((t,i)=>{if(i===hl){font(fs);const w=c.measureText(t).width+60;box((W-w)/2,y,w,192,22,BLUE)}text(t,W/2,y+96,fs,'#fff');y+=192});
   art(y+96);
 }
+/* 천원아파트: 노랑·검정. 세로는 y 150~1770 안쪽에만 글을 놓아요 */
+function won(c,{o,LN,HL,W,H,wide,fit,font,text,box,bgR,fill}){
+  const Y='#FFD400',K='#17191C',st=wst(o.st),a=o.art||{},M=wide?56:64,CW=W-M*2,top=wide?40:170,bot=wide?H-40:1740,n=LN.length;
+  const bg=(col,y=0,h=H)=>{c.fillStyle=col;bgR(y,h)};
+  /* 단지 이름이나 바뀐 값 한 줄 */
+  const label=a.k==='change'&&a.a&&a.b?`${a.a} → ${a.b}`:a.t||'';
+  const head=(ink,pb,pi)=>{const f=wide?46:62,h=f*1.6;font(f);const w=c.measureText('천원아파트').width+f*.9;box(M,top,w,h,10,pb);text('천원아파트',M+w/2,top+h/2,f,pi);if(o.dt)text(o.dt,W-M,top+h/2,wide?34:46,ink,{al:'right',w:700,max:CW-w-30});return top+h};
+  /* 줄마다 폭을 채워 키워요 */
+  const say=(x,y,w,h,col,o2={})=>{const cap=o2.cap||(wide?200:300),lh=1.16,fs=LN.map(t=>fit(t,cap,w-(o2.pad||0)*2)),sum=fs.reduce((p,f)=>p+f*lh,0),k=Math.min(1,h/sum);let yy=y+(h-sum*k)/2;
+    LN.forEach((t,i)=>{const f=fs[i]*k,hh=f*lh;font(f);const tw=c.measureText(t).width,al=o2.al||'left',x0=al==='left'?x:x+(w-tw)/2;if(i===HL&&o2.on)o2.on(x0,yy,tw,hh);text(t,x0,yy+hh/2,f,col(i),{al:'left',max:9999});yy+=hh})};
+  /* 아파트 한 동: 창문 몇 칸에 불이 켜져요 */
+  const tower=(x,y,w,h,col,off,lit,cols,seed)=>{fill(x,y,w,h,col);const g=w/(cols*1.7+.7),ww=g,wh=g*1.05;let r=0;for(let yy=y+g;yy+wh<y+h;yy+=wh+g*.75,r++)for(let i=0;i<cols;i++)fill(x+g*.7+i*g*1.7,yy,ww,wh,(r*7+i*5+seed)%6===0?lit:off)};
+  if(st==='base'){bg(Y);const y0=head(K,K,Y),gy=wide?H-150:1330;
+    if(wide){tower(850,250,170,H-250,K,'#3a3d42',Y,4,1);tower(1040,130,184,H-130,K,'#3a3d42',Y,4,3)}
+    else{tower(-140,1500,300,620,K,'#3a3d42',Y,4,2);tower(190,1390,300,730,K,'#3a3d42',Y,4,1);tower(520,1300,300,820,K,'#3a3d42',Y,4,3);tower(850,1450,370,670,K,'#3a3d42',Y,5,5)}
+    const lf=wide?46:72,ly=y0+(wide?46:90);if(label)text(label,M,ly,lf,K,{al:'left',w:800,max:wide?760:CW});
+    say(M,ly+lf*.7,wide?760:CW,(wide?H-40:1250)-ly-lf*.7,i=>i===HL?Y:K,{on:(x,y,w,h)=>fill(x-18,y+h*.03,w+36,h*.94,K)});return}
+  if(st==='white'){bg(K);const y0=head('#fff',Y,K);
+    /* 끈이 달린 가격표 */
+    const x=wide?M+110:M,y=y0+(wide?36:250),w=wide?CW-110:CW,h=(wide?H-36:1700)-y,cut=wide?120:190;
+    c.fillStyle=Y;c.beginPath();if(wide){c.moveTo(x+cut,y);c.lineTo(x+w,y);c.lineTo(x+w,y+h);c.lineTo(x+cut,y+h);c.lineTo(x,y+h-cut);c.lineTo(x,y+cut)}else{c.moveTo(x+cut,y);c.lineTo(x+w-cut,y);c.lineTo(x+w,y+cut);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.lineTo(x,y+cut)}c.closePath();c.fill();
+    const hx=wide?x+62:W/2,hy=wide?y+h/2:y+105;c.strokeStyle='#fff';c.lineWidth=wide?9:13;c.beginPath();if(wide){c.moveTo(hx,hy);c.quadraticCurveTo(M-10,hy-60,-20,hy-170)}else{c.moveTo(hx,hy);c.quadraticCurveTo(W/2+30,y-60,W/2+150,y0+20)}c.stroke();
+    c.fillStyle=K;c.beginPath();c.arc(hx,hy,wide?26:44,0,7);c.fill();
+    const ix=wide?x+cut+20:x+56,iw=wide?w-cut-70:w-112,lf=wide?48:78,iy=wide?y+34:y+210;if(label){text(label,wide?ix:W/2,iy+lf*.6,lf,K,{al:wide?'left':'center',w:800,max:iw});fill(ix,iy+lf*1.35,iw,wide?6:9,K)}
+    const sy=iy+(label?lf*1.6:0);say(ix,sy,iw,y+h-(wide?24:50)-sy,i=>i===HL?Y:K,{al:wide?'left':'center',pad:18,on:(x,y,w,h)=>fill(x-18,y+h*.03,w+36,h*.94,K)});return}
+  if(st==='full'){
+    /* 위는 검정에 흰 글자, 아래는 노랑에 강조 줄부터. 읽는 순서는 그대로예요 */
+    const cut=n>1?Math.max(1,HL):0,hi=LN.slice(cut),rest=LN.slice(0,cut),sp=wide?(rest.length?390:0):rest.length?1010:0;bg(K);bg(Y,sp,H-sp);const y0=rest.length?head('#fff',Y,K):head(K,K,Y);
+    const lines=(L,y,h,col,cap)=>{const fs=L.map(t=>fit(t,cap,CW)),sum=fs.reduce((p,f)=>p+f*1.14,0),k=Math.min(1,h/sum);let yy=y+(h-sum*k)/2;L.forEach((t,i)=>{const f=fs[i]*k;text(t,M,yy+f*.57,f,col,{al:'left',max:9999});yy+=f*1.14})};
+    if(rest.length)lines(rest,y0+(wide?14:40),sp-y0-(wide?28:80),'#fff',wide?170:300);
+    const lf=wide?46:78,by=Math.max(sp,rest.length?0:y0);if(label)text(label,M,by+(wide?50:110),lf,K,{al:'left',w:800,max:CW});
+    const t0=by+(label?(wide?80:170):30);lines(hi,t0,(wide?bot:1700)-t0,K,wide?240:420);return}
+  /* 아파트: 흰 바탕, 오른쪽에 한 동 */
+  bg('#fff');const tw=wide?300:330,tx=W-tw-(wide?0:0);c.fillStyle=Y;c.fillRect(tx-(wide?50:60),0,tw+400,H+400);if(!wide)c.fillRect(tx-60,-300,tw+400,400);
+  tower(tx,wide?150:330,tw+(wide?0:200),H,K,'#3a3d42',Y,wide?5:6,2);
+  const y0=(()=>{const f=wide?46:62,h=f*1.6;font(f);const w=c.measureText('천원아파트').width+f*.9;box(M,top,w,h,10,K);text('천원아파트',M+w/2,top+h/2,f,Y);if(o.dt)text(o.dt,M,top+h+(wide?36:56),wide?32:44,'#5A6068',{al:'left',w:700,max:tx-M-90});return top+h+(wide?60:100)})();
+  const rw=tx-(wide?50:60)-M-(wide?30:34),lf=wide?46:70;if(label)text(label,M,y0+lf*.9,lf,K,{al:'left',w:800,max:rw});const sy=y0+(label?lf*1.7:20);
+  say(M,sy,rw,(wide?bot:1650)-sy,i=>K,{on:(x,y,w,h)=>fill(x-8,y+h*.56,w+16,h*.36,Y)});
+}
 const ready=()=>Promise.all([document.fonts.load("900 100px Pretendard",'가A'),document.fonts.load("700 60px Pretendard",'가A')]).catch(()=>{});
 const S=(x,n)=>String(x??'').replace(/[{}<>\n]/g,'').trim().slice(0,n);
 /* 틀 고르기 줄: el 안에 틀마다 작은 그림을 넣어요 */
-function styles(el,o,attr,off){const now=o.st||'base';if(el.childElementCount!==STS.length)el.innerHTML=STS.map(([k,n])=>`<button type="button" ${attr} data-st="${k}" aria-label="${n}" title="${n}"><canvas></canvas></button>`).join('');
-  [...el.children].forEach((b,i)=>{b.disabled=!!off;b.setAttribute('aria-pressed',STS[i][0]===now);draw(b.firstChild,{...o,st:STS[i][0]})})}
+function styles(el,o,attr,off){const now=o.st||'base';const L=stsOf(o),cur=o.skin==='won'?wst(now):now;if(el.childElementCount!==L.length||el.dataset.sk!==(o.skin||''))el.dataset.sk=o.skin||'',el.innerHTML=L.map(([k,n])=>`<button type="button" ${attr} data-st="${k}" aria-label="${n}" title="${n}"><canvas></canvas></button>`).join('');
+  [...el.children].forEach((b,i)=>{b.disabled=!!off;b.setAttribute('aria-pressed',L[i][0]===cur);draw(b.firstChild,{...o,st:L[i][0]})})}
 window.THUMB={draw,ready,STS,styles,
   /* 후보마다 다른 틀로: 영상마다 시작하는 틀이 달라요 */
   vary(l,id){let n=0;for(const x of String(id||''))n=(n*31+x.charCodeAt(0))>>>0;l.forEach((t,i)=>{t.st=STS[(n+i*2)%STS.length][0]});return l},
