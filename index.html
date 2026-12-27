@@ -3241,7 +3241,7 @@ function renderWiz(){
   if(!w.src&&!['chan','start'].includes(w.stage))w.src=w.has===false?'topic':w.url?'link':'paste';
   if(w.stage==='script'){w.story=w.story||w.paste||'';w.stage='story'}if(w.stage==='remake')w.stage='paste';if(w.stage==='len')w.stage=(w.opts||[]).length?'pick':'topic';
   if(!WAT.hasOwnProperty(w.stage))w.stage='chan';if(only&&['review','design'].includes(w.stage))w.stage=w.story?'story':'chan';
-  const st=w.stage;
+  const st=w.stage;if(st==='story')w.story=endStory(w.story);
   let h=setupHtml(w);
   if(['chan','start','src'].includes(st)){ /* 위 설정에서 대본 방식을 고르면 아래에 이어서 나와요 */ }
   else if(st==='chan_old'){
@@ -3542,7 +3542,7 @@ JSON 하나만 출력: {"title":"30자 이내 영상 제목${newsOn()?'. 「오�
 /* 시나리오와 같이 뽑는 썸네일 문장: P.ytTh에 두고 유튜브에 올릴 때 그대로 써요 */
 let hookBusy='';
 async function hookMake(){
-  if(!thOn()||hookBusy===P.id)return;const id=P.id,text=(W().story||'').trim();if(!text)return;
+  if(!thOn()||hookBusy===P.id)return;const id=P.id,c=endOf(),text=c?endCut(W().story,c):(W().story||'').trim();if(!text)return;
   hookBusy=id;hookDraw();
   try{const l=(await hookAsk(text)).map(THUMB.safe).filter(Boolean).slice(0,3);if(P.id!==id)return;if(!l.length)throw 0;P.ytTh={list:l,sel:0};touch()}
   catch(e){if(P.id===id)toast(e&&e.message||'썸네일 문장을 받지 못했어요. 다시 만들기를 눌러 주세요')}
@@ -3686,6 +3686,10 @@ const newsOpen=st=>{const n=newsSt(),hi=`${n.dt||newsDt()} ${n.name}`.trim(),raw
 const endKey=t=>String(t||'').replace(/[\s{}.?!~…]+/g,'');
 const endOf=()=>{const c=chGet(P&&P.chan);return c&&c.brand&&endKey(c.ending)?c:null};
 const endSay=c=>`${c.ending.trim()} ${c.brand.trim()}`; /* 화면뿐 아니라 목소리로도 브랜드까지 말해요 */
+/* 시나리오 글도 늘 끝맺음 말과 브랜드로 끝나요 */
+const endRe=x=>x.trim().replace(/[.?!~…\s]+$/,'').split(/\s+/).map(y=>y.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*')+'[\\s}.?!~…]*$';
+const endCut=(t,c)=>String(t||'').trim().replace(new RegExp('(^|[.?!~…}\\n])[\\s{]*'+endRe(c.brand)),'$1').replace(new RegExp('(^|[\\s.?!~…])[\\s{]*'+endRe(c.ending)),'$1').trim();
+const endStory=t=>{const c=endOf(),b=c&&String(t||'').trim()?endCut(t,c):'';return b?`${b}\n\n${endSay(c)}`:t};
 const isEnd=(t,c)=>[c.ending,endSay(c)].some(x=>endKey(t)===endKey(x));
 const endF=c=>{const e=c.ending.trim(),i=e.indexOf(' ');return {kicker:'',headline:i>0?`{${e.slice(0,i)}}${e.slice(i)}`:`{${e}}`,sub:c.brand}};
 function endFix(l){const c=endOf(),s=l[l.length-1];if(!c||!s||!isEnd(s.narration,c))return;setMode(s,'tpl');s.media='motion';s.tpl='title';s.f=endF(c);s.narration=endSay(c)}
