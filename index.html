@@ -3661,11 +3661,12 @@ const newsOpen=st=>{const n=newsSt(),hi=`${n.dt||newsDt()} ${n.name}`.trim(),raw
 /* 끝맺음 말과 브랜드를 정한 프로젝트는 마지막 장면을 늘 「끝맺음 말 + 밑에 브랜드」로 끝내요 */
 const endKey=t=>String(t||'').replace(/[\s{}.?!~…]+/g,'');
 const endOf=()=>{const c=chGet(P&&P.chan);return c&&c.brand&&endKey(c.ending)?c:null};
-const isEnd=(t,c)=>endKey(t)===endKey(c.ending);
+const endSay=c=>`${c.ending.trim()} ${c.brand.trim()}`; /* 화면뿐 아니라 목소리로도 브랜드까지 말해요 */
+const isEnd=(t,c)=>[c.ending,endSay(c)].some(x=>endKey(t)===endKey(x));
 const endF=c=>{const e=c.ending.trim(),i=e.indexOf(' ');return {kicker:'',headline:i>0?`{${e.slice(0,i)}}${e.slice(i)}`:`{${e}}`,sub:c.brand}};
-function endFix(l){const c=endOf(),s=l[l.length-1];if(!c||!s||!isEnd(s.narration,c))return;setMode(s,'tpl');s.media='motion';s.tpl='title';s.f=endF(c)}
+function endFix(l){const c=endOf(),s=l[l.length-1];if(!c||!s||!isEnd(s.narration,c))return;setMode(s,'tpl');s.media='motion';s.tpl='title';s.f=endF(c);s.narration=endSay(c)}
 async function makeScenes(){
-  const w=W(),id=P.id,story=(w.story||'').trim(),ss=sentences(story),end=endOf();if(end&&ss.length>1){const l=ss[ss.length-1];if(isEnd(l,end))ss.pop();else if(l.trim().endsWith(end.ending.trim()))ss[ss.length-1]=l.trim().slice(0,-end.ending.trim().length).trim()}if(!ss.length){toast('시나리오가 비어 있어요');return}
+  const w=W(),id=P.id,story=(w.story||'').trim(),ss=sentences(story),end=endOf();if(end&&ss.length>1){const l=ss[ss.length-1];if(endKey(l)===endKey(end.brand)&&ss.length>2&&isEnd(ss[ss.length-2],end))ss.splice(-2);else if(isEnd(l,end))ss.pop();else if(l.trim().endsWith(end.ending.trim()))ss[ss.length-1]=l.trim().slice(0,-end.ending.trim().length).trim()}if(!ss.length){toast('시나리오가 비어 있어요');return}
   const vis=visOf(w),SZ=30,all=[];let bigs=0;
   if(picsOf().some(p=>!p.alt)){say('이미지를 보고 있어요…');try{await picsRead()}catch(e){console.warn('이미지 읽기 실패',e)}samePrj(id)}
   const parts=[];for(let i=0;i<ss.length;i+=SZ)parts.push(ss.slice(i,i+SZ));
@@ -3693,7 +3694,7 @@ async function makeScenes(){
   varyBg(scenes,vis==='rich');
   if(newsOn()&&noTitle()){say('제목을 짓고 있어요…');try{const o=await ask(`[시나리오]\n${story}\n\n이 영상의 제목을 지어. 30자 이내, 내용에 있는 사실만, 시청자가 궁금해할 말로. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고, 네이버 플레이스 이야기면 「플레이스」를 넣어.\nJSON 하나만 출력: {"title":""}`);samePrj(id);if(o.title){P.title=v.autoTitle=String(o.title).trim();$('ptitle').value=P.title}}catch(e){samePrj(id);console.warn('제목 짓기 실패',e)}}
   if(newsOn()&&!String(scenes[0]&&scenes[0].narration||'').includes(newsSt().name))scenes.unshift(newsOpen(st));
-  if(end){const s={...blankScene('title'),narration:end.ending.trim(),style:{...st},f:endF(end)};if(vis==='rich'){setLook(s,'rich');s.sfx='auto'}scenes.push(s)}
+  if(end){const s={...blankScene('title'),narration:endSay(end),style:{...st},f:endF(end)};if(vis==='rich'){setLook(s,'rich');s.sfx='auto'}scenes.push(s)}
   P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();touch();if(step===1){setStep(3);window.scrollTo(0,0)}
   toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 사진 ${pics}장`:''}${left?` · 맞는 장면이 없는 이미지 ${left}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch();setStep(1)});
