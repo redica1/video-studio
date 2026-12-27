@@ -660,7 +660,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=19"></script>
 <script src="thumb.js?v=6"></script>
-<script src="yt.js?v=11"></script>
+<script src="yt.js?v=12"></script>
 <script src="tpls.js?v=7"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -930,7 +930,7 @@ const CHK='longform-studio.channels';
 const CH_BLANK={yt:null,n:'',desc:'',cat:'',preset:'',voice:'',vtone:'',tone:'',ending:'',brand:'',note:''};
 const CH_DEF={
  rento:{n:'렌토',desc:''},
- geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',ban:['순위'],insta:{n:'@zeorabbit_mkt',url:'https://zeorabbit.com/admin/instagram/studio/'},note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
+ geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',ban:['순위'],head:'지오래빗 스마트플레이스 마케팅\nhttps://www.zeorabbit.com',insta:{n:'@zeorabbit_mkt',url:'https://zeorabbit.com/admin/instagram/studio/'},note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
  geo_biz:{n:'지오래빗 비즈',desc:''},
  apt:{n:'천원아파트',desc:'아파트 실거래가를 단지·평형별로 알려 주는 짧은 소식',cat:'news',voice:'Zephyr',vtone:'docu',tone:'차분한 존댓말',note:'숫자는 국토교통부 실거래가로 계산한 값만 쓰고 지어내지 마. 앞으로의 가격 예상과 사라·팔라는 말은 쓰지 마. 거래가 적으면 판단을 보류한다고 말해.'}};
 const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
@@ -3225,7 +3225,7 @@ async function hookAsk(text){const o=await ask(`${writerOf()}\n\n[영상 제목]
   {"k":"empty","t":"이름"} 이름 아래 빈칸 3개(사라짐·비어 있음) · {"k":"fill","t":"이름","i":["","",""]} 이름 아래 새로 생긴 것 2~3개, 하나에 6자 이내(추가됨·늘어남) · {"k":"grid"} 테이블 배치도에 물음표 · {"k":"ask","t":"이름","v":"? : ??"} 큰 물음표나 짧은 값 · {"k":"list","t":"이름"} 목록에서 줄이 빠짐 · {"k":"change","a":"전","b":"후"} 바뀜 · {"k":"chat","q":"손님 질문","a":"짧은 대답"} 대화
 JSON 하나만 출력: {"thumbs":[{"lines":["",""],"hl":1,"art":{"k":"ask","t":"","v":""}}]}`);return Array.isArray(o.thumbs)?o.thumbs:[]}
 YTUP.init({pk:()=>prjOf(P),prjYt,setPrjYt:(k,y)=>{const v=chGet(k);if(v)chSave(k,{...v,yt:{id:y.id,name:y.name}})},P:()=>P,cid:()=>gGet().gdCid,done:y=>{const o=P.yt||{};P.yt={...y,first:o.first||o.at||y.at};touch()},keep:c=>{P.ytCap=c;touch()},keepTh:t=>{P.ytTh=JSON.parse(JSON.stringify(t));touch()},
-  thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
+  head:()=>(chGet(P.chan)||{}).head||'',thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
   thumbs:()=>hookAsk(P.scenes.map(narNorm).filter(Boolean).join('\n')),
   title:()=>{const n=newsOn()&&newsSt().name.replace(/^(네이버|지오래빗)\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
   caption:async()=>{const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${P.scenes.map(narNorm).filter(Boolean).join('\n')}\n[대본 끝]\n\n이 영상을 유튜브에 올릴 때 설명란에 넣을 캡션을 써.

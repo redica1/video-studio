@@ -123,10 +123,12 @@ window.addEventListener('message',e=>{if(!ig||e.source!==ig.w||e.origin!==ig.org
   if(m.t==='zri-ready')ig.give();else if(m.t==='zri-done'&&(m.kind==='reel'||m.kind==='carousel')&&X.P().id===ig.pid){X.doneIg(m.kind,{link:String(m.link||''),sched:String(m.at||''),at:Date.now()});if(dlg&&dlg.open)draw()}});
 async function caption(){
   const n=++capN,pid=X.P().id,was=$('#ytD').value,b=$('#ytCap');b.disabled=true;b.textContent='쓰는 중…';
-  try{const c=noUrl(await X.caption());if(n!==capN||X.P().id!==pid)return;if(c&&!busy&&$('#ytD').value===was){$('#ytD').value=c;X.keep(c)}}
+  try{const c=noUrl(await X.caption());if(n!==capN||X.P().id!==pid)return;if(c&&!busy&&$('#ytD').value===was){$('#ytD').value=lead(c);X.keep(c)}}
   catch(e){if(n===capN)draw(e&&e.message||'설명을 쓰지 못했어요')}finally{if(n===capN){b.disabled=busy;b.textContent=capT()}}}
 /* 유튜브는 <, > 를 받지 않아요: 메뉴 순서의 > 는 → 로 바꿔요 */
 const plain=s=>s.replace(/>/g,'→').replace(/</g,'');
+/* 프로젝트에 정해 둔 머리글로 유튜브 설명을 시작해요. 인스타 본문에는 넣지 않아요 */
+const lead=s=>{const h=X.head();s=String(s||'');if(!h)return s;const b=(s.startsWith(h)?s.slice(h.length):s).trim();return mode?b:h+(b?'\n\n'+b:'')};
 const noUrl=s=>String(s||'').split('\n').map(l=>l.replace(/(?:https?:\/\/|www\.)\S+/gi,'').trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 const thumbOf=()=>thOn()&&thSel()?thOpt(JSON.parse(JSON.stringify(thSel()))):null;
 async function goThumb(id,o,was){
@@ -144,7 +146,7 @@ async function go(){
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 window.YTUP={init:x=>{X=x},async open(blob,id){
   mount();if(dlg.open)return;use(X.pk());cur=blob;look=id==='look';mode=id==='carousel'||id==='reel'?id:'';only=look||mode?'':id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
-  $('#ytT').value=y.title||X.title();$('#ytD').value=y.desc!=null?y.desc:d||'';$('#ytP').value=y.priv||'private';thDraw();draw('');dlg.showModal();if(thOn())thMake();
+  $('#ytT').value=y.title||X.title();$('#ytD').value=lead(y.desc!=null?y.desc:d||'');$('#ytP').value=y.priv||'private';thDraw();draw('');dlg.showModal();if(thOn())thMake();
   if(!mode)loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,
   /* 이 프로젝트로 로그인해 둔 유튜브로 읽어요. 로그인 전이면 {scope:true} */
   async get(k,path){const t=k===key?{tok,exp}:TK[k]||{};if(!t.tok||Date.now()>t.exp-60e3)throw {scope:true};const r=await fetch(API+path,{headers:{Authorization:'Bearer '+t.tok}}),j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:(j.error||{}).message||''};return j}};
