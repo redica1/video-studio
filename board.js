@@ -60,11 +60,12 @@ const ytIdOf=p=>p.yt&&p.yt.id||YS.byT[ytN(p.title)]||'';
 const upOf=p=>{const id=ytIdOf(p);return !!id&&!(YS.ok&&!YS.v[id]&&(p.yt&&p.yt.priv)!=='private'&&YS.ids.has(id))};
 const isDone=p=>stageOf(p)>=4||upOf(p);
 const ytLink=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|video)\/)([\w-]{11})(?![\w-])/)||[])[1]||'';
+const thBtn=p=>p.news&&p.news.on&&p.ar==='9:16'&&said(p).length?'<button type="button" data-b="ytsee">썸네일 보기</button>':'';
 function ytLine(p){
   const id=ytIdOf(p);
-  if(!id)return YS.ok?(X.prjYt(YS.k)?'<span>업로드 안 됨</span>':'')+'<button type="button" data-b="ytadd">링크 넣기</button>':'';
+  if(!id)return YS.ok?(X.prjYt(YS.k)?'<span>업로드 안 됨</span>':'')+'<button type="button" data-b="ytadd">링크 넣기</button>'+thBtn(p):thBtn(p);
   const v=YS.v[id],pr=v?v.priv:p.yt&&p.yt.priv,n=(k,x)=>x==null?'':`${k} ${(+x).toLocaleString('ko-KR')}`;
-  if(YS.ok&&!v&&pr!=='private'&&YS.ids.has(id))return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>';
+  if(YS.ok&&!v&&pr!=='private'&&YS.ids.has(id))return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>'+thBtn(p);
   return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>${p.news&&p.news.on&&p.ar==='9:16'?'<button type="button" data-b="ytth">썸네일 바꾸기</button>':''}`;
 }
 function ytDraw(){
@@ -170,6 +171,7 @@ function homeEv(el){
   el.addEventListener('keydown',e=>{if(!e.target.matches('.bdyt input')||e.isComposing)return;if(e.key==='Enter')ytSave(e.target);else if(e.key==='Escape'){e.target.value='';ytSave(e.target)}});
   el.addEventListener('click',async e=>{const b=e.target.closest('button[data-b]');if(!b)return;const id=b.closest('[data-id]').dataset.id,p=LIST.find(x=>x.id===id),a=b.dataset.b;if(!p)return;
     if(a==='ytadd'){const y=b.closest('.bdyt');y.innerHTML='<input type="url" placeholder="유튜브 링크" aria-label="유튜브 링크">';y.firstChild.focus();return}
+    if(a==='ytsee'){if(await X.switchTo(p.id))YTUP.open(null,'look');return}
     if(a==='ytth'){const v=ytIdOf(p);if(await X.switchTo(p.id))YTUP.open(null,v);return}
     if(a==='open'||a==='go'){open(p,a==='go');return}
     if(a==='hide'||a==='unhide'||a==='rm'){

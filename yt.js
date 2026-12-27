@@ -62,7 +62,7 @@ async function setThumb(id,o,say){
   if(!r.ok){const j=await r.json().catch(()=>({})),rs=((j.error||{}).errors||[{}])[0].reason;if(r.status===403&&!/quota|rateLimit|accessNotConfigured/i.test(rs||''))throw {message:'유튜브가 이 채널의 썸네일을 받지 않았어요. '+((j.error||{}).message||'')};throw fail(r.status,j)}
 }
 /* 후보 세 장 */
-let th=null,thN=0,thBusy=false,only='';
+let th=null,thN=0,thBusy=false,only='',look=false; /* look: 올리지 않고 썸네일만 보고 골라 둬요 */
 const thOn=()=>!!(window.THUMB&&X.thumbOn&&X.thumbOn());
 const thOpt=t=>({...X.brand(),...t});
 const thSel=()=>th&&th.list[th.sel];
@@ -81,9 +81,9 @@ async function thMake(again){
   thBusy=false;th=l.length?{list:l,sel:0}:old||{list:[THUMB.title(X.P().title)],sel:0};if(l.length)X.keepTh(th);thDraw();thText();draw(m)}
 const LIM=5000,bytes=s=>new TextEncoder().encode(s).length;
 function draw(msg,link){
-  $('#ytH').textContent=only?'썸네일 바꾸기':'유튜브에 올리기';$('#ytF').hidden=!!only;
+  $('#ytH').textContent=look?'썸네일':only?'썸네일 바꾸기':'유튜브에 올리기';$('#ytF').hidden=!!only||look;$('#ytCh').parentNode.style.display=$('#ytGo').style.display=look?'none':'';
   {const y=X.prjYt(key);$('#ytCh').textContent=ch&&live()?ch.name:(y?y.name+' · ':'')+'연결 안 됨'}$('#ytPick').textContent=ch&&live()?'채널 바꾸기':'유튜브 연결';
-  const v=only||X.P().yt&&X.P().yt.id;$('#ytOld').innerHTML=v?`<a href="https://youtu.be/${esc(v)}" target="_blank" rel="noopener">올린 영상 보기</a>`:'';
+  const v=look?'':only||X.P().yt&&X.P().yt.id;$('#ytOld').innerHTML=v?`<a href="https://youtu.be/${esc(v)}" target="_blank" rel="noopener">올린 영상 보기</a>`:'';
   $('#ytGo').textContent=only?'썸네일 바꾸기':v?'새로 올리기':'올리기';$('#ytGo').disabled=busy||!(ch&&live())||thOn()&&!th;$('#ytPick').disabled=busy;$('#ytBar').hidden=!busy||!!only;$('#ytTh').querySelectorAll('button,textarea').forEach(e=>e.disabled=busy||thBusy||!th);$('#ytX').textContent=busy?'멈추기':'닫기';
   for(const q of ['#ytT','#ytD','#ytP','#ytCap'])$(q).disabled=busy;
   if(msg!=null)$('#ytMsg').innerHTML=esc(msg)+(link?` <a href="${esc(link)}" target="_blank" rel="noopener">켜러 가기</a>`:'')}
@@ -129,9 +129,9 @@ async function go(){
   catch(e){busy=false;draw(e&&e.message||'올리지 못했어요',e&&e.link)}finally{xhr=null}}
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 window.YTUP={init:x=>{X=x},async open(blob,id){
-  mount();if(dlg.open)return;use(X.pk());cur=blob;only=id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
+  mount();if(dlg.open)return;use(X.pk());cur=blob;look=id==='look';only=look?'':id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
   $('#ytT').value=y.title||X.title();$('#ytD').value=y.desc!=null?y.desc:d||'';$('#ytP').value=y.priv||'private';thDraw();draw('');dlg.showModal();if(thOn())thMake();
-  loadGsi().catch(e=>draw(e.message));if(!only&&y.desc==null&&!d)caption()},busy:()=>busy,connect,
+  loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,
   /* 이 프로젝트로 로그인해 둔 유튜브로 읽어요. 로그인 전이면 {scope:true} */
   async get(k,path){const t=k===key?{tok,exp}:TK[k]||{};if(!t.tok||Date.now()>t.exp-60e3)throw {scope:true};const r=await fetch(API+path,{headers:{Authorization:'Bearer '+t.tok}}),j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:(j.error||{}).message||''};return j}};
 })();
