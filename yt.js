@@ -81,21 +81,21 @@ async function thMake(again){
   thBusy=false;th=l.length?{list:l,sel:0}:old||{list:[THUMB.title(X.P().title)],sel:0};if(l.length)X.keepTh(th);thDraw();thText();draw(m)}
 const LIM=5000,bytes=s=>new TextEncoder().encode(s).length;
 function draw(msg,link){
-  $('#ytH').textContent=look?'썸네일':only?'썸네일 바꾸기':'유튜브에 올리기';$('#ytF').hidden=!!only||look;$('#ytCh').parentNode.style.display=$('#ytGo').style.display=look?'none':'';
+  $('#ytH').textContent=look?'썸네일':only?'썸네일 바꾸기':'올리기';$('#ytF').hidden=!!only||look;$('#ytCh').parentNode.style.display=$('#ytGo').style.display=look?'none':'';
   {const y=X.prjYt(key);$('#ytCh').textContent=ch&&live()?ch.name:(y?y.name+' · ':'')+'연결 안 됨'}$('#ytPick').textContent=ch&&live()?'채널 바꾸기':'유튜브 연결';
-  const v=look?'':only||X.P().yt&&X.P().yt.id;$('#ytOld').innerHTML=v?`<a href="https://youtu.be/${esc(v)}" target="_blank" rel="noopener">올린 영상 보기</a>`:'';
-  $('#ytGo').textContent=only?'썸네일 바꾸기':v?'새로 올리기':'올리기';$('#ytGo').disabled=busy||!(ch&&live())||thOn()&&!th;$('#ytPick').disabled=busy;$('#ytBar').hidden=!busy||!!only;$('#ytTh').querySelectorAll('button,textarea').forEach(e=>e.disabled=busy||thBusy||!th);$('#ytX').textContent=busy?'멈추기':'닫기';
+  const v=look?'':only||X.P().yt&&X.P().yt.id;$('#ytOld').innerHTML=[v&&['https://youtu.be/'+v,'올린 영상 보기'],...(look||only?[]:igLinks())].filter(Boolean).map(l=>`<a href="${esc(l[0])}" target="_blank" rel="noopener">${l[1]}</a>`).join(' · ');
+  $('#ytGo').textContent=only?'썸네일 바꾸기':v?'유튜브에 새로 올리기':'유튜브에 올리기';{const g=!only&&!look&&thOn()&&X.insta();$('#ytIg').hidden=!g;$('#ytIg').disabled=thBusy||!th}$('#ytGo').disabled=busy||!(ch&&live())||thOn()&&!th;$('#ytPick').disabled=busy;$('#ytBar').hidden=!busy||!!only;$('#ytTh').querySelectorAll('button,textarea').forEach(e=>e.disabled=busy||thBusy||!th);$('#ytX').textContent=busy?'멈추기':'닫기';
   for(const q of ['#ytT','#ytD','#ytP','#ytCap'])$(q).disabled=busy;
   if(msg!=null)$('#ytMsg').innerHTML=esc(msg)+(link?` <a href="${esc(link)}" target="_blank" rel="noopener">켜러 가기</a>`:'')}
 function mount(){
   if(dlg)return;const st=document.createElement('style');st.textContent=`dialog#ytDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);max-height:92vh;padding:20px}dialog#ytDlg::backdrop{background:rgba(0,0,0,.5)}#ytDlg h2{margin:0 0 10px;font-size:19px}#ytDlg textarea,#ytDlg input,#ytDlg select{width:100%}#ytDlg progress{width:100%;height:12px;accent-color:var(--ac);margin-top:14px}#ytThs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 10px}#ytThs button{aspect-ratio:2/3;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--mute);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 0 0 1px var(--line)}#ytThs button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}#ytThs button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}#ytThs canvas{display:block;width:100%;height:100%;object-fit:cover}#ytDlg [hidden]{display:none}#ytDlg>.row:last-child{position:sticky;bottom:-20px;margin-bottom:-20px;padding:12px 0 20px;background:var(--panel)}#ytDlg a{color:var(--ac)}#ytMsg:empty,#ytOld:empty{display:none}#ytMsg,#ytOld{margin:12px 0 0}`;document.head.appendChild(st);
   dlg=document.createElement('dialog');dlg.id='ytDlg';dlg.setAttribute('aria-labelledby','ytH');
-  dlg.innerHTML=`<h2 id="ytH">유튜브에 올리기</h2><div class="row" style="align-items:center"><b class="grow" id="ytCh"></b><button class="btn sm" id="ytPick" type="button"></button></div>
+  dlg.innerHTML=`<h2 id="ytH">올리기</h2><div class="row" style="align-items:center"><b class="grow" id="ytCh"></b><button class="btn sm" id="ytPick" type="button"></button></div>
   <div id="ytTh"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytThT" style="margin:0">썸네일</label><button class="btn sm" id="ytThR" type="button">다시 만들기</button></div><div id="ytThs"></div><div id="ytThSt" class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="ytThT" rows="3" aria-label="썸네일 문장"></textarea></div>
   <div id="ytF"><label class="f" for="ytT">제목</label><input type="text" id="ytT" maxlength="100"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytD" style="margin:0">설명</label><button class="btn sm" id="ytCap" type="button">설명 다시 쓰기</button></div><textarea id="ytD" rows="6"></textarea>
   <label class="f" for="ytP">공개 범위</label><select id="ytP"><option value="private">비공개</option><option value="unlisted">일부 공개</option><option value="public">공개</option></select></div>
   <progress id="ytBar" max="1" value="0" hidden></progress><p id="ytMsg" role="status"></p><p id="ytOld"></p>
-  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="ytX" type="button">닫기</button><button class="btn pri" id="ytGo" type="button">올리기</button></div>`;
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="ytX" type="button">닫기</button><button class="btn" id="ytIg" type="button" hidden>인스타에 올리기</button><button class="btn pri" id="ytGo" type="button">유튜브에 올리기</button></div>`;
   document.body.appendChild(dlg);
   dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   $('#ytX').onclick=()=>{if(busy){stop=true;xhr&&xhr.abort()}else dlg.close()};
@@ -105,8 +105,22 @@ function mount(){
   $('#ytThSt').onclick=e=>{const b=e.target.closest('[data-st]'),t=thSel();if(!b||!t||busy)return;t.st=b.dataset.st;X.keepTh(th);thDraw();$(`[data-st="${t.st}"]`).focus()};
   $('#ytThT').oninput=e=>{const t=thSel();if(!t)return;if(!THUMB.edit(t,e.target.value))return;THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));THUMB.styles($('#ytThSt'),thOpt(t),'',busy);X.keepTh(th)};
   $('#ytCap').onclick=caption;
-  $('#ytGo').onclick=go}
+  $('#ytGo').onclick=go;$('#ytIg').onclick=insta}
 let cur=null,capN=0;
+/* 인스타: 지오래빗 관리자 창을 열고, 준비됐다는 말이 오면 영상·표지·카드를 건네요. 올리기는 그 창에서 사람이 눌러요 */
+let ig=null;
+const igLinks=()=>{const g=X.P().ig||{};return [['reel','올린 릴스 보기'],['carousel','올린 카드뉴스 보기']].filter(([k])=>g[k]&&/^https:\/\/www\.instagram\.com\//.test(g[k].link||'')).map(([k,n])=>[g[k].link,n])};
+function insta(){
+  const c=X.insta(),o=thumbOf();if(!c||!cur||!o)return;
+  if(!/mp4/.test(cur.type)){draw('인스타에는 MP4 영상만 올릴 수 있어요');return}
+  const w=window.open(c.url,'zr-insta','popup,width=780,height=900');if(!w){draw('새 창이 막혔어요. 주소창 오른쪽의 팝업 차단을 풀어 주세요');return}
+  const pid=X.P().id,blob=cur,caption=plain($('#ytD').value),title=$('#ytT').value.trim(),seconds=X.secs();
+  const cover=THUMB.jpg(o,'reel'),cards=(async()=>[{blob:await THUMB.jpg(o,'card'),title:o.lines.join(' '),text:''},...await X.cards()])();cover.catch(()=>{});cards.catch(()=>{});
+  ig={w,org:new URL(c.url).origin,pid,async give(){
+    try{w.postMessage({t:'zri-data',title,caption,seconds,video:blob,cover:await cover},this.org)}catch(e){draw(e&&e.message||'인스타 창에 보내지 못했어요');return}
+    try{w.postMessage({t:'zri-cards',cards:await cards},this.org)}catch(e){w.postMessage({t:'zri-cards',cards:[],error:'만들지 못했어요'},this.org)}}}}
+window.addEventListener('message',e=>{if(!ig||e.source!==ig.w||e.origin!==ig.org||!e.data)return;const m=e.data;
+  if(m.t==='zri-ready')ig.give();else if(m.t==='zri-done'&&(m.kind==='reel'||m.kind==='carousel')&&X.P().id===ig.pid){X.doneIg(m.kind,{link:String(m.link||''),sched:String(m.at||''),at:Date.now()});if(dlg&&dlg.open)draw()}});
 async function caption(){
   const n=++capN,pid=X.P().id,was=$('#ytD').value,b=$('#ytCap');b.disabled=true;b.textContent='쓰는 중…';
   try{const c=noUrl(await X.caption());if(n!==capN||X.P().id!==pid)return;if(c&&!busy&&$('#ytD').value===was){$('#ytD').value=c;X.keep(c)}}
