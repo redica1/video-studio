@@ -1,4 +1,4 @@
-/* 플레이스 뉴스 쇼츠 썸네일 (1080×1920). 유튜브 목록은 위아래를 150px쯤 잘라 보여 줘서 글과 그림은 그 안쪽에만 놓아요.
+/* 썸네일: 쇼츠(1080×1920)와 유튜브 가로(1280×720). 유튜브 목록은 위아래를 150px쯤 잘라 보여 줘서 글과 그림은 그 안쪽에만 놓아요.
    o = {name:브랜드, dt:날짜, lines:[문장 줄], hl:강조할 줄, st:틀, art:{k:그림 종류, ...}} */
 (()=>{
 const W=1080,H=1920,INK='#1F2A44',BLUE='#3A63E6',MUTE='#5B6475',FF="Pretendard,'Noto Sans KR',sans-serif";
@@ -6,8 +6,8 @@ const W=1080,H=1920,INK='#1F2A44',BLUE='#3A63E6',MUTE='#5B6475',FF="Pretendard,'
 const STS=[['base','기본'],['white','흰 바탕'],['paper','신문'],['grad','초록파랑'],['full','꽉 찬 글자'],['bubble','말풍선'],['cast','방송 자막']];
 const ARTS=['empty','grid','ask','list','change','chat','fill'];
 function draw(cv,o){
-  /* fmt: 없으면 9:16 · 'card' 4:5 카드(1080×1350) · 'reel' 인스타 칸에서 안 잘리게 조금 줄인 9:16 */
-  cv.width=W;cv.height=o.fmt==='card'?1350:H;const c=cv.getContext('2d');
+  /* fmt: 없으면 9:16 · 'card' 4:5 카드(1080×1350) · 'reel' 인스타 칸에서 안 잘리게 조금 줄인 9:16 · 'wide' 유튜브 가로 */
+  cv.width=o.fmt==='wide'?1280:W;cv.height=o.fmt==='wide'?720:o.fmt==='card'?1350:H;const c=cv.getContext('2d');
   if(o.fmt==='card'){c.scale(5/6,5/6);c.translate(108,-150)}else if(o.fmt==='reel'){c.translate(W/2,H/2);c.scale(.9,.9);c.translate(-W/2,-H/2)}
   const bgR=(y,h)=>{const a=y<=0?-200:y,b=y+h>=H?H+200:y+h;c.fillRect(-200,a,W+400,b-a)};
   const font=(s,w=900,ls=-.04)=>{c.font=`${w} ${s}px ${FF}`;c.letterSpacing=(s*ls).toFixed(2)+'px'};
@@ -35,6 +35,31 @@ function draw(cv,o){
     box(x,y,bw,84,18,inv?'#fff':grd(x,y,x+bw,y+84));text('NEWS',x+bw/2,y+42,50,inv?'#1C56C4':'#fff',{ls:.02});if(o.dt)text(o.dt,x+bw+24,y+42,66,ink,{al:'left',max:W-64-x-bw-24})};
   /* 그림을 줄여서 아래 자리에 */
   const small=(y,h,al='center')=>{const ah={grid:504,ask:460,list:484,change:440,chat:420}[(o.art||{}).k]||350,k=Math.min(1,h/ah),x=al==='left'?64*(1-k):W/2*(1-k);c.save();c.translate(x,y+(al==='left'?0:Math.max(0,(h-ah*k)/2)));c.scale(k,k);art(0);c.restore()};
+  /* 유튜브 가로 썸네일(1280×720). 오른쪽 아래는 영상 길이가 덮으니 비워 둬요 */
+  if(o.fmt==='wide'){
+    const VW=1280,VH=720,st=o.st||'base',news=o.news!==false,full=x=>{c.fillStyle=x;c.fillRect(0,0,VW,VH)};
+    /* 배지 · 이름 · 날짜 한 줄. 넘치면 통째로 줄여요 */
+    const head=(y,ink,al='left',inv)=>{const L=[];font(44);if(news)L.push(['b','NEWS',126]);if(o.name)L.push(['t',o.name,c.measureText(o.name).width]);if(news&&o.dt)L.push(['d',o.dt,c.measureText(o.dt).width]);if(!L.length)return;
+      const sum=L.reduce((a,b)=>a+b[2]+22,-22),k=Math.min(1,1168/sum);c.save();c.translate(al==='left'?56:(VW-sum*k)/2,y);c.scale(k,k);let x=0;
+      L.forEach(([q,t,w])=>{if(q==='b'){box(x,-30,w,60,13,inv?'#fff':grd(x,-30,x+w,30));text(t,x+w/2,0,36,inv?'#1C56C4':'#fff',{ls:.02})}else{c.globalAlpha=q==='d'?.72:1;text(t,x,0,44,ink,{al:'left',max:9999});c.globalAlpha=1}x+=w+22});c.restore()};
+    /* 문장: x·y·w·h 자리에 맞춰 키우고 세로 가운데에 놓아요. on: 강조 줄 바탕을 먼저 그려요 */
+    const say=(x,y,w,h,max,al,col,on,pad=0)=>{const n=LN.length,f=Math.min(size(max,w-pad*2),h/(n*1.24)),lh=f*1.24;let yy=y+(h-lh*n)/2;
+      LN.forEach((t,i)=>{font(f);const tw=c.measureText(t).width,x0=al==='left'?x:x+(w-tw)/2-pad;if(i===HL&&on)on(x0,yy,tw+pad*2,lh);text(t,x0+(i===HL||al!=='left'?pad:0),yy+lh/2,f,col(i,x0,tw),{al:'left',max:9999});yy+=lh})};
+    const pic=(x,y,w,h)=>{const ah={grid:504,ask:460,list:484,change:440,chat:420}[a.k]||350,k=Math.min(w/952,h/ah);c.save();c.translate(x+(w-952*k)/2-64*k,y+(h-ah*k)/2);c.scale(k,k);art(0);c.restore()};
+    if(st==='white'){full('#fff');head(74,INK);c.fillStyle=grd(56,0,1224,0);c.fillRect(56,122,1168,10);say(56,150,700,530,190,'left',(i,x,w)=>i===HL?grd(x,0,x+w,0):'#15181F');CARD='#EDF1F7';pic(790,180,434,430);return}
+    if(st==='paper'){const K='#1B1B1B';full('#F4F0E6');c.fillStyle=K;c.fillRect(56,28,1168,8);head(82,K,'center');c.fillRect(56,128,1168,4);say(56,150,700,530,180,'left',()=>K,(x,y,w,h)=>{c.fillStyle='#8FE9BD';c.fillRect(x-10,y+h*.5,w+20,h*.42)});
+      c.fillStyle=K;c.fillRect(778,160,4,500);pic(808,160,416,250);c.fillStyle='#C9C3B4';for(let i=0;i<6;i++)c.fillRect(808,436+i*32,i===5?190:416,13);return}
+    if(st==='grad'){full(grd(0,0,VW,VH,'#0B9A55','#2B4FD8'));head(74,'#fff','left',true);say(56,136,720,540,180,'left',i=>i===HL?'#1C4FCB':'#fff',(x,y,w,h)=>box(x,y+3,w,h-6,22,'#fff'),26);pic(806,180,418,430);return}
+    if(st==='full'){full('#10131C');head(74,'#fff','center');const fs=LN.map(t=>fit(t,300,1140)),sum=fs.reduce((p,b)=>p+b*1.14,0),k=Math.min(1,540/sum);let y=130+(550-sum*k)/2;
+      LN.forEach((t,i)=>{const f=fs[i]*k,h=f*1.14;font(f);const w=c.measureText(t).width;text(t,VW/2,y+h/2,f,i===HL?grd((VW-w)/2,0,(VW+w)/2,0,'#3BE38B','#6F95FF'):'#fff',{max:9999});y+=h});return}
+    if(st==='bubble'){full('#CFF5E1');head(74,INK);box(56,140,790,520,56,'#fff');c.beginPath();c.moveTo(836,330);c.lineTo(916,392);c.lineTo(836,430);c.fillStyle='#fff';c.fill();say(96,164,710,472,170,'center',i=>i===HL?'#0A8F4C':INK);
+      c.save();c.translate(1060,370);c.scale(.8,.8);c.fillStyle=BLUE;c.beginPath();c.roundRect(-210,150,420,500,170);c.fill();c.fillStyle='#fff';c.beginPath();c.roundRect(-110,270,220,400,34);c.fill();c.fillRect(-92,150,28,140);c.fillRect(64,150,28,140);
+      c.fillStyle='#F6C9A4';c.beginPath();c.arc(0,0,150,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(0,-14,156,Math.PI*1.02,Math.PI*1.98);c.fill();c.beginPath();c.arc(-52,24,13,0,7);c.arc(52,24,13,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=10;c.lineCap='round';c.beginPath();c.arc(0,48,46,.25,Math.PI-.25);c.stroke();c.restore();return}
+    if(st==='cast'){full('#0E1B3D');c.strokeStyle='rgba(110,150,255,.16)';c.lineWidth=3;for(let i=-3;i<=3;i++){c.beginPath();c.ellipse(1010,360,Math.abs(i)*130+1,420,0,0,7);c.stroke();c.beginPath();c.moveTo(0,360+i*115);c.lineTo(VW,360+i*115);c.stroke()}
+      head(74,'#fff');const f=Math.min(size(150,650),520/(LN.length*1.32)),h=f*1.3,g2=12,top=680-(h+g2)*LN.length;pic(806,150,418,430);
+      LN.forEach((t,i)=>{const y=top+i*(h+g2);font(f);const w=c.measureText(t).width+96;box(-40,y,w+40,h,[0,12,12,0],i===HL?grd(0,0,w,0):'#fff');if(i!==HL){c.fillStyle=BLUE;c.fillRect(0,y,18,h)}text(t,56,y+h/2,f,i===HL?'#fff':INK,{al:'left',max:9999})});return}
+    full(INK);c.fillStyle='#E7FBF3';c.fillRect(0,0,VW,124);const g=c.createLinearGradient(0,0,VW,0);['#CBFC7F','#77FBAF','#56E0FD','#4A76F1'].forEach((x,i)=>g.addColorStop(i/3,x));c.fillStyle=g;c.fillRect(0,124,VW,12);head(62,INK);
+    say(56,156,720,530,176,'left',()=>'#fff',(x,y,w,h)=>box(x,y+3,w,h-6,20,BLUE),24);pic(806,190,418,430);return}
   if(o.st==='white'){
     c.fillStyle='#fff';bgR(0,H);badge(185,INK,'left');text(o.name||'',64,335,84,INK,{al:'left'});c.fillStyle=grd(64,0,1016,0);c.fillRect(64,410,952,14);
     const f=size(196,952),h=f*1.2;let y=500;LN.forEach((t,i)=>{font(f);const w=c.measureText(t).width;text(t,64,y+h/2,f,i===HL?grd(64,0,64+w,0):'#15181F',{al:'left'});y+=h});
