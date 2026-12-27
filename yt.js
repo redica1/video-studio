@@ -5,6 +5,15 @@ const GSI='https://accounts.google.com/gsi/client',API='https://www.googleapis.c
 const CID_DEF='603964053161-40bauc23v0dk5q8cbh0fvelrr82rvp05.apps.googleusercontent.com';
 let X=null,dlg=null,tok='',exp=0,ch=null,busy=false,xhr=null;
 const $=s=>dlg.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 프로젝트마다 유튜브 로그인을 따로 둬요 */
+const TK={};let key=null;
+function use(k){if(k===key)return;if(key!=null)TK[key]={tok,exp,ch};key=k;const t=TK[k]||{};tok=t.tok||'';exp=t.exp||0;ch=t.ch||null}
+async function connect(k){
+  if(busy)return false;await loadGsi();use(k);const old={tok,exp,ch};
+  try{tok='';await login(true);ch=null;await channel();const y=X.prjYt(k);
+    if(y&&y.id!==ch.id&&!confirm(`이 프로젝트의 유튜브를 「${y.name}」에서 「${ch.name}」로 바꿀까요?`)){({tok,exp,ch}=old);return false}
+    X.setPrjYt(k,ch);return true}
+  catch(e){({tok,exp,ch}=old);throw e}}
 const live=()=>!!tok&&Date.now()<exp-60e3;
 const loadGsi=()=>new Promise((ok,no)=>{if(window.google?.accounts?.oauth2){ok();return}const e=document.createElement('script');e.src=GSI;e.onload=ok;e.onerror=()=>no({message:'구글 로그인 스크립트를 불러오지 못했어요'});document.head.appendChild(e)});
 function login(pick){return new Promise((ok,no)=>{
@@ -73,7 +82,7 @@ async function thMake(again){
 const LIM=5000,bytes=s=>new TextEncoder().encode(s).length;
 function draw(msg,link){
   $('#ytH').textContent=only?'썸네일 바꾸기':'유튜브에 올리기';$('#ytF').hidden=!!only;
-  $('#ytCh').textContent=ch&&live()?ch.name:'연결 안 됨';$('#ytPick').textContent=ch&&live()?'채널 바꾸기':'유튜브 연결';
+  {const y=X.prjYt(key);$('#ytCh').textContent=ch&&live()?ch.name:(y?y.name+' · ':'')+'연결 안 됨'}$('#ytPick').textContent=ch&&live()?'채널 바꾸기':'유튜브 연결';
   const v=only||X.P().yt&&X.P().yt.id;$('#ytOld').innerHTML=v?`<a href="https://youtu.be/${esc(v)}" target="_blank" rel="noopener">올린 영상 보기</a>`:'';
   $('#ytGo').textContent=only?'썸네일 바꾸기':v?'새로 올리기':'올리기';$('#ytGo').disabled=busy||!(ch&&live())||thOn()&&!th;$('#ytPick').disabled=busy;$('#ytBar').hidden=!busy||!!only;$('#ytTh').querySelectorAll('button,textarea').forEach(e=>e.disabled=busy||thBusy||!th);$('#ytX').textContent=busy?'멈추기':'닫기';
   for(const q of ['#ytT','#ytD','#ytP','#ytCap'])$(q).disabled=busy;
@@ -90,7 +99,7 @@ function mount(){
   document.body.appendChild(dlg);
   dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   $('#ytX').onclick=()=>{if(busy){stop=true;xhr&&xhr.abort()}else dlg.close()};
-  $('#ytPick').onclick=async()=>{const had=live();try{tok='';await login(had);ch=null;await channel();draw('')}catch(e){draw(e&&e.message||'연결하지 못했어요',e&&e.link)}};
+  $('#ytPick').onclick=async()=>{try{await connect(key);draw('')}catch(e){draw(e&&e.message||'연결하지 못했어요',e&&e.link)}};
   $('#ytThR').onclick=()=>thMake(true);
   $('#ytThs').onclick=e=>{const b=e.target.closest('[data-th]');if(!b||!th)return;th.sel=+b.dataset.th;X.keepTh(th);thDraw();thText();$(`[data-th="${th.sel}"]`).focus()};
   $('#ytThT').oninput=e=>{const t=thSel();if(!t)return;const l=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3);if(!l.length)return;const last=t.hl>=t.lines.length-1;t.lines=l;t.hl=last?l.length-1:Math.min(t.hl,l.length-1);THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));X.keepTh(th)};
@@ -119,7 +128,9 @@ async function go(){
   catch(e){busy=false;draw(e&&e.message||'올리지 못했어요',e&&e.link)}finally{xhr=null}}
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 window.YTUP={init:x=>{X=x},async open(blob,id){
-  mount();if(dlg.open)return;cur=blob;only=id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
+  mount();if(dlg.open)return;use(X.pk());cur=blob;only=id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
   $('#ytT').value=y.title||X.title();$('#ytD').value=y.desc!=null?y.desc:d||'';$('#ytP').value=y.priv||'private';thDraw();draw('');dlg.showModal();if(thOn())thMake();
-  loadGsi().catch(e=>draw(e.message));if(!only&&y.desc==null&&!d)caption()},busy:()=>busy};
+  loadGsi().catch(e=>draw(e.message));if(!only&&y.desc==null&&!d)caption()},busy:()=>busy,connect,
+  /* 이 프로젝트로 로그인해 둔 유튜브로 읽어요. 로그인 전이면 {scope:true} */
+  async get(k,path){const t=k===key?{tok,exp}:TK[k]||{};if(!t.tok||Date.now()>t.exp-60e3)throw {scope:true};const r=await fetch(API+path,{headers:{Authorization:'Bearer '+t.tok}}),j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:(j.error||{}).message||''};return j}};
 })();
