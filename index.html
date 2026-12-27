@@ -204,7 +204,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .chform{border:1px solid var(--ac);border-radius:12px;padding:6px 14px 14px;margin-top:10px;background:var(--panel)}.chform .row{margin-top:12px}
 .pswatch{display:inline-flex;gap:3px;margin-right:6px;vertical-align:-1px}.pswatch i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
 /* step 3 storyboard */
-#v3{grid-template-columns:minmax(0,1fr)}#v3.capon{grid-template-columns:minmax(0,1fr) clamp(170px,24vw,320px)}
+#v3.pvon{grid-template-columns:minmax(0,1fr) clamp(250px,24vw,360px)}.pvside{position:sticky;top:calc(var(--hh,70px) + 4px);align-self:start;display:grid;gap:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.pvside[hidden]{display:none}.pvside .ctrl,.pvside #narrBox,.pvside #tlBox{display:none}#sdBar{width:100%;accent-color:var(--ac);margin:0}.sdc{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sdc #sdPlay{flex:1;justify-content:center;white-space:nowrap}.sdc .time{flex-basis:100%;text-align:center}@media(max-width:900px){#v3.pvon{grid-template-columns:minmax(0,1fr)}.pvside{order:-1;position:static}body.vert .pvside .stagewrap{max-width:calc(56vh*9/16)}}@media(max-width:600px){.hbrand{flex-wrap:wrap;row-gap:6px}.hbrand .brand{flex-basis:100%}}#v3{grid-template-columns:minmax(0,1fr)}#v3.capon{grid-template-columns:minmax(0,1fr) clamp(170px,24vw,320px)}
 .capd{position:sticky;top:var(--hh,70px);max-height:calc(100vh - var(--hh,70px) - 12px);display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.capd[hidden]{display:none}
 .capd{height:calc(100vh - var(--hh,70px) - 12px)}.capd .capv{flex:1 1 auto;min-height:0;position:relative}.capd .capv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;color-scheme:light}.capd .big{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start}.capd[data-v=live] .big,.capd[data-v=shot] iframe,.capd[data-v=live] [data-cd=del]{visibility:hidden}.capt{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg)}.capt button{border:0;border-radius:8px;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:700;min-height:32px;padding:0 10px;cursor:pointer}.capt button[aria-pressed=true]{background:var(--panel);color:var(--fg,inherit);box-shadow:0 1px 3px rgba(15,23,42,.14)}.capt button:disabled{opacity:.4;cursor:default}.capd .caps:empty{display:none}.capd .big img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;border:1px solid var(--line);cursor:grab}
 .capd .caph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800}
@@ -502,6 +502,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
       <div class="row" style="margin-top:8px"><button class="btn sm" id="rulesReset">카테고리 기본 규칙으로</button></div>
     </details>
   </div>
+  <aside class="pvside" id="pvSide" aria-label="미리 보기" hidden><div id="sdBox"></div><input type="range" id="sdBar" min="0" max="1" step="0.01" value="0" aria-label="전체 영상 위치"><div class="sdc"><button class="btn pri" id="sdPlay">▶ 전체 보기</button><button class="btn" id="sdFs">전체화면</button><span class="time" id="sdT"></span></div></aside>
   <aside class="capd" id="capDock" aria-label="캡처" hidden><div class="caph"><div class="capt"><button data-cd="live">찍기</button><button data-cd="shot">캡처</button></div><span><button class="btn sm" data-cd="del">삭제</button> <button class="btn sm" data-cd="shut">닫기</button></span></div><div class="capv"><div class="big"></div></div><div class="caps"></div></aside>
 </section>
 
@@ -1327,6 +1328,7 @@ function drawMain(){
   $('tm').textContent=`${t.toFixed(1)} / ${dur.toFixed(1)}초`;
   $('playBtn').textContent=playing?'❚❚ 멈춤':'▶ 재생';
   if(step===4) drawTL();
+  if(step===3) sideTick();
 }
 /* 페이지마다 주소: #scenario · #style/장면번호 · #storyboard · #export — 브라우저 앞으로·뒤로가 돼요 */
 const ROUTES=['scenario','style','scenes','export'];
@@ -1361,9 +1363,9 @@ function setStep(n){
   if(n===2){renderThumbs();renderInsp()}
   if(n===3){renderList();$('rules').value=P.rules||catOf(P).rules.join('\n');if(from===2)requestAnimationFrame(()=>document.querySelector(`#pvGrid .pvc[data-i="${sel}"]`)?.scrollIntoView({block:'center'}))}
   if(n===4){renderStats();renderBanner();auRender()}
-  if(n===2||n===4){auPreload();const a=AUD();if(a.bgm!=='none')bgmBuf(a.bgm)}
+  if(n===2||n===3||n===4){auPreload();const a=AUD();if(a.bgm!=='none')bgmBuf(a.bgm)}
   $('tlBox').innerHTML=n===4?'<div class="tl" id="tl"></div>':'';
-  requestAnimationFrame(()=>{stage.style.transform=`scale(${sw.clientWidth/SW()})`;stage.dataset.base=`transform:scale(${sw.clientWidth/SW()});`;mountMain();renderNarr()});
+  requestAnimationFrame(()=>{stage.style.transform=`scale(${sw.clientWidth/SW()})`;stage.dataset.base=`transform:scale(${sw.clientWidth/SW()});`;if(step===3)sideDraw();else mountMain();renderNarr()});
   if(n===5)BOARD.review();
   if(from!==n&&!(from===2&&n===3))scrollTo(0,0);
 }
@@ -1496,7 +1498,7 @@ $('pvVoice').onclick=async()=>{const b=$('pvVoice');if(auBusy)return;b.disabled=
   try{await makeAllVoices()}finally{b.disabled=false;b.textContent='목소리 모두 만들기';renderList()}};
 /* 만든 목소리 이어서 듣기: 영상과 같은 간격으로, 듣는 문단을 표시 */
 let pvAll=null;
-function pvStopAll(){if(!pvAll)return;pvAll.srcs.forEach(x=>{try{x.stop()}catch{}});pvAll.tm.forEach(clearTimeout);pvAll=null;document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));const b=$('pvPlayAll');if(b)b.textContent='▶ 이어서 듣기'}
+function pvStopAll(){if(step===3&&playing&&!pvAll){playing=false;playAll=false;drawMain()}if(!pvAll)return;pvAll.srcs.forEach(x=>{try{x.stop()}catch{}});pvAll.tm.forEach(clearTimeout);pvAll=null;document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));const b=$('pvPlayAll');if(b)b.textContent='▶ 이어서 듣기'}
 $('pvPlayAll').onclick=async()=>{if(pvAll){pvStopAll();return}
   const from=Math.max(0,P.scenes.findIndex((s,i)=>document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.pvc')&&+document.activeElement.closest('.pvc').dataset.i===i));
   const list=P.scenes.map((s,i)=>[s,i]).filter(([s,i])=>i>=from);if(!list.some(([s])=>ttsOk(s))){toast('먼저 목소리를 만들어 주세요');return}
@@ -1553,7 +1555,7 @@ function renderList(){
   if(step!==3)return;const y0=scrollY;
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
-  renderPv();if(typeof capDraw==='function')try{capDraw()}catch{}if(scrollY!==y0)scrollTo(0,y0);
+  renderPv();if(typeof capDraw==='function')try{capDraw()}catch{}sideDraw();if(scrollY!==y0)scrollTo(0,y0);
   $('sumLong').innerHTML=long.length?`<span class="warnt">${LONG}초 넘는 긴 장면 ${long.length}개 · ${long.map(x=>`${x[0]+1}번(${x[1].toFixed(0)}초)`).join(', ')}</span>`:'<span class="okline">긴 장면 없음</span>';
 }
 
@@ -1956,9 +1958,31 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 /* 장면 스타일: 1번부터 지금 장면까지 이어 보기 */
+/* 장면 화면 오른쪽 미리 보기: 목소리를 만들면 전체 영상을 이어서 봐요 */
+let sideGo=false,sideSel=-1;
+const sideAt=()=>P.scenes.slice(0,sel).reduce((a,s)=>a+D(s),0)+t;
+function sideDraw(){
+  const el=$('pvSide');if(!el||!P)return;const on=step===3&&!$('v3').classList.contains('capon')&&P.scenes.some(ttsOk),box=$('stageBox');
+  $('v3').classList.toggle('pvon',on);el.hidden=!on;$('pvPlayAll').hidden=on;
+  if(!on){if(step===3){if(playing&&!pvAll){playing=false;playAll=false}box.style.display='none'}return}
+  if(box.parentNode!==$('sdBox')){$('sdBox').appendChild(box);sideGo=false;sideSel=-1;sel=0;t=0}
+  box.style.display='';sideFit();if(sel>=P.scenes.length)sel=P.scenes.length-1;if(!playing){mountMain();if(!sideGo)anim(stage,cur(),D(cur()),showSub)} /* 재생 전에는 첫 장면의 다 나온 모습 */
+}
+function sideFit(){if(step!==3||!sw.clientWidth)return;const k=sw.clientWidth/SW();stage.dataset.base=`transform:scale(${k});`;stage.style.transform=`scale(${k})`}
+function sideTick(){
+  const tot=P.scenes.reduce((a,s)=>a+D(s),0),at=Math.min(tot,sideAt()),b=$('sdBar');b.max=tot;b.value=at;$('sdT').textContent=`${mmss(at)} / ${mmss(tot)}`;$('sdPlay').textContent=playing?'❚❚ 멈춤':'▶ 전체 보기';
+  const k=playing?sel:-1;if(k===sideSel)return;sideSel=k;document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));
+  if(k>=0){const c=document.querySelector(`#pvGrid .pvc[data-i="${k}"]`);if(c){c.classList.add('playing');c.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+}
+$('sdPlay').onclick=()=>{if(playing){playing=false;playAll=false;drawMain();return}
+  if(pvSrc){try{pvSrc.stop()}catch{}pvSrc=null}const ac=AC();if(ac.state==='suspended')ac.resume();
+  if(!sideGo||sel===P.scenes.length-1&&t>=D(cur())-.05){sel=0;t=0}sideGo=true;playTo=null;playAll=true;playing=true;mountMain()};
+$('sdBar').addEventListener('input',e=>{let v=+e.target.value,i=0;while(i<P.scenes.length-1&&v>=D(P.scenes[i])){v-=D(P.scenes[i]);i++}const same=i===sel;sel=i;t=Math.min(v,D(P.scenes[i]));sideGo=true;same?drawMain():mountMain()});
+$('sdFs').onclick=()=>$('fsBtn').click();
+new ResizeObserver(sideFit).observe($('sdBox'));
 function upToLbl(){const b=$('playUpTo');if(!b)return;b.hidden=step!==2||sel<1;b.textContent=playTo!=null&&playing?'■ 멈추기':`▶ 1~${sel+1} 이어 보기`}
 $('playUpTo').onclick=()=>{if(playTo!=null&&playing){playing=false;playAll=false;playTo=null;upToLbl();return}const to=sel;playTo=to;playAll=true;selectScene(0);t=0;playing=true;mountMain();renderNarr();upToLbl()};
-$('playBtn').onclick=()=>{playTo=null;if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4}drawMain()};
+$('playBtn').onclick=()=>{playTo=null;if(playing){playing=false}else{if(t>=D(cur())-.01)t=0;playing=true;playAll=step===4||step===3}drawMain()};
 $('scrub').addEventListener('input',e=>{t=+e.target.value;playing=false;drawMain()});
 $('subBtn').onclick=e=>{showSub=!showSub;e.currentTarget.setAttribute('aria-pressed',showSub);e.currentTarget.textContent=showSub?'자막 켬':'자막 끔';drawMain()};
 $('fsBtn').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():sw.requestFullscreen())?.catch?.(()=>toast('이 화면에서는 전체화면을 쓸 수 없어요'))}catch{toast('이 화면에서는 전체화면을 쓸 수 없어요')}};
@@ -3661,11 +3685,12 @@ const newsOpen=st=>{const n=newsSt(),hi=`${n.dt||newsDt()} ${n.name}`.trim(),raw
 /* 끝맺음 말과 브랜드를 정한 프로젝트는 마지막 장면을 늘 「끝맺음 말 + 밑에 브랜드」로 끝내요 */
 const endKey=t=>String(t||'').replace(/[\s{}.?!~…]+/g,'');
 const endOf=()=>{const c=chGet(P&&P.chan);return c&&c.brand&&endKey(c.ending)?c:null};
-const isEnd=(t,c)=>endKey(t)===endKey(c.ending);
+const endSay=c=>`${c.ending.trim()} ${c.brand.trim()}`; /* 화면뿐 아니라 목소리로도 브랜드까지 말해요 */
+const isEnd=(t,c)=>[c.ending,endSay(c)].some(x=>endKey(t)===endKey(x));
 const endF=c=>{const e=c.ending.trim(),i=e.indexOf(' ');return {kicker:'',headline:i>0?`{${e.slice(0,i)}}${e.slice(i)}`:`{${e}}`,sub:c.brand}};
-function endFix(l){const c=endOf(),s=l[l.length-1];if(!c||!s||!isEnd(s.narration,c))return;setMode(s,'tpl');s.media='motion';s.tpl='title';s.f=endF(c)}
+function endFix(l){const c=endOf(),s=l[l.length-1];if(!c||!s||!isEnd(s.narration,c))return;setMode(s,'tpl');s.media='motion';s.tpl='title';s.f=endF(c);s.narration=endSay(c)}
 async function makeScenes(){
-  const w=W(),id=P.id,story=(w.story||'').trim(),ss=sentences(story),end=endOf();if(end&&ss.length>1){const l=ss[ss.length-1];if(isEnd(l,end))ss.pop();else if(l.trim().endsWith(end.ending.trim()))ss[ss.length-1]=l.trim().slice(0,-end.ending.trim().length).trim()}if(!ss.length){toast('시나리오가 비어 있어요');return}
+  const w=W(),id=P.id,story=(w.story||'').trim(),ss=sentences(story),end=endOf();if(end&&ss.length>1){const l=ss[ss.length-1];if(endKey(l)===endKey(end.brand)&&ss.length>2&&isEnd(ss[ss.length-2],end))ss.splice(-2);else if(isEnd(l,end))ss.pop();else if(l.trim().endsWith(end.ending.trim()))ss[ss.length-1]=l.trim().slice(0,-end.ending.trim().length).trim()}if(!ss.length){toast('시나리오가 비어 있어요');return}
   const vis=visOf(w),SZ=30,all=[];let bigs=0;
   if(picsOf().some(p=>!p.alt)){say('이미지를 보고 있어요…');try{await picsRead()}catch(e){console.warn('이미지 읽기 실패',e)}samePrj(id)}
   const parts=[];for(let i=0;i<ss.length;i+=SZ)parts.push(ss.slice(i,i+SZ));
@@ -3693,7 +3718,7 @@ async function makeScenes(){
   varyBg(scenes,vis==='rich');
   if(newsOn()&&noTitle()){say('제목을 짓고 있어요…');try{const o=await ask(`[시나리오]\n${story}\n\n이 영상의 제목을 지어. 30자 이내, 내용에 있는 사실만, 시청자가 궁금해할 말로. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고, 네이버 플레이스 이야기면 「플레이스」를 넣어.\nJSON 하나만 출력: {"title":""}`);samePrj(id);if(o.title){P.title=v.autoTitle=String(o.title).trim();$('ptitle').value=P.title}}catch(e){samePrj(id);console.warn('제목 짓기 실패',e)}}
   if(newsOn()&&!String(scenes[0]&&scenes[0].narration||'').includes(newsSt().name))scenes.unshift(newsOpen(st));
-  if(end){const s={...blankScene('title'),narration:end.ending.trim(),style:{...st},f:endF(end)};if(vis==='rich'){setLook(s,'rich');s.sfx='auto'}scenes.push(s)}
+  if(end){const s={...blankScene('title'),narration:endSay(end),style:{...st},f:endF(end)};if(vis==='rich'){setLook(s,'rich');s.sfx='auto'}scenes.push(s)}
   P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();touch();if(step===1){setStep(3);window.scrollTo(0,0)}
   toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 사진 ${pics}장`:''}${left?` · 맞는 장면이 없는 이미지 ${left}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch();setStep(1)});
@@ -4109,7 +4134,7 @@ async function capPut(s,blob,cap){const pid=P.id;if(!s)return false;
 let capL=[],capSel='',capShut=false;const capU={};try{capShut=localStorage.getItem('vs.capshut')==='1'}catch{}
 const capUrl=o=>capU[o.id]||(capU[o.id]=URL.createObjectURL(o.blob)),capCur=()=>capL.find(o=>o.id===capSel);
 let capView='shot',capAsk=false;
-function capDraw(){const d=$('capDock'),t=$('capTog'),n=capL.length,on=!capShut&&(n>0||capAsk);$('v3').classList.toggle('capon',on);$('v3').classList.toggle('caphas',on&&n>0);d.hidden=!on;t.textContent=n?`캡처 ${n}`:'캡처';t.setAttribute('aria-pressed',on);if(!on)return;
+function capDraw(){const d=$('capDock'),t=$('capTog'),n=capL.length,on=!capShut&&(n>0||capAsk);$('v3').classList.toggle('capon',on);$('v3').classList.toggle('caphas',on&&n>0);d.hidden=!on;setTimeout(sideDraw,0);t.textContent=n?`캡처 ${n}`:'캡처';t.setAttribute('aria-pressed',on);if(!on)return;
   if(!n)capView='live';if(n&&!capCur())capSel=capL[0].id;d.dataset.v=capView;d.style.setProperty('--hh',document.querySelector('header').offsetHeight+12+'px');
   /* 찍기 화면은 처음 열 때 한 번만 만들고 계속 두어요 (다시 만들면 화면 연결이 끊겨요) */
   if(capView==='live'&&!d.querySelector('iframe')){const f=document.createElement('iframe');f.src='mobile.html?dock=1';f.title='모바일 캡처 찍기';f.allow='display-capture; clipboard-write';d.querySelector('.capv').prepend(f)}
