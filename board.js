@@ -1,6 +1,6 @@
 /* 영상 목록과 완성 영상 화면
-   - 첫 화면(#home): 새 영상 만들기(가로·세로)와 기존 영상(최근 4편과 더보기) 두 칸이에요.
-   - 영상 목록(#list): 지금 만드는 영상, 앞으로 만들 영상, 완성한 영상을 한눈에 보고 지금 할 일을 눌러요.
+   - 첫 화면(#home): 프로젝트 목록이에요. 프로젝트마다 유튜브 채널·템플릿·기본 설정이 따로예요.
+   - 영상 목록(#list/프로젝트): 그 프로젝트에서 지금 만드는 영상, 앞으로 만들 영상, 완성한 영상을 한눈에 보고 지금 할 일을 눌러요.
    - 완성 영상(#review, 내보내기 안): 완성 영상을 보면서 장면마다 고칠 점을 적어요.
    프로젝트에 저장하는 값 (프로젝트 파일과 함께 드라이브에 저장돼요)
      flow  {topic:앞으로 만들 영상, ord:순서, ok:콘티 확정 시각, hide:숨김}
@@ -49,15 +49,17 @@ async function readFinals(){
 }
 
 /* ---------- 유튜브: 올렸는지 · 조회수 · 좋아요 · 댓글 ---------- */
-const YCH=['UCvRqj3ipiVKMCuRg3w7_Z5Q']; /* 지오래빗 */
-const YS={ok:false,need:false,v:{},byT:{},ids:new Set(),at:0,run:false};
-const ytNew=()=>LIST.some(p=>p.yt&&p.yt.id&&!YS.ids.has(p.yt.id)); /* 아직 조회하지 않은 영상 */
+const YSM={};let YS=null; /* 프로젝트마다 따로 */
+const ysOf=k=>YSM[k]||(YSM[k]={k,ok:false,need:false,v:{},byT:{},ids:new Set(),at:0,run:false});
+const mine=()=>LIST.filter(p=>X.prjOf(p)===X.prj());
+const ytGet=async(k,path)=>{try{return await GDS.yt(path)}catch(e){if(e&&e.scope)return YTUP.get(k,path);throw e}};
+const ytNew=()=>mine().some(p=>p.yt&&p.yt.id&&!YS.ids.has(p.yt.id)); /* 아직 조회하지 않은 영상 */
 const ytN=t=>String(t||'').normalize('NFC').replace(/^\s*\[[^\]]*\]/,'').replace(/#\S+/g,'').replace(/[^\p{L}\p{N}]+/gu,'').toLowerCase();
 const ytIdOf=p=>p.yt&&p.yt.id||YS.byT[ytN(p.title)]||'';
 const ytLink=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|video)\/)([\w-]{11})(?![\w-])/)||[])[1]||'';
 function ytLine(p){
   const id=ytIdOf(p);
-  if(!id)return YS.ok?'<span>업로드 안 됨</span><button type="button" data-b="ytadd">링크 넣기</button>':'';
+  if(!id)return YS.ok?(X.prjYt(YS.k)?'<span>업로드 안 됨</span>':'')+'<button type="button" data-b="ytadd">링크 넣기</button>':'';
   const v=YS.v[id],pr=v?v.priv:p.yt&&p.yt.priv,n=(k,x)=>x==null?'':`${k} ${(+x).toLocaleString('ko-KR')}`;
   if(YS.ok&&!v&&pr!=='private'&&YS.ids.has(id))return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>';
   return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>${p.news&&p.news.on&&p.ar==='9:16'?'<button type="button" data-b="ytth">썸네일 바꾸기</button>':''}`;
@@ -65,23 +67,24 @@ function ytLine(p){
 function ytDraw(){
   const el=$('v0');if(!el||el.dataset.on!=='list')return;
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),y=li.querySelector('.bdyt');if(p&&y&&!y.querySelector('input'))y.innerHTML=ytLine(p)});
-  const b=el.querySelector('[data-yton]');if(b)b.hidden=!YS.need;
+  const b=el.querySelector('[data-yton]');if(b)b.textContent=X.prjYt(YS.k)&&!YS.need?'바꾸기':'유튜브 연결';
 }
 async function ytLoad(force){
-  if(YS.run||!LIST.length||!(window.GDS&&GDS.on&&GDS.yt)||(!force&&!ytNew()&&Date.now()-YS.at<60e3))return;
-  YS.run=true;
+  const S=YS;if(!S||S.run||!mine().length||!(window.GDS&&GDS.on&&GDS.yt)||(!force&&!ytNew()&&Date.now()-S.at<60e3))return;
+  S.run=true;
   try{
-    const byT={},v={},ids=new Set(LIST.map(p=>p.yt&&p.yt.id).filter(Boolean));
-    for(const c of YCH){let pt='';
-      do{const r=await GDS.yt(`playlistItems?part=snippet&maxResults=50&playlistId=UU${c.slice(2)}${pt?'&pageToken='+pt:''}`);
+    const byT={},v={},ids=new Set(mine().map(p=>p.yt&&p.yt.id).filter(Boolean));
+    {const y=X.prjYt(S.k);if(y){const c=y.id;let pt='';
+      do{const r=await ytGet(S.k,`playlistItems?part=snippet&maxResults=50&playlistId=UU${c.slice(2)}${pt?'&pageToken='+pt:''}`);
         for(const i of r.items||[]){const id=i.snippet.resourceId.videoId,k=ytN(i.snippet.title);ids.add(id);if(k&&!byT[k])byT[k]=id}
-        pt=r.nextPageToken}while(pt)}
+        pt=r.nextPageToken}while(pt)}}
     const a=[...ids];
-    for(let i=0;i<a.length;i+=50){const r=await GDS.yt(`videos?part=statistics,status&maxResults=50&id=${a.slice(i,i+50).join(',')}`);
+    for(let i=0;i<a.length;i+=50){const r=await ytGet(S.k,`videos?part=statistics,status&maxResults=50&id=${a.slice(i,i+50).join(',')}`);
       for(const x of r.items||[]){const s=x.statistics||{};v[x.id]={priv:x.status&&x.status.privacyStatus,view:s.viewCount,like:s.likeCount,com:s.commentCount}}}
-    Object.assign(YS,{v,byT,ids,ok:true,need:false,at:Date.now()});
-  }catch(e){if(e&&e.scope)YS.need=true;else console.warn('유튜브 읽기 실패',e)}
-  finally{YS.run=false}
+    Object.assign(S,{v,byT,ids,ok:true,need:false,at:Date.now()});
+  }catch(e){if(e&&e.scope)S.need=true;else console.warn('유튜브 읽기 실패',e)}
+  finally{S.run=false}
+  if(S!==YS){ytLoad();return}
   ytDraw();if(YS.ok&&!YS.need&&YS.ids.size&&Date.now()-YS.at<5e3&&ytNew())ytLoad();
 }
 
@@ -101,24 +104,25 @@ function topicRow(p,i,n){
   return `<li class="bdtp" data-id="${esc(p.id)}"><b class="bdno">${i+1}</b><div class="bdtx"><input type="text" data-b="title" value="${esc(p.title||'')}" aria-label="${i+1}번째 주제">${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https?:\/\//,''))}</a>`:''}</div>
   <div class="row"><button class="btn sm ghost" data-b="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn sm ghost" data-b="down" aria-label="아래로"${i<n-1?'':' disabled'}>↓</button><button class="btn sm ghost" data-b="rm">빼기</button><button class="btn sm pri" data-b="go">${w.story?'시나리오 보기':'시나리오 쓰기'}</button></div></li>`;
 }
-const topics=()=>LIST.filter(p=>flow(p).topic&&!said(p).length&&!flow(p).hide).sort((a,b)=>(flow(a).ord||0)-(flow(b).ord||0));
+const topics=()=>mine().filter(p=>flow(p).topic&&!said(p).length&&!flow(p).hide).sort((a,b)=>(flow(a).ord||0)-(flow(b).ord||0));
 async function home(){
   const el=$('v0');if(!el)return;
   const atList=X.atList();
   LIST=await X.all();if(X.step()!==0||X.atList()!==atList)return;
   if(!atList){
-    const tp=topics(),old=LIST.filter(p=>!flow(p).hide&&!tp.includes(p)).slice(0,4);
+    const vis=LIST.filter(p=>!flow(p).hide),ks=X.prjs();if(vis.some(p=>X.prjOf(p)==='-'))ks.push('-');
     el.dataset.on='home';
-    el.innerHTML=`<div class="bdst2"><section class="bdbox"><h1>새 영상 만들기</h1><div class="bdnew">${[['16:9','가로'],['9:16','세로']].map(([ar,n])=>`<button type="button" data-new="${ar}"><i aria-hidden="true"></i><b>${n}</b></button>`).join('')}</div></section>
-    <section class="bdbox"><div class="bdoh"><h1>기존 영상 보기</h1><button type="button" class="btn sm" data-nav="list">더보기</button></div><ul class="bdold">${old.map(p=>`<li data-id="${esc(p.id)}"><button type="button" data-b="open"><span class="bdth"><span class="stage"></span></span><b>${esc(p.title||'제목 없음')}</b></button></li>`).join('')}</ul></section></div>`;
-    el.querySelectorAll('.bdold li').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0],th=li.querySelector('.bdth');if(s)X.thumb(th.querySelector('.stage'),p,s,th.clientWidth)});
+    el.innerHTML=`<div class="bdhead"><div class="bdht"><h1>프로젝트</h1><button class="btn pri" type="button" data-pnew>프로젝트 만들기</button></div></div>
+    <ul class="bdpj">${ks.map(k=>{const y=X.prjYt(k);return `<li><button type="button" data-prj="${esc(k)}"><span class="bdth"><span class="stage"></span></span><b>${esc(X.prjName(k))}</b><small>영상 ${vis.filter(p=>X.prjOf(p)===k).length}편${k==='-'?'':` · ${y?esc(y.name):'유튜브 연결 안 됨'}`}</small></button></li>`}).join('')}</ul>`;
+    el.querySelectorAll('[data-prj]').forEach(b=>{const p=vis.find(x=>X.prjOf(x)===b.dataset.prj&&said(x).length),th=b.querySelector('.bdth');if(p)X.thumb(th.querySelector('.stage'),p,said(p)[0],th.clientWidth)});
     return}
   if(document.activeElement&&el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&el.dataset.on==='list')return;
-  const tp=topics(),show=LIST.filter(p=>!flow(p).hide&&!tp.includes(p)),hid=LIST.filter(p=>flow(p).hide);
+  const pk=X.prj(),yt=X.prjYt(pk);YS=ysOf(pk);
+  const all=mine(),tp=topics(),show=all.filter(p=>!flow(p).hide&&!tp.includes(p)),hid=all.filter(p=>flow(p).hide);
   const done=show.filter(p=>stageOf(p)>=4),ing=show.filter(p=>stageOf(p)<4),fix=show.reduce((a,p)=>a+memos(p),0);
   el.dataset.on='list';
-  el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 처음으로</button>
-  <div class="bdhead"><h1>영상 목록</h1><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><button class="btn sm" type="button" data-yton${YS.need?'':' hidden'}>유튜브 연결</button></div>
+  el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 프로젝트</button>
+  <div class="bdhead"><div class="bdht"><h1>${esc(X.prjName(pk))}</h1><button class="btn pri" type="button" data-new>영상 만들기</button>${pk==='-'?'':'<button class="btn" type="button" data-pset>설정</button>'}</div><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><div class="bdych">${yt?`<a href="https://www.youtube.com/channel/${esc(yt.id)}" target="_blank" rel="noopener">유튜브 · ${esc(yt.name)}</a>`:''}<button class="btn sm" type="button" data-yton>${yt&&!YS.need?'바꾸기':'유튜브 연결'}</button></div></div>
   ${ing.length?`<section><h2>만드는 중</h2><ul class="bdl">${ing.map(row).join('')}</ul></section>`:''}
   <section><h2>앞으로 만들 영상</h2>
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
@@ -136,7 +140,7 @@ async function put(p,fn){ /* 열려 있지 않은 영상도 고쳐요 */
 async function addTopic(v){
   const m=v.match(/https?:\/\/\S+/i),url=m?m[0]:'',name=v.replace(url,'').trim();
   const last=topics().pop(),title=name||url.replace(/^https?:\/\/(www\.)?/,'').slice(0,60);
-  const p=X.blank({title,topic:name||url,flow:{topic:1,ord:(last?flow(last).ord||0:0)+1},wiz:url?{src:'link',has:true,url,stage:'link',autoTitle:name?undefined:title}:{src:'topic',has:false,topic:name,stage:'topic'}});
+  const p=X.blank({...X.prjBase(),title,topic:name||url,flow:{topic:1,ord:(last?flow(last).ord||0:0)+1},wiz:url?{src:'link',has:true,url,stage:'link',autoTitle:name?undefined:title}:{src:'topic',has:false,topic:name,stage:'topic'}});
   await X.put(p);
 }
 async function open(p,go){
@@ -149,8 +153,8 @@ function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
   el.addEventListener('change',e=>{if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
     put(p,q=>{const w=q.wiz||{};if(w.src==='topic'&&(!w.topic||w.topic===q.title))w.topic=v;q.title=v})});
-  el.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)X.newVideo(b.dataset.new);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
-    if(e.target.closest('[data-yton]'))GDS.token(true,true).then(()=>ytLoad(true)).catch(x=>X.toast(x&&x.message||'유튜브에 연결하지 못했어요'))});
+  el.addEventListener('click',e=>{if(e.target.closest('[data-new]'))X.newVideo();if(e.target.closest('[data-pset]'))X.prjOpen(X.prj());if(e.target.closest('[data-pnew]'))X.prjOpen('+new');const b=e.target.closest('[data-prj]');if(b)X.goHome(true,b.dataset.prj);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
+    if(e.target.closest('[data-yton]'))YTUP.connect(X.prj()).then(ok=>ok&&home().then(()=>ytLoad(true))).catch(x=>X.toast(x&&x.message||'유튜브에 연결하지 못했어요'))});
   const ytSave=async i=>{if(i._x)return;i._x=1;const v=i.value.trim(),y=i.closest('.bdyt'),p=LIST.find(x=>x.id===i.closest('[data-id]').dataset.id);
     const id=ytLink(v);if(v&&!id)X.toast('유튜브 영상 주소가 아니에요');
     if(id&&p){await put(p,q=>{q.yt={...(q.yt||{}),id,priv:undefined}});y.innerHTML=ytLine(p);await ytLoad(true)}ytDraw();if(y.isConnected&&p)y.innerHTML=ytLine(p)};
@@ -286,12 +290,10 @@ function pick(){const i=document.createElement('input');i.type='file';i.accept='
 
 const css=`
 #v0{display:none;max-width:1100px;margin:0 auto}#v0.on{display:block}#v0 section{margin:0 0 34px}#v0 h2{font-size:18px;margin:0 0 10px}
-.bdst2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0}#v0 .bdbox{display:flex;flex-direction:column;gap:24px;margin:0;padding:28px;min-height:340px;background:var(--panel);border:1px solid var(--line);border-radius:18px;color:var(--ink);font:inherit;text-align:left}.bdbox h1{margin:0;font-size:26px;font-weight:800;line-height:1.3;letter-spacing:-.02em;word-break:keep-all}
-.bdnew{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.bdnew button{display:grid;grid-template-rows:1fr auto;place-items:center;gap:14px;padding:26px 12px 20px;border:0;border-radius:14px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}.bdnew button:hover{background:#1d4ed8}.bdnew b{font-size:22px}
-.bdnew i{width:112px;height:63px;border:3px solid #fff;border-radius:8px;display:grid;place-items:center;font-style:normal}.bdnew i::before{content:'+';font-size:30px;font-weight:700;line-height:1}.bdnew [data-new="9:16"] i{width:63px;height:112px}
-.bdoh{display:flex;align-items:center;justify-content:space-between;gap:12px}.bdold{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.bdold button{display:block;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.bdold b{display:block;margin-top:8px;font-size:15px;line-height:1.35;word-break:keep-all}.bdold .bdth{box-shadow:0 0 0 1px var(--line)}.bdold button:hover b{color:var(--ac)}
-.bdnew button:focus-visible,.bdold button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.bdback{margin:0 0 4px}
-.bdyt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0;font-size:14px;color:var(--mute)}.bdyt:empty{display:none}.bdyt a{color:var(--ink);font-weight:700;text-decoration:none}.bdyt a:hover{text-decoration:underline}.bdyt button{flex-shrink:0;white-space:nowrap;border:0;background:none;padding:0;color:var(--ac);font:inherit;cursor:pointer}.bdyt input{width:100%;max-width:340px;min-height:34px}.bdhead [data-yton]{margin-top:10px}
+.bdht{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bdht h1{margin-right:auto!important}.bdych{display:flex;align-items:center;gap:10px;margin-top:10px}.bdych a{color:var(--ink);font-weight:700;text-decoration:none}.bdych a:hover{text-decoration:underline}
+.bdpj{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}.bdpj button{display:block;width:100%;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.bdpj button:hover{border-color:var(--ac)}.bdpj button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.bdpj b{display:block;margin-top:12px;font-size:19px}.bdpj small{display:block;margin-top:2px;font-size:14px;color:var(--mute)}
+.bdback{margin:0 0 4px}
+.bdyt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0;font-size:14px;color:var(--mute)}.bdyt:empty{display:none}.bdyt a{color:var(--ink);font-weight:700;text-decoration:none}.bdyt a:hover{text-decoration:underline}.bdyt button{flex-shrink:0;white-space:nowrap;border:0;background:none;padding:0;color:var(--ac);font:inherit;cursor:pointer}.bdyt input{width:100%;max-width:340px;min-height:34px}
 .bdhead{margin:10px 0 26px}.bdhead h1{font-size:26px;margin:0;letter-spacing:-.02em}.bdhead p{margin:4px 0 0;font-size:16px;color:var(--mute)}.bdhead b{color:var(--ink)}
 .hot,.bdhead b.hot{color:light-dark(#b45309,#fbbf24)}
 .bdl{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.bdl>li+li{border-top:1px solid var(--line)}
@@ -314,7 +316,7 @@ body.athome nav.steps,body.athome #ptitle,body.athome #arTabs,body.athome #newP{
 .rvb textarea{width:100%;font-size:15px;line-height:1.5;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:transparent;resize:none;field-sizing:content;min-height:0}.rvb textarea:hover,.rvb textarea:focus{border-color:var(--line);background:var(--bg)}
 .rvm{display:flex;gap:6px}.rvm input{flex:1;min-height:34px;padding:4px 10px;border:1px dashed var(--line);border-radius:8px;background:transparent;font-size:14px}.rvc.memo .rvm input{border:1px solid light-dark(#f59e0b,#b45309);background:light-dark(#fffbeb,#2a2110)}.rvm input.ok{text-decoration:line-through;color:var(--mute)}
 .rvch{display:none;flex-wrap:wrap;gap:4px;margin-top:6px}.rvc:has(.rvm input:focus) .rvch{display:flex}.rvch .chip{font-size:13px;min-height:30px;padding:3px 10px}
-@media(max-width:860px){.bdst2{grid-template-columns:minmax(0,1fr);gap:14px;margin:6px 0}#v0 .bdbox{min-height:0;padding:20px;gap:18px}.bdrow{grid-template-columns:120px minmax(0,1fr)}.bddo{grid-column:1/-1}.bdtp{grid-template-columns:22px minmax(0,1fr)}.bdtp .row{grid-column:2;flex-wrap:wrap}#v5{grid-template-columns:minmax(0,1fr)}.rvl{position:static;max-height:none}.rvc{grid-template-columns:104px minmax(0,1fr)}.rvtop{flex-wrap:wrap}}
+@media(max-width:860px){.bdrow{grid-template-columns:120px minmax(0,1fr)}.bddo{grid-column:1/-1}.bdtp{grid-template-columns:22px minmax(0,1fr)}.bdtp .row{grid-column:2;flex-wrap:wrap}#v5{grid-template-columns:minmax(0,1fr)}.rvl{position:static;max-height:none}.rvc{grid-template-columns:104px minmax(0,1fr)}.rvtop{flex-wrap:wrap}}
 `;
 window.BOARD={
   init(ctx){X=ctx;esc=X.esc;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);homeEv($('v0'));reviewEv($('v5'));},
