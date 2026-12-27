@@ -922,14 +922,14 @@ const CHK='longform-studio.channels';
 const CH_BLANK={yt:null,n:'',desc:'',cat:'',preset:'',voice:'',vtone:'',tone:'',ending:'',brand:'',note:''};
 const CH_DEF={
  rento:{n:'렌토',desc:''},
- geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
+ geo_mkt:{yt:{id:'UCvRqj3ipiVKMCuRg3w7_Z5Q',name:'사장님 최고! 지오래빗'},n:'지오래빗 마케팅',desc:'가게 사장님을 위한 마케팅 이야기',tone:'친근한 존댓말',ending:'사장님 최고!',brand:'지오래빗 플레이스 마케팅',ban:['순위'],note:'시청자는 동네 가게 사장님이야. 사장님에게 직접 말하듯 써.'},
  geo_biz:{n:'지오래빗 비즈',desc:''}};
 const chSaved=()=>{try{return JSON.parse(localStorage.getItem(CHK)||'{}')||{}}catch{return{}}};
 const chAll=()=>{const sv=chSaved(),o={};for(const k of Object.keys(CH_DEF))if(!(sv[k]&&sv[k].gone))o[k]={...CH_BLANK,...CH_DEF[k],...(sv[k]||{})};for(const [k,v] of Object.entries(sv))if(!CH_DEF[k]&&v&&!v.gone)o[k]={...CH_BLANK,...v};return o};
 const chGet=k=>k?chAll()[k]||null:null;
 const chSave=(k,v)=>{const sv=chSaved();sv[k]=v;try{localStorage.setItem(CHK,JSON.stringify(sv))}catch{}window.GDS&&GDS.poke(1)};
 const prjOf=p=>p&&p.chan&&chGet(p.chan)?p.chan:'-';
-const chRule=()=>{const c=chGet(P&&P.chan);if(!c)return '';const t=[c.desc&&`프로젝트 소개: ${c.desc}`,c.note,c.ending&&`마지막 장면 내레이션은 반드시 「${c.ending}」로 끝내.`].filter(Boolean);
+const chRule=()=>{const c=chGet(P&&P.chan);if(!c)return '';const t=[c.desc&&`프로젝트 소개: ${c.desc}`,c.note,(c.ban||[]).length&&`${c.ban.join(', ')} 이야기는 절대 쓰지 마. 원문에 있어도 빼고, 「${c.ban[0]}와는 상관없다」 같은 말도 쓰지 마.`,c.ending&&`마지막 장면 내레이션은 반드시 「${c.ending}」로 끝내.`].filter(Boolean);
   return t.length?`\n\n[프로젝트 「${c.n}」 지침 — 이 프로젝트 영상에만 해당하고, 다른 규칙과 겹치면 이 지침을 따라]\n${t.map(x=>'- '+x).join('\n')}`:''};
 const introOf=()=>catOf(P).intro+chRule();
 /* 모든 영상 종류의 기본 테마. 글꼴은 어느 테마든 프리텐다드로 시작해요 */
@@ -3544,7 +3544,11 @@ ${newsOn()?'- 영상 맨 앞에 날짜 인사와 제목을 말하는 장면이 �
 - 첫 문장은 시청자가 겪는 일이나 뜻밖의 사실로 시작해. 끝은 오늘 해 볼 한 가지나 기억할 한 가지로 맺어.
 - 말투: ${v?`${v.t.replace(/[.\s]+$/,'')}.${v.yo?' ~요, ~죠, ~거든요를 섞어 옆에서 이야기하듯 써.':' ~습니다로 끝맺고 ~요 체는 쓰지 마.'}`:'지금 글의 말투와 끝맺음을 그대로 이어 가.'} 같은 끝맺음이 세 번 넘게 이어지지 않게 해.${VERT()?'\n- 세로 쇼츠야. 첫 문장에서 바로 붙잡고, 한 가지 이야기만 짧고 빠르게 끝내.':''}
 - 제목, 소제목, 번호, 괄호 설명, 화면 지시, 마크다운은 쓰지 마. 말할 문장만 문단으로 써.`};
-const cleanStory=t=>String(t||'').replace(/```\w*/g,'').replace(/\*\*/g,'').replace(/^\s*(#+|[-•]|\d+[.)])\s+/gm,'').replace(/\n{3,}/g,'\n\n').trim();
+/* 프로젝트에서 금지한 말(ban)이 든 문장은 AI가 써도 빼요 */
+const banCut=t=>{const b=(chGet(P&&P.chan)||{}).ban||[];return b.length?String(t||'').split('\n').map(l=>b.some(x=>l.includes(x))?sentencesRaw(l).filter(x=>!b.some(y=>x.includes(y))).join(' '):l).join('\n').replace(/\n{3,}/g,'\n\n').trim():t};
+const sentencesRaw=l=>l.split(/(?<=[.?!…][”’"'」』)]*)\s+/).filter(Boolean);
+const cleanStory=t=>banCut(cleanStory0(t));
+const cleanStory0=t=>String(t||'').replace(/```\w*/g,'').replace(/\*\*/g,'').replace(/^\s*(#+|[-•]|\d+[.)])\s+/gm,'').replace(/\n{3,}/g,'\n\n').trim();
 /* 아직 제목을 정하지 않은 영상: 「새 영상」, 「새 영상 3」, 템플릿으로 시작한 「새 영상 (플레이스 뉴스)」 */
 const noTitle=()=>!String(P.title||'').trim()||/^새 영상( \d+| \(.*\))?$/.test(P.title.trim())||P.title===sample().title;
 async function writeStory(){
@@ -3670,6 +3674,9 @@ function safeScene(x,s,ok,keep){
   const main={title:'headline',focus:'headline',question:'q',quote:'q',search:'query'}[r.tpl];
   return main&&!String(f[main]||'').trim()?plain:r;
 }
+/* 같은 프로젝트의 최근 영상에서 되풀이한 화면: 절반 넘는 영상에 나온 것만 많이 나온 순서로 */
+const tplOften=()=>{const l=Object.values(lsGet()).filter(p=>p&&P&&p.id!==P.id&&!p.isSample&&(p.chan||'')===(P.chan||'')&&(p.scenes||[]).length>3).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,8),c={};if(l.length<2)return [];
+  l.forEach(p=>new Set(p.scenes.slice(1,-1).map(s=>s.tpl)).forEach(k=>{if(TPL[k]&&!['title','image','cat','shot'].includes(k))c[k]=(c[k]||0)+1}));return Object.entries(c).filter(([,n])=>n>l.length/2).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0])};
 const sceneRule=vis=>{const c=catOf(P),ai=vis==='ai',tp=c.tpls.filter(k=>k!=='image');
   return `너는 내레이션 영상의 화면 디자이너야. 이미 다 쓴 시나리오를 장면으로 묶고, 장면마다 화면을 골라. 시나리오 문장은 바꾸지 않아.
 쓸 수 있는 화면 템플릿:
@@ -3689,7 +3696,7 @@ ${a.map((x,i)=>`${i+1}. ${x.alt}`).join('\n')}
 - 문장에 영수증 리뷰, 쿠폰, 예약, 메뉴판처럼 눈에 보이는 것이 나오면 글자만 쓰지 말고 focus·iconrow·flow의 아이콘${artPhotos().length?'이나 원고 사진':''}으로 그것을 보여 줘.
 - 문장을 통째로 옮기지 말고 핵심 낱말만 짧게. 화면만 봐도 뜻이 통하게.
 - 숫자 화면은 그 문장에 숫자가 있을 때만. 후기나 인용은 문장에 나온 것만.
-- 같은 템플릿을 두 번 잇달아 쓰지 말고, title과 focus는 합쳐서 전체의 4분의 1을 넘기지 마. 되도록 여러 템플릿을 골고루 써.
+- 같은 템플릿을 두 번 잇달아 쓰지 말고, title과 focus는 합쳐서 전체의 4분의 1을 넘기지 마. 되도록 여러 템플릿을 골고루 써.${(l=>l.length?`\n- 최근 영상마다 되풀이한 화면: ${l.join(', ')}. 시청자가 늘 같은 화면을 보지 않게, 같은 뜻을 보여 줄 다른 템플릿이 있으면 그것을 먼저 써. 이 화면들은 합쳐서 두 번까지만.`:'')(tplOften())}
 - ${c.tips}
 ${vis==='rich'?`- 「입체 모션」 화면이야. chat의 상대 말에서 핵심 낱말을 {중괄호}로 감싸면 카드로 튀어나와.
 - 영상에서 가장 중요한 한마디 장면 1개에만 "big":true를 붙여. 이때 tpl은 title.
