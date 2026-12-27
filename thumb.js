@@ -4,7 +4,7 @@
 const W=1080,H=1920,INK='#1F2A44',BLUE='#3A63E6',MUTE='#5B6475',FF="Pretendard,'Noto Sans KR',sans-serif";
 /* 틀: 기본 · 흰 바탕 · 신문 · 초록파랑 · 꽉 찬 글자 · 말풍선 · 방송 자막 */
 const STS=[['base','기본'],['white','흰 바탕'],['paper','신문'],['grad','초록파랑'],['full','꽉 찬 글자'],['bubble','말풍선'],['cast','방송 자막']];
-const ARTS=['empty','grid','ask','list','change','chat'];
+const ARTS=['empty','grid','ask','list','change','chat','fill'];
 function draw(cv,o){
   cv.width=W;cv.height=H;const c=cv.getContext('2d');
   const font=(s,w=900,ls=-.04)=>{c.font=`${w} ${s}px ${FF}`;c.letterSpacing=(s*ls).toFixed(2)+'px'};
@@ -21,7 +21,9 @@ function draw(cv,o){
     c.strokeStyle=BLUE;c.lineWidth=11;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(W/2,y+176);c.lineTo(W/2,y+232);c.moveTo(W/2-26,y+206);c.lineTo(W/2,y+232);c.lineTo(W/2+26,y+206);c.stroke();c.lineCap='butt';text(a.b||'',W/2,y+330,104,INK,{max:848})}
   else if(a.k==='chat'){const q=a.q||'?',r=a.a||'…',f1=fit(q,100,760),w1=c.measureText(q).width+112;box(W-X-w1,y,w1,194,[48,48,8,48],CARD);text(q,W-X-w1/2,y+97,f1,INK);
     const f2=fit(r,100,760),w2=c.measureText(r).width+112;box(X,y+226,w2,194,[48,48,48,8],BLUE);text(r,X+w2/2,y+323,f2,'#fff')}
-  else{box(X,y,CW,350,36,CARD);text(a.t||'우리 가게',X+52,y+102,92,INK,{al:'left',max:848});for(let i=0;i<3;i++)dash(X+52+i*290.6,y+190,266.6,112,52)}
+  else{box(X,y,CW,350,36,CARD);text(a.t||'우리 가게',X+52,y+102,92,INK,{al:'left',max:848});const it=a.k==='fill'?a.i||[]:[];
+    if(it.length){const n=it.length,w=(CW-72-(n-1)*14)/n,f=Math.min(...it.map(t=>fit(t,72,w-36)));it.forEach((t,i)=>{const x=X+36+i*(w+14);box(x,y+184,w,126,60,grd(x,0,x+w,0));text(t,x+w/2,y+247,f,'#fff')})}
+    else for(let i=0;i<3;i++)dash(X+52+i*290.6,y+190,266.6,112,52)}
   }
   const grd=(x0,y0,x1,y1,a='#0FA958',b='#3A63E6')=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g};
   const LN=(o.lines||[]).slice(0,3),HL=o.hl>=0&&o.hl<LN.length?o.hl:LN.length-1,size=(s,max)=>Math.min(s,...LN.map(t=>fit(t,s,max)));
@@ -83,7 +85,7 @@ window.THUMB={draw,ready,STS,styles,
   async blob(o){await ready();const cv=document.createElement('canvas');draw(cv,o);return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no({message:'썸네일 그림을 만들지 못했어요'}),'image/png'))},
   /* AI가 준 값을 그릴 수 있는 모양으로 정리해요 */
   safe(t){const lines=(Array.isArray(t&&t.lines)?t.lines:[]).map(x=>S(x,14)).filter(Boolean).slice(0,3);if(!lines.length)return null;const a=t.art||{},k=ARTS.includes(a.k)?a.k:'empty';
-    return {lines,...(STS.some(x=>x[0]===t.st)?{st:t.st}:{}),hl:Number.isInteger(t.hl)&&t.hl>=0&&t.hl<lines.length?t.hl:lines.length-1,art:{k,t:S(a.t,12),v:S(a.v,8),a:S(a.a,14),b:S(a.b,14),q:S(a.q,12)}}},
+    return {lines,...(STS.some(x=>x[0]===t.st)?{st:t.st}:{}),hl:Number.isInteger(t.hl)&&t.hl>=0&&t.hl<lines.length?t.hl:lines.length-1,art:{k,t:S(a.t,12),v:S(a.v,8),a:S(a.a,14),b:S(a.b,14),q:S(a.q,12),...(k==='fill'?{i:(Array.isArray(a.i)?a.i:[]).map(x=>S(x,8)).filter(Boolean).slice(0,3)}:{})}}},
   /* 문장 칸에서 고친 글을 넣어요. 비었으면 그대로 두고 false */
   edit(t,v){const l=String(v).split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3);if(!l.length)return false;const last=t.hl>=t.lines.length-1;t.lines=l;t.hl=last?l.length-1:Math.min(t.hl,l.length-1);return true},
   /* AI를 못 쓸 때: 제목을 세 줄로 나눠요 */
