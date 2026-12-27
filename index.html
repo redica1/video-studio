@@ -652,7 +652,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=9"></script>
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
-<script src="board.js?v=17"></script>
+<script src="board.js?v=18"></script>
 <script src="thumb.js?v=5"></script>
 <script src="yt.js?v=9"></script>
 <script src="tpls.js?v=7"></script><script src="caps.js?v=1"></script>
@@ -3214,7 +3214,7 @@ async function hookAsk(text){const o=await ask(`${writerOf()}\n\n[영상 제목]
 - art는 문장 아래 그림. 내용에 맞는 것을 고르고, 글은 대본에 나온 낱말로 짧게:
   {"k":"empty","t":"이름"} 이름 아래 빈칸 3개(사라짐·비어 있음) · {"k":"fill","t":"이름","i":["","",""]} 이름 아래 새로 생긴 것 2~3개, 하나에 6자 이내(추가됨·늘어남) · {"k":"grid"} 테이블 배치도에 물음표 · {"k":"ask","t":"이름","v":"? : ??"} 큰 물음표나 짧은 값 · {"k":"list","t":"이름"} 목록에서 줄이 빠짐 · {"k":"change","a":"전","b":"후"} 바뀜 · {"k":"chat","q":"손님 질문","a":"짧은 대답"} 대화
 JSON 하나만 출력: {"thumbs":[{"lines":["",""],"hl":1,"art":{"k":"ask","t":"","v":""}}]}`);return Array.isArray(o.thumbs)?o.thumbs:[]}
-YTUP.init({pk:()=>prjOf(P),prjYt,setPrjYt:(k,y)=>{const v=chGet(k);if(v)chSave(k,{...v,yt:{id:y.id,name:y.name}})},P:()=>P,cid:()=>gGet().gdCid,done:y=>{P.yt=y;touch()},keep:c=>{P.ytCap=c;touch()},keepTh:t=>{P.ytTh=JSON.parse(JSON.stringify(t));touch()},
+YTUP.init({pk:()=>prjOf(P),prjYt,setPrjYt:(k,y)=>{const v=chGet(k);if(v)chSave(k,{...v,yt:{id:y.id,name:y.name}})},P:()=>P,cid:()=>gGet().gdCid,done:y=>{const o=P.yt||{};P.yt={...y,first:o.first||o.at||y.at};touch()},keep:c=>{P.ytCap=c;touch()},keepTh:t=>{P.ytTh=JSON.parse(JSON.stringify(t));touch()},
   thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
   thumbs:()=>hookAsk(P.scenes.map(narNorm).filter(Boolean).join('\n')),
   title:()=>{const n=newsOn()&&newsSt().name.replace(/^(네이버|지오래빗)\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
