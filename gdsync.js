@@ -10,6 +10,8 @@ const CID_DEF='603964053161-40bauc23v0dk5q8cbh0fvelrr82rvp05.apps.googleusercont
 const ROOT='1_nIyOHFtFxYXXNHksNywC-zTojQZftWz'; /* 내 드라이브 > 클로드 > 동영상프로젝트 */
 const DIRN='08_웹앱저장', MEDN='소재', FALLBACK='동영상프로젝트 웹앱저장';
 const S_DRIVE='https://www.googleapis.com/auth/drive', S_APP='https://www.googleapis.com/auth/drive.appdata';
+/* 유튜브 읽기: 영상 목록의 조회수·좋아요·댓글 수. 허용하지 않아도 드라이브 저장은 그대로 돼요 */
+const S_YT='https://www.googleapis.com/auth/youtube.readonly', YT='https://www.googleapis.com/youtube/v3/';
 const API='https://www.googleapis.com/drive/v3/', UP='https://www.googleapis.com/upload/drive/v3/files';
 const GSI='https://accounts.google.com/gsi/client';
 const LK={on:'vs.gd.on',tok:'vs.gd.tok',dir:'vs.gd.dir',map:'vs.gd.map',med:'vs.gd.med',set:'vs.gd.set',last:'vs.gd.last',who:'vs.gd.who'};
@@ -72,7 +74,7 @@ async function token(interactive,renew){
   if(!interactive)throw {auth:true,message:'드라이브 연결이 끊겼어요'};
   if(!window.google?.accounts?.oauth2)await loadJs(GSI);
   return new Promise((ok,no)=>{
-    const tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:S_DRIVE+' '+S_APP,login_hint:lj(LK.who,'')||undefined,
+    const tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:[S_DRIVE,S_APP,S_YT].join(' '),login_hint:lj(LK.who,'')||undefined,
       callback:r=>{if(r.error){no({message:'구글 로그인을 하지 못했어요 ('+r.error+')'});return}
         if(!google.accounts.oauth2.hasGrantedAllScopes(r,S_DRIVE,S_APP)){no({message:'드라이브 권한 체크 칸을 모두 켜 주세요'});return}
         tok=r.access_token;exp=Date.now()+(+r.expires_in||3600)*1000;ls(LK.tok,{tok,exp});ok(tok)},
@@ -87,6 +89,11 @@ async function api(path,opt={}){
   return r;
 }
 const aj=async(p,o)=>(await api(p,o)).json();
+async function ytj(path){
+  const r=await fetch(YT+path,{headers:{Authorization:'Bearer '+await token(false)}}),j=await r.json().catch(()=>({}));
+  if(r.ok)return j;const e=j.error||{};
+  throw {status:r.status,scope:r.status===403&&/insufficient/i.test(JSON.stringify([e.errors,e.details,e.message])),message:e.message||''};
+}
 const qs=q=>encodeURIComponent(q);
 /* 파일 올리기: 작으면 한 번에(multipart), 크면 이어 올리기(resumable) */
 async function upload(fid,meta,blob){
@@ -360,8 +367,9 @@ window.GDS={
     document.addEventListener('visibilitychange',()=>{if(!on()||!live())return;if(document.hidden)try{H.flush&&H.flush()}catch{}sync()})},
   mem,boot,del,ready,full,
   poke,sync,open:()=>openDlg(),
-  token:interactive=>token(interactive),
+  token:(interactive,renew)=>token(interactive,renew),
   json:path=>aj(path),
+  yt:path=>ytj(path),
   /* 드라이브에 있는 파일 내용을 받아요 (완성 영상 보기) */
   blob:async fid=>(await api(`files/${encodeURIComponent(fid)}?alt=media&supportsAllDrives=true`)).blob(),
   /* 완성된 파일을 「동영상프로젝트」 안의 폴더에 새 파일로 저장해요 (있던 파일은 덮어쓰지 않아요) */
