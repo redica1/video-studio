@@ -50,7 +50,8 @@ async function readFinals(){
 
 /* ---------- 유튜브: 올렸는지 · 조회수 · 좋아요 · 댓글 ---------- */
 const YCH=['UCvRqj3ipiVKMCuRg3w7_Z5Q']; /* 지오래빗 */
-const YS={ok:false,need:false,v:{},byT:{},at:0,run:false};
+const YS={ok:false,need:false,v:{},byT:{},ids:new Set(),at:0,run:false};
+const ytNew=()=>LIST.some(p=>p.yt&&p.yt.id&&!YS.ids.has(p.yt.id)); /* 아직 조회하지 않은 영상 */
 const ytN=t=>String(t||'').normalize('NFC').replace(/^\s*\[[^\]]*\]/,'').replace(/#\S+/g,'').replace(/[^\p{L}\p{N}]+/gu,'').toLowerCase();
 const ytIdOf=p=>p.yt&&p.yt.id||YS.byT[ytN(p.title)]||'';
 const ytLink=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|video)\/)([\w-]{11})(?![\w-])/)||[])[1]||'';
@@ -58,7 +59,7 @@ function ytLine(p){
   const id=ytIdOf(p);
   if(!id)return YS.ok?'<span>업로드 안 됨</span><button type="button" data-b="ytadd">링크 넣기</button>':'';
   const v=YS.v[id],pr=v?v.priv:p.yt&&p.yt.priv,n=(k,x)=>x==null?'':`${k} ${(+x).toLocaleString('ko-KR')}`;
-  if(YS.ok&&!v&&pr!=='private')return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>';
+  if(YS.ok&&!v&&pr!=='private'&&YS.ids.has(id))return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>';
   return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>`;
 }
 function ytDraw(){
@@ -67,7 +68,7 @@ function ytDraw(){
   const b=el.querySelector('[data-yton]');if(b)b.hidden=!YS.need;
 }
 async function ytLoad(force){
-  if(YS.run||!(window.GDS&&GDS.on&&GDS.yt)||(!force&&Date.now()-YS.at<60e3))return;
+  if(YS.run||!LIST.length||!(window.GDS&&GDS.on&&GDS.yt)||(!force&&!ytNew()&&Date.now()-YS.at<60e3))return;
   YS.run=true;
   try{
     const byT={},v={},ids=new Set(LIST.map(p=>p.yt&&p.yt.id).filter(Boolean));
@@ -78,10 +79,10 @@ async function ytLoad(force){
     const a=[...ids];
     for(let i=0;i<a.length;i+=50){const r=await GDS.yt(`videos?part=statistics,status&maxResults=50&id=${a.slice(i,i+50).join(',')}`);
       for(const x of r.items||[]){const s=x.statistics||{};v[x.id]={priv:x.status&&x.status.privacyStatus,view:s.viewCount,like:s.likeCount,com:s.commentCount}}}
-    Object.assign(YS,{v,byT,ok:true,need:false,at:Date.now()});
+    Object.assign(YS,{v,byT,ids,ok:true,need:false,at:Date.now()});
   }catch(e){if(e&&e.scope)YS.need=true;else console.warn('유튜브 읽기 실패',e)}
   finally{YS.run=false}
-  ytDraw();
+  ytDraw();if(YS.ok&&!YS.need&&YS.ids.size&&Date.now()-YS.at<5e3&&ytNew())ytLoad();
 }
 
 /* ---------- 영상 목록 ---------- */
