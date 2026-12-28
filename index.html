@@ -666,8 +666,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=19"></script>
-<script src="thumb.js?v=8"></script>
-<script src="yt.js?v=13"></script>
+<script src="thumb.js?v=9"></script>
+<script src="yt.js?v=14"></script>
 <script src="tpls.js?v=8"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -3658,7 +3658,7 @@ const hookSt=()=>{const el=$('wzTh')&&$('wzTh').querySelector('.wtst'),h=P.ytTh;
 const hookAf=()=>{const el=$('wzTh')&&$('wzTh').querySelector('.wtaf'),h=P.ytTh;if(el&&h&&h.list[h.sel])THUMB.fields(el,{...thBrand(),...h.list[h.sel]})};
 function hookDraw(){
   const el=$('wzTh');if(!el)return;const h=P.ytTh&&(P.ytTh.list||[]).length?P.ytTh:null,on=hookBusy===P.id,l=on||!h?[null,null,null]:h.list;
-  el.innerHTML=`<div class="wq">썸네일 <button class="btn sm" data-w="thre"${on?' disabled':''}>${h||on?'다시 만들기':'만들기'}</button></div>${h||on?`<div class="wths">${l.map((t,i)=>`<button type="button" data-w="thpick" data-i="${i}" aria-label="${esc(t?t.lines.join(' '):'썸네일 만드는 중')}" aria-pressed="${!!t&&i===h.sel}"${t?'':' disabled'}>${t?'<canvas></canvas>':'만드는 중…'}</button>`).join('')}</div>${on?'':`<div class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="wzThT" rows="3" aria-label="썸네일 문장">${esc(h.list[h.sel].lines.join('\n'))}</textarea><div class="wtaf" role="group" aria-label="그림 속 글"></div><button class="btn sm" data-w="thfix">도입을 이 문장에 맞추기</button>`}`:''}<div class="wq">시나리오</div>`;
+  el.innerHTML=`<div class="wq">썸네일 <button class="btn sm" data-w="thre"${on?' disabled':''}>${h||on?'다시 만들기':'만들기'}</button></div>${h||on?`<div class="wths">${l.map((t,i)=>`<button type="button" data-w="thpick" data-i="${i}" aria-label="${esc(t?t.lines.join(' '):'썸네일 만드는 중')}" aria-pressed="${!!t&&i===h.sel}"${t?'':' disabled'}>${t?'<canvas></canvas>':'만드는 중…'}</button>`).join('')}</div>${on?'':`<div class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="wzThT" rows="4" aria-label="썸네일 문장">${esc(h.list[h.sel].lines.join('\n'))}</textarea><div class="wtaf" role="group" aria-label="그림 속 글"></div><button class="btn sm" data-w="thfix">도입을 이 문장에 맞추기</button>`}`:''}<div class="wq">시나리오</div>`;
   if(h&&!on)THUMB.ready().then(()=>{el.querySelectorAll('.wths canvas').forEach((c,i)=>h.list[i]&&THUMB.draw(c,{...thBrand(),...h.list[i]}));hookSt()});
   if(h&&!on)hookAf();
 }
