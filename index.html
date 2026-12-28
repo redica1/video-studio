@@ -195,6 +195,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .wz-prog{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
 .wz-prog span{font-size:12px;font-weight:700;color:var(--mute);background:var(--bg);border-radius:999px;padding:3px 10px}
 .wz-prog span.on{background:var(--ac);color:#fff}.wz-prog .ok{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:999px;padding:3px 10px;color:var(--ac);background:var(--acs);cursor:pointer}.wz-prog .ok:hover{text-decoration:underline}
+.wtaf{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.wtaf[hidden]{display:none}.wtaf input[type=text]{flex:1 1 130px;min-width:0;width:auto!important}.wtaf label{display:flex;align-items:center;gap:8px;min-height:44px;padding-right:6px;font-size:16px;font-weight:700;cursor:pointer}.wtaf [type=checkbox]{width:20px!important;height:20px;margin:0;accent-color:var(--ac)}
 .wq{font-size:16px;font-weight:800;margin:18px 0 8px}
 .opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 14px;margin-top:8px;cursor:pointer}
 .opt:hover{border-color:var(--mute)}.opt[aria-pressed=true]{border-color:var(--ac);background:var(--acs)}
@@ -665,8 +666,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=8"></script>
 <script src="quick.js?v=4"></script>
 <script src="board.js?v=19"></script>
-<script src="thumb.js?v=7"></script>
-<script src="yt.js?v=12"></script>
+<script src="thumb.js?v=8"></script>
+<script src="yt.js?v=13"></script>
 <script src="tpls.js?v=8"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -3428,7 +3429,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='fix') runAi(b,()=>fixStory());
   else if(a==='picrm'){picsOf().splice(+b.dataset.i,1);touch();picsDraw()}
   else if(a==='thre') hookMake();
-  else if(a==='thst'){const h=P.ytTh,t=h.list[h.sel];t.st=b.dataset.st;touch();hookSt();const c=$('wzTh').querySelector(`.wths [data-i="${h.sel}"] canvas`);if(c)THUMB.draw(c,{...thBrand(),...t})}
+  else if(a==='thst'){const h=P.ytTh,t=h.list[h.sel];t.st=b.dataset.st;touch();hookSt();hookAf();const c=$('wzTh').querySelector(`.wths [data-i="${h.sel}"] canvas`);if(c)THUMB.draw(c,{...thBrand(),...t})}
   else if(a==='thpick'){P.ytTh.sel=+b.dataset.i;touch();hookDraw();$('wzTh').querySelector(`[data-i="${b.dataset.i}"]`).focus()}
   else if(a==='thfix'){const t=P.ytTh&&P.ytTh.list[P.ytTh.sel];if(t)runAi(b,()=>fixStory(`이 영상의 썸네일 문장은 「${t.lines.join(' ')}」야. 이 문장을 보고 누른 사람이 첫마디부터 바로 그 이야기를 듣도록 맨 앞 한두 문장만 고쳐. 썸네일 문장을 그대로 되풀이하지는 마. 이미 잘 이어지면 고치지 말고 그대로 내 줘.`))}
   else if(a==='scenes') runAi(b,makeScenes);
@@ -3654,12 +3655,14 @@ async function hookMake(){
   finally{if(hookBusy===id)hookBusy='';if(P.id===id)hookDraw()}
 }
 const hookSt=()=>{const el=$('wzTh')&&$('wzTh').querySelector('.wtst'),h=P.ytTh;if(el&&h&&h.list[h.sel])THUMB.styles(el,{...thBrand(),...h.list[h.sel]},'data-w="thst"')};
+const hookAf=()=>{const el=$('wzTh')&&$('wzTh').querySelector('.wtaf'),h=P.ytTh;if(el&&h&&h.list[h.sel])THUMB.fields(el,{...thBrand(),...h.list[h.sel]})};
 function hookDraw(){
   const el=$('wzTh');if(!el)return;const h=P.ytTh&&(P.ytTh.list||[]).length?P.ytTh:null,on=hookBusy===P.id,l=on||!h?[null,null,null]:h.list;
-  el.innerHTML=`<div class="wq">썸네일 <button class="btn sm" data-w="thre"${on?' disabled':''}>${h||on?'다시 만들기':'만들기'}</button></div>${h||on?`<div class="wths">${l.map((t,i)=>`<button type="button" data-w="thpick" data-i="${i}" aria-label="${esc(t?t.lines.join(' '):'썸네일 만드는 중')}" aria-pressed="${!!t&&i===h.sel}"${t?'':' disabled'}>${t?'<canvas></canvas>':'만드는 중…'}</button>`).join('')}</div>${on?'':`<div class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="wzThT" rows="3" aria-label="썸네일 문장">${esc(h.list[h.sel].lines.join('\n'))}</textarea><button class="btn sm" data-w="thfix">도입을 이 문장에 맞추기</button>`}`:''}<div class="wq">시나리오</div>`;
+  el.innerHTML=`<div class="wq">썸네일 <button class="btn sm" data-w="thre"${on?' disabled':''}>${h||on?'다시 만들기':'만들기'}</button></div>${h||on?`<div class="wths">${l.map((t,i)=>`<button type="button" data-w="thpick" data-i="${i}" aria-label="${esc(t?t.lines.join(' '):'썸네일 만드는 중')}" aria-pressed="${!!t&&i===h.sel}"${t?'':' disabled'}>${t?'<canvas></canvas>':'만드는 중…'}</button>`).join('')}</div>${on?'':`<div class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="wzThT" rows="3" aria-label="썸네일 문장">${esc(h.list[h.sel].lines.join('\n'))}</textarea><div class="wtaf" role="group" aria-label="그림 속 글"></div><button class="btn sm" data-w="thfix">도입을 이 문장에 맞추기</button>`}`:''}<div class="wq">시나리오</div>`;
   if(h&&!on)THUMB.ready().then(()=>{el.querySelectorAll('.wths canvas').forEach((c,i)=>h.list[i]&&THUMB.draw(c,{...thBrand(),...h.list[i]}));hookSt()});
+  if(h&&!on)hookAf();
 }
-$('wiz').addEventListener('input',e=>{if(e.target.id!=='wzThT'||!P.ytTh)return;const h=P.ytTh,t=h.list[h.sel];if(!THUMB.edit(t,e.target.value))return;
+$('wiz').addEventListener('input',e=>{const af=e.target.dataset.af!=null;if(e.target.id!=='wzThT'&&!af||!P.ytTh)return;const h=P.ytTh,t=h.list[h.sel];if(af){THUMB.setArt(t,e.target);if(e.target.type==='checkbox'){hookAf();$('wzTh').querySelector('[data-af=off]').focus()}}else if(!THUMB.edit(t,e.target.value))return;
   const c=$('wzTh').querySelector(`[data-i="${h.sel}"] canvas`);if(c)THUMB.draw(c,{...thBrand(),...t});hookSt();touch()});
 /* 고친 글이 망가져서 오면 앞서 쓴 글을 그대로 써요 */
 async function rereadStory(w,text,given,truth,more,label){
