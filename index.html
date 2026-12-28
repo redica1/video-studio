@@ -3922,6 +3922,52 @@ ${list.map((s,i)=>`${i}. ${s.narration||'(말 없음)'} (${D(s).toFixed(1)}초)`
   for(const x of j.scenes||[]){const i=+x.i,p=+x.p;if(!out[i]||!ps[p])continue;const b=Array.isArray(x.box)&&x.box.length===4&&x.box.every(v=>v>=0&&v<=1)&&x.box[2]>.03&&x.box[3]>.03?x.box.map(Number):null;out[i]={p,box:b,move:PH_MV[x.move]?x.move:'in'}}
   return out;
 }
+/* 뉴스 영상: 사진을 어두운 바탕 위 카드로 올리고, 말에 맞춰 옮겨 가며 확대·테두리로 짚어요 (화면 확대 s.shot).
+   AI는 맞는 장면과 짚을 곳만 고르고, 카메라 자리는 여기서 계산해요 */
+const phB=b=>{if(!Array.isArray(b)||b.length!==4)return null;const [y0,x0,y1,x1]=b.map(v=>cl(+v/1000));return x1-x0>.01&&y1-y0>.005?[x0,y0,x1-x0,y1-y0]:null};
+/* w·h: 자른 사진 크기, steps: [{at,box:[왼쪽,위,너비,높이] 0~1,tap}] */
+function phShot(w,h,steps){
+  const v=VERT(),W=v?960:1240,Hc=v?Math.round(Math.max(420,Math.min(860,W*h/w))):640,vw0=Math.min(w,h*W/Hc),vh=x=>x*Hc/W,min=Math.min(vw0,Math.max(440,vw0*.6));
+  const at=(x,cx,cy)=>[Math.max(0,Math.min(w-x,cx-x/2)),Math.max(0,Math.min(h-vh(x),cy-vh(x)/2)),x].map(Math.round);
+  const list=steps.map((s,i)=>{const b=s.box&&[s.box[0]*w,s.box[1]*h,s.box[2]*w,s.box[3]*h],x=!i||!b?vw0:Math.max(min,Math.min(vw0,b[2]*1.25),Math.min(vw0,b[3]*1.3*W/Hc));
+    const o={v:b?at(x,b[0]+b[2]/2,b[1]+b[3]/2):at(vw0,w/2,i?h:0)};if(i)o.at=s.at||'';if(b){const g=[Math.max(b[0],o.v[0]+14),Math.max(b[1],o.v[1]+14)];g.push(Math.min(b[0]+b[2],o.v[0]+x-14)-g[0],Math.min(b[1]+b[3],o.v[1]+vh(x)-14)-g[1]);if(g[2]>10&&g[3]>10)o.r=g.map(Math.round)}
+    if(s.tap&&o.r)o.tap=1;return o});
+  return {w:Math.round(w),h:Hc,list}}
+const phNews=()=>{const n=P.scenes.length,mid=P.scenes.filter((s,i)=>i&&i<n-1&&s.tpl!=='cal'),e=mid.filter(s=>!s.img&&!hasCuts(s));return e.length?e:mid.length?mid:[...P.scenes]};
+const phSteps=s=>Math.max(2,Math.min(5,Math.round(D(s)/1.6)));
+async function phNewsAsk(list,ps,btn){
+  const parts=[];for(const p of ps)parts.push({inlineData:{mimeType:'image/jpeg',data:await phB64(await phJpg(p.bm,0,0,p.bm.width,p.bm.height,1400,.85))}});
+  const r=await gemini(`너는 뉴스 영상 편집자야. 첨부한 사진 ${ps.length}장을 말이 맞는 장면에 넣고, 말에 맞춰 사진의 어디를 짚을지 정해. 사진 번호는 첨부 순서대로 0부터야.
+영상 제목: ${P.title||''}
+
+[장면]
+${list.map((s,i)=>`${i}. ${s.narration||'(말 없음)'} (${D(s).toFixed(1)}초, 최대 ${phSteps(s)}단계)`).join('\n')}
+
+[규칙]
+- 사진 내용과 말이 맞는 장면만 골라. 맞지 않는 장면은 빼. 사진마다 한 장면에는 꼭 넣고, 한 장면에는 사진 하나만.
+- 모든 자리는 [위, 왼쪽, 아래, 오른쪽] 0~1000, 사진 전체 기준.
+- crop: 그 장면에 필요한 화면 하나만. 사진에 휴대폰 화면이 여러 개면 말에 맞는 하나를 고르고, 사진 위의 큰 제목과 바깥 여백은 빼. 확대해서 띄운 상자가 화면 밖으로 나와 있으면 그 상자까지 넣어. 실제 사진이면 전체.
+- title: 장면 제목 12자 이내, 핵심어 하나는 {중괄호}.
+- steps: 말하는 순서대로 짚을 곳 2단계 이상. 첫 단계는 처음 보여 줄 곳. 둘째부터 at에 그때 말하는 낱말을 장면의 말에서 그대로 옮겨 적어. box는 짚을 것에 딱 맞게. 마지막은 가장 중요한 낱말이나 숫자.
+- tap: 가장 중요한 단계 하나만 true.
+JSON 하나만 출력: {"scenes":[{"i":0,"p":0,"crop":[0,0,1000,1000],"title":"","steps":[{"at":"","box":[0,0,0,0],"tap":false}]}]}`,null,{parts,onTick:n=>{btn.textContent=`사진 배치하는 중… ${n}초`}});
+  const j=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1)),used=new Set(),out=[];
+  for(const x of j.scenes||[]){const s=list[+x.i];if(!s||!ps[+x.p]||used.has(+x.i))continue;used.add(+x.i);
+    let c=phB(x.crop)||[0,0,1,1];if(c[2]<.12||c[3]<.12)c=[0,0,1,1];const N=String(s.narration||''),seen=new Set();let pos=0,tap=0;
+    const steps=(Array.isArray(x.steps)?x.steps:[]).map((q,i)=>{const b=phB(q&&q.box);if(!b)return null;
+      const l=Math.max(b[0],c[0]),u=Math.max(b[1],c[1]),w=Math.min(b[0]+b[2],c[0]+c[2])-l,h=Math.min(b[1]+b[3],c[1]+c[3])-u;if(w<=.005||h<=.003)return null;
+      const at=String(q.at||'').trim();if(i){const k=at?N.indexOf(at,pos):-1;if(k<0||seen.has(at))return null;pos=k+1;seen.add(at)}
+      return {at,box:[(l-c[0])/c[2],(u-c[1])/c[3],w/c[2],h/c[3]],tap:!!(q.tap&&!tap++)}}).filter(Boolean).slice(0,phSteps(s));
+    out.push({s,p:+x.p,c,title:String(x.title||'').trim().slice(0,20),steps})}
+  if(!out.length)throw {message:'맞는 장면이 없어요'};
+  return out}
+/* AI가 안 될 때: 가운데 장면에 순서대로, 위에서 아래로 훑어요 */
+const phNewsEven=(list,ps)=>ps.slice(0,list.length).map((_,p,a)=>({s:list[Math.floor((p+.5)*list.length/a.length)],p,c:[0,0,1,1],title:'',steps:[]}));
+async function phNewsPut(plan,ps,pid){
+  const made=[];for(const a of plan){const b=ps[a.p].bm,[x,y,w,h]=[a.c[0]*b.width,a.c[1]*b.height,a.c[2]*b.width,a.c[3]*b.height],m=Math.min(1,2400/Math.max(w,h));
+    const st=a.steps.length>1?a.steps:a.steps.length?[{},a.steps[0]]:[{},{}];made.push({...a,k:await phStore(await phJpg(b,x,y,w,h,2400,.92)),shot:phShot(w*m,h*m,st)})}
+  if(P.id!==pid)throw {message:'다른 영상으로 바뀌어서 사진을 넣지 않았어요'};
+  for(const a of made){const s=a.s;if(!P.scenes.includes(s))continue;setMode(s,'tpl');s.media='motion';s.tpl='shot';s.f={title:a.title};s.img={k:a.k};s.shot=a.shot;for(const k of ['imgPos','imgFit','imgMv','footOnly','_mtpl','_mf'])delete s[k]}}
 async function phMany(files){
   const fs=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   if(!fs.length||busy)return;
@@ -3931,6 +3977,9 @@ async function phMany(files){
     for(const f of fs.slice(0,40)){try{ps.push({name:f.name,bm:await createImageBitmap(f)})}catch{bad++}}
     if(!ps.length)throw {message:'사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요'};
     const empty=P.scenes.filter(s=>!s.img&&!hasCuts(s)),list=empty.length?empty:[...P.scenes],old=JSON.parse(JSON.stringify(P.scenes));
+    if(newsOn()){const nl=phNews();let np,ok=true;try{np=await phNewsAsk(nl,ps,btn)}catch(e){console.warn('사진 배치 AI 실패',e);ok=false;np=phNewsEven(nl,ps)}
+      btn.textContent='장면에 넣는 중…';await phNewsPut(np,ps,pid);const left=ps.length-new Set(np.map(a=>a.p)).size;ps.forEach(p=>p.bm.close&&p.bm.close());touch();renderThumbs();renderList();
+      toast(`${ok?'사진을 말에 맞춰 넣었어요':'AI 연결이 안 돼서 순서대로 넣었어요'}${left>0?` · 넣지 못한 사진 ${left}장`:''}${bad?` · 못 읽은 사진 ${bad}장`:''}`,'되돌리기',()=>{if(P.id!==pid)return;P.scenes=old;touch();renderThumbs();renderList()});return}
     let plan,ai=true;try{plan=await phAsk(list,ps,btn)}catch(e){console.warn('사진 배치 AI 실패',e);ai=false;plan=phEven(list.length,ps.length)}
     btn.textContent='장면에 넣는 중…';const keys={};
     for(const a of plan){const b=ps[a.p].bm,id=a.p+'|'+(a.box||'');if(keys[id])continue;const q=a.box?phBox(b,a.box):[0,0,b.width,b.height];keys[id]=await phStore(await phJpg(b,...q,2400,.88))}
