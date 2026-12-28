@@ -3580,7 +3580,7 @@ function artPhotos(){
     const alt=m[1].trim();if(!alt||!/^https?:/.test(u)||/\.svg(\?|$)/i.test(u)||seen.has(u))continue;seen.add(u);out.push({alt,url:u})}
   return out.slice(0,24)}
 const artFit=bm=>!VERT()&&bm.width>=1200&&bm.width/bm.height>1.5&&bm.width/bm.height<2?'cover':'card';
-async function artPut(s,ph){const own=ph.k&&await idbGet(ph.k),bm=await createImageBitmap(own&&own.blob||await srcBlob({url:ph.url})),k=own&&own.blob?ph.k:await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.9));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.imgFit=artFit(bm)}
+async function artPut(s,ph,fresh){const own=ph.k&&await idbGet(ph.k),bm=await createImageBitmap(own&&own.blob||await srcBlob({url:ph.url}));if(newsOn()){await phNewsOne(s,bm,fresh);return}const k=own&&own.blob?ph.k:await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.9));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.imgFit=artFit(bm)}
 async function topicMat(w){
   const u=(`${w.topic||''} ${w.extra||''}`.match(/https?:\/\/[^\s<>"')\]]+/)||[])[0];
   return u?readUrl(u,'참고할 글을 읽고 있어요…'):'';
@@ -3825,7 +3825,8 @@ async function makeScenes(){
     return s});
   /* 원고 사진 넣기 */
   const arts=artPhotos(),usedA=new Set();let pics=0,miss=0;
-  for(const [i,{x}] of all.entries()){const j=x?Math.floor(+x.photo)-1:-1;if(!arts[j]||usedA.has(j))continue;usedA.add(j);say('원고 사진을 넣고 있어요…');try{await artPut(scenes[i],arts[j]);pics++}catch{miss++}samePrj(id)}
+  const put=[];for(const [i,{x}] of all.entries()){const j=x?Math.floor(+x.photo)-1:-1;if(!arts[j]||usedA.has(j)||newsOn()&&scenes[i].tpl==='cal')continue;usedA.add(j);put.push([scenes[i],arts[j]])}
+  if(put.length){say('원고 사진을 넣고 있어요…');for(let i=0;i<put.length;i+=4){await Promise.all(put.slice(i,i+4).map(([s,a])=>artPut(s,a,true).then(()=>pics++,()=>miss++)));samePrj(id)}}
   const left=picsOf().filter((p,i)=>!usedA.has(i)).length;
   P.flow={...P.flow,ok:0}; /* 장면을 새로 나누면 콘티도 다시 확정해요 */
   varyBg(scenes,vis==='rich');
@@ -3935,7 +3936,7 @@ function phShot(w,h,steps){
   return {w:Math.round(w),h:Hc,list}}
 const phNews=()=>{const n=P.scenes.length,mid=P.scenes.filter((s,i)=>i&&i<n-1&&s.tpl!=='cal'),e=mid.filter(s=>!s.img&&!hasCuts(s));return e.length?e:mid.length?mid:[...P.scenes]};
 const phSteps=s=>Math.max(2,Math.min(5,Math.round(D(s)/1.6)));
-async function phNewsAsk(list,ps,btn){
+async function phNewsAsk(list,ps,btn,fix){
   const parts=[];for(const p of ps)parts.push({inlineData:{mimeType:'image/jpeg',data:await phB64(await phJpg(p.bm,0,0,p.bm.width,p.bm.height,1400,.85))}});
   const r=await gemini(`너는 뉴스 영상 편집자야. 첨부한 사진 ${ps.length}장을 말이 맞는 장면에 넣고, 말에 맞춰 사진의 어디를 짚을지 정해. 사진 번호는 첨부 순서대로 0부터야.
 영상 제목: ${P.title||''}
@@ -3944,7 +3945,7 @@ async function phNewsAsk(list,ps,btn){
 ${list.map((s,i)=>`${i}. ${s.narration||'(말 없음)'} (${D(s).toFixed(1)}초, 최대 ${phSteps(s)}단계)`).join('\n')}
 
 [규칙]
-- 사진 내용과 말이 맞는 장면만 골라. 맞지 않는 장면은 빼. 사진마다 한 장면에는 꼭 넣고, 한 장면에는 사진 하나만.
+${fix?'- 사진 0번을 장면 0번에 꼭 넣어.':'- 사진 내용과 말이 맞는 장면만 골라. 맞지 않는 장면은 빼. 사진마다 한 장면에는 꼭 넣고, 한 장면에는 사진 하나만.'}
 - 모든 자리는 [위, 왼쪽, 아래, 오른쪽] 0~1000, 사진 전체 기준.
 - crop: 그 장면에 필요한 화면 하나만. 사진에 휴대폰 화면이 여러 개면 말에 맞는 하나를 고르고, 사진 위의 큰 제목과 바깥 여백은 빼. 확대해서 띄운 상자가 화면 밖으로 나와 있으면 그 상자까지 넣어. 실제 사진이면 전체.
 - title: 장면 제목 12자 이내, 핵심어 하나는 {중괄호}.
@@ -3963,11 +3964,13 @@ JSON 하나만 출력: {"scenes":[{"i":0,"p":0,"crop":[0,0,1000,1000],"title":""
   return out}
 /* AI가 안 될 때: 가운데 장면에 순서대로, 위에서 아래로 훑어요 */
 const phNewsEven=(list,ps)=>ps.slice(0,list.length).map((_,p,a)=>({s:list[Math.floor((p+.5)*list.length/a.length)],p,c:[0,0,1,1],title:'',steps:[]}));
-async function phNewsPut(plan,ps,pid){
+async function phNewsPut(plan,ps,pid,fresh){
   const made=[];for(const a of plan){const b=ps[a.p].bm,[x,y,w,h]=[a.c[0]*b.width,a.c[1]*b.height,a.c[2]*b.width,a.c[3]*b.height],m=Math.min(1,2400/Math.max(w,h));
     const st=a.steps.length>1?a.steps:a.steps.length?[{},a.steps[0]]:[{},{}];made.push({...a,k:await phStore(await phJpg(b,x,y,w,h,2400,.92)),shot:phShot(w*m,h*m,st)})}
   if(P.id!==pid)throw {message:'다른 영상으로 바뀌어서 사진을 넣지 않았어요'};
-  for(const a of made){const s=a.s;if(!P.scenes.includes(s))continue;setMode(s,'tpl');s.media='motion';s.tpl='shot';s.f={title:a.title};s.img={k:a.k};s.shot=a.shot;for(const k of ['imgPos','imgFit','imgMv','footOnly','_mtpl','_mf'])delete s[k]}}
+  for(const a of made){const s=a.s;if(!fresh&&!P.scenes.includes(s))continue;setMode(s,'tpl');s.media='motion';s.tpl='shot';s.f={title:a.title};s.img={k:a.k};s.shot=a.shot;for(const k of ['imgPos','imgFit','imgMv','footOnly','_mtpl','_mf'])delete s[k]}}
+/* 사진 하나를 정해진 장면에. fresh: 아직 영상에 넣기 전의 장면. AI가 안 되면 false */
+async function phNewsOne(s,bm,fresh){const pid=P.id,ps=[{name:'',bm}];let pl,ok=true;try{pl=await phNewsAsk([s],ps,{},true)}catch(e){console.warn('사진 짚기 AI 실패',e);ok=false;pl=phNewsEven([s],ps)}await phNewsPut(pl,ps,pid,fresh);return ok}
 async function phMany(files){
   const fs=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   if(!fs.length||busy)return;
@@ -3998,7 +4001,7 @@ async function phPaste(to){
   const o=phFrom;if(!o||o===to)return;
   if(o.img&&!o.img.k&&/^data:/.test(o.img.url||'')){try{o.img={k:await phStore(await (await fetch(o.img.url)).blob())}}catch{}} /* 프로젝트에 같은 사진이 여러 번 들어가 커지지 않게 */
   if(!P.scenes.includes(to))return;
-  for(const k of ['img','imgFit','imgPos','imgMv','cuts','mode','media','tpl','f','cat','footOnly','footDim'])if(o[k]===undefined)delete to[k];else to[k]=JSON.parse(JSON.stringify(o[k]));
+  for(const k of ['img','imgFit','imgPos','imgMv','cuts','mode','media','tpl','f','cat','shot','footOnly','footDim'])if(o[k]===undefined)delete to[k];else to[k]=JSON.parse(JSON.stringify(o[k]));
   (to.cuts||[]).forEach(c=>c.id=uid());delete to._cuts;touch();renderThumbs();renderList()}
 $('pvGrid').addEventListener('click',e=>{if(!phFrom||!e.target.closest('.box'))return;e.stopImmediatePropagation();const c=e.target.closest('.pvc'),s=c&&P.scenes[+c.dataset.i];if(s)phPaste(s)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phFrom){phFrom=null;if(step===3)renderList()}});
@@ -4009,7 +4012,10 @@ $('v3').addEventListener('dragover',e=>{if(phDrag==null&&!capDrag&&![...e.dataTr
 $('v3').addEventListener('drop',async e=>{if(capDrag){const o=capDrag,k=phCard(e);capDrag=null;phOff();e.preventDefault();if(k)capPut(P.scenes[+k.dataset.i],o.blob,o.id);return}const c=phCard(e),fs=[...e.dataTransfer.files],from=phDrag;phDrag=null;phOff();if(from==null&&!fs.length)return;e.preventDefault();
   if(from==null&&(fs.length>1||!c)){phMany(fs);return}
   if(!c)return;const s=P.scenes[+c.dataset.i];
-  if(from!=null){const o=P.scenes[from];if(!o||o===s)return;const K=['img','imgFit','imgPos','imgMv','cuts','_cuts','mode','media','tpl','f','cat','footOnly','footDim','_mtpl','_mf','_pmedia'];for(const k of K){const v=s[k];if(o[k]===undefined)delete s[k];else s[k]=o[k];if(v===undefined)delete o[k];else o[k]=v}}
+  if(from!=null){const o=P.scenes[from];if(!o||o===s)return;const K=['img','imgFit','imgPos','imgMv','cuts','_cuts','mode','media','tpl','f','cat','shot','footOnly','footDim','_mtpl','_mf','_pmedia'];for(const k of K){const v=s[k];if(o[k]===undefined)delete s[k];else s[k]=o[k];if(v===undefined)delete o[k];else o[k]=v}}
+  else if(newsOn()){const pid=P.id,old=JSON.parse(JSON.stringify(P.scenes));let bm;try{bm=await createImageBitmap(fs[0])}catch{toast('사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요');return}
+    toast('사진 배치하는 중…');let ok;try{ok=await phNewsOne(s,bm)}catch(x){toast(x&&x.message||'사진을 넣지 못했어요');return}
+    touch();renderThumbs();renderList();toast(ok?'사진을 말에 맞춰 넣었어요':'AI 연결이 안 돼서 위에서 아래로 훑게 넣었어요','되돌리기',()=>{if(P.id!==pid)return;P.scenes=old;touch();renderThumbs();renderList()});return}
   else{try{const bm=await createImageBitmap(fs[0]);const k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos}catch(x){toast('사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요');return}}
   touch();renderThumbs();renderList()});
 /* 내 템플릿: 만든 영상의 구성(장면마다 화면 종류·색·글꼴·전환, 자막 모양, 목소리·배경음, 가로/세로, 영상 종류)을 저장해 다음 영상을 그 모양으로 시작해요. 글·사진·영상은 저장하지 않아요 */
