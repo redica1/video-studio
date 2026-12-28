@@ -1145,7 +1145,13 @@ const richOwn=s=>richOn(s)&&RICH.has(s);
 /* 장면 효과음 목록 [시각(초), 종류, 크기]. 「움직임에 맞춤」이면 요소가 나타나는 때마다, 아니면 장면 시작에 하나 */
 const sfxList=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(!richOn(s))return P.scenes[0]===s?[]:[[.05,'swish',.45]];RICH.setup(richCtx);return RICH.sfx(s,D(s),P.scenes[0]===s)};
 /* 뉴스 틀 (모든 장면): on, name 이름, dt 날짜, dark 어두운 바탕 */
-const newsDt=()=>{const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일`};
+/* 뉴스 날짜는 늘 2026.11.26 모양. 원문에 공지 날짜가 있으면 그 날짜로, 없을 때만 오늘 */
+const newsFmt=(y,m,d)=>`${y}.${String(m).padStart(2,'0')}.${String(d).padStart(2,'0')}`;
+const newsDt=()=>{const d=new Date();return newsFmt(d.getFullYear(),d.getMonth()+1,d.getDate())};
+const newsFind=x=>{const m=String(x||'').match(/(20\d\d)\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})(?!\d)/);return m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31?newsFmt(m[1],+m[2],+m[3]):''};
+const newsSay=x=>{const m=String(x||'').match(/^20\d\d\.(\d\d)\.(\d\d)$/);return m?`${+m[1]}월 ${+m[2]}일`:x}; /* 목소리로는 「11월 26일」 */
+/* 직접 고친 날짜는 두고, 자동으로 넣은 날짜만 바꿔요 */
+const newsAuto=x=>{const d=newsFind(x),w=P&&P.wiz;if(!d||!newsOn()||!w)return;const c=newsSt().dt;if(c!==w.autoDt&&c!==newsDt()&&c!==w.dt0)return;P.news={...newsSt(),dt:w.autoDt=d}};
 const newsSt=()=>({on:false,name:'지오래빗 플레이스 뉴스',dt:newsDt(),dark:true,...(P&&P.news||{})}),newsOn=()=>!!(P&&P.news&&P.news.on)&&!frOn();
 const newsHtml=s=>{const n=newsSt(),st=s.style||{},full=hasCuts(s)||(modeOf(s)!=='tpl'&&s.imgFit!=='phone'),w=full||(modeOf(s)==='tpl'?n.dark||st.bg==='accent'||['deep','night'].includes(st.bd)||['black','navy','forest'].includes(st.bg):n.dark);return `<div class="nbug${w?' onk':''}${full?' ovp':''}"><b>${skinOf()==='won'?'천원아파트':'NEWS'}</b><span>${esc(n.name)}</span>${n.dt?`<u>${esc(n.dt)}</u>`:''}</div>`};
 const newsUI=()=>{if(frOn())return'';const n=newsSt(),on=newsOn();return `<label class="f">뉴스 틀 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips">${[['','없음'],['l','밝게'],['d','어둡게']].map(([k,t])=>`<button class="chip" data-news="${k}" aria-pressed="${k===(on?(n.dark?'d':'l'):'')}">${t}</button>`).join('')}</div>${on?`<div class="row" style="margin-top:6px"><input type="text" class="grow" id="nwN" value="${esc(n.name)}" aria-label="뉴스 이름"><input type="text" id="nwD" value="${esc(n.dt)}" aria-label="뉴스 날짜" placeholder="날짜" style="width:110px"></div>`:''}`};
@@ -3413,7 +3419,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='pre'){applyPreset(+b.dataset.i);renderWiz();renderList();touch()}
   else if(a==='src'){w.src=b.dataset.v;w.has=w.src!=='topic';w.stage=w.src;renderWiz();touch()}
   else if(a==='go'){w.stage=b.dataset.to;$('aiProg').textContent='';renderWiz();touch();window.scrollTo({top:0})}
-  else if(a==='asis'){const x=(w.paste||'').trim();if(!x){toast('글을 먼저 붙여넣어 주세요');return}w.storyOld=w.story||'';w.story=x;w.voice=null;w.notes=[];w.stage='story';delete P.ytTh;renderWiz();touch();window.scrollTo({top:0});hookMake()}
+  else if(a==='asis'){const x=(w.paste||'').trim();if(!x){toast('글을 먼저 붙여넣어 주세요');return}newsAuto(x);w.storyOld=w.story||'';w.story=x;w.voice=null;w.notes=[];w.stage='story';delete P.ytTh;renderWiz();touch();window.scrollTo({top:0});hookMake()}
   else if(a==='split') splitScript();
   else if(a==='design') $('aiDesign').click();
   else if(a==='ill'){P.ill=b.dataset.v;renderWiz();touch()}
@@ -3532,7 +3538,7 @@ async function readUrl(url,label){
   if(!yt&&gGet().provider==='claude'){const d=await claudeFetchDoc(url,s=>say(`${label} ${s}초`));text=`제목: ${d.title}\n${d.text}`.slice(0,30000)}
   else{
     const p=`${yt?'첨부한 유튜브 영상을 끝까지 보고':'이 주소의 글을 열어서 끝까지 읽고: '+url+'\n\n'} 내용을 빠짐없이 정리해. 이 정리만 보고 다른 작가가 영상 대본을 쓸 거야.
-- 첫 줄에 「제목: …」.
+- 첫 줄에 「제목: …」. 글이 올라온 날짜가 보이면 둘째 줄에 「게시일: YYYY.MM.DD」.
 - 원래 순서대로, 대목마다 무슨 말을 왜 하는지 적어. 앞뒤가 어떻게 이어지는지도 적어.
 - 사실, 숫자, 이름, 예시, 따옴표 안의 말은 그대로 옮겨.
 - 글쓴이의 의견이나 추정은 「글쓴이 의견」이라고 표시해.
@@ -3621,7 +3627,7 @@ async function writeStory(){
 - 주어진 내용에 원하는 길이나 말투를 따로 적어 두었으면 그것을 먼저 따라.
 - 대목은 정한 길이에 맞게 ${VERT()?'3~8':'5~14'}개. 대목마다 앞 대목에서 왜 이 말이 나오는지 이유가 있어야 해. 이유를 못 대면 빼거나 순서를 바꿔.
 - ${truth}
-JSON 하나만 출력: {"title":"30자 이내 영상 제목${newsOn()?'. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고 네이버 플레이스 이야기면 「플레이스」 넣기':''}","seconds":0,"tone":"말투를 한 문장으로","ending":"습니다","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
+JSON 하나만 출력: {${newsOn()?'"date":"원문 공지가 올라온 날짜 YYYY.MM.DD. 시행일이나 행사일이 아니라 게시일이야. 원문에 없으면 빈칸",':''}"title":"30자 이내 영상 제목${newsOn()?'. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고 네이버 플레이스 이야기면 「플레이스」 넣기':''}","seconds":0,"tone":"말투를 한 문장으로","ending":"습니다","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
   samePrj(id);if(!Array.isArray(plan.steps)||!plan.steps.length)throw {message:'이야기 순서를 받지 못했어요. 다시 눌러 주세요.'};
   const sec=planSec(plan.seconds),goal=Math.round(sec*CPS()*.95/10)*10;
   w.voice={t:String(plan.tone||'').trim()||'차분하고 자연스럽게',yo:/요/.test(String(plan.ending||''))};
@@ -3634,6 +3640,7 @@ JSON 하나만 출력: {"title":"30자 이내 영상 제목${newsOn()?'. 「오�
   samePrj(id);const v=W();
   /* 직접 적은 제목은 두고, 처음 이름이나 AI가 지은 제목만 바꿔요 */
   if(plan.title&&(noTitle()||P.title===v.autoTitle)){P.title=v.autoTitle=String(plan.title);$('ptitle').value=P.title}
+  if(src)newsAuto(plan.date);
   P.topic=topic?w.topic:link?w.url:P.title;
   v.voice=w.voice;v.storyOld=v.story||'';v.story=r.text;v.notes=r.notes;v.fix='';v.made=0;v.stage='story';delete P.ytTh;say('');renderWiz();touch();window.scrollTo({top:0});hookMake();
 }
@@ -3781,7 +3788,7 @@ JSON 하나만 출력: {"scenes":[{"no":${over[0]+1},"tpl":"...","f":{...}}]}`);
     cnt[a.x.tpl]--;cnt[x.tpl]=(cnt[x.tpl]||0)+1;a.x={...a.x,tpl:x.tpl,f:x.f}}
 }
 /* 뉴스 틀 영상은 날짜 인사와 제목 장면으로 시작해요 */
-const newsOpen=st=>{const n=newsSt(),hi=`${n.dt||newsDt()} ${n.name}`.trim(),raw=noTitle()?'':String(P.title||'').replace(/[{}]/g,'').trim(),ti=raw.replace(/[\s.?!]+$/,''),ws=ti.split(/\s+/);
+const newsOpen=st=>{const n=newsSt(),hi=`${newsSay(n.dt||newsDt())} ${n.name}`.trim(),raw=noTitle()?'':String(P.title||'').replace(/[{}]/g,'').trim(),ti=raw.replace(/[\s.?!]+$/,''),ws=ti.split(/\s+/);
   const s={...blankScene('title'),narration:`${hi}입니다.${ti?/\?\s*$/.test(raw)?` ${ti}?`:` 오늘은 ${ti}, 알려드릴게요.`:''}`,style:{...DSTYLE,...st},f:{kicker:hi,headline:ws.length>2?`${ws.slice(0,-2).join(' ')} {${ws.slice(-2).join(' ')}}`:`{${ti||n.name}}`,sub:''}};
   setLook(s,'rich');s.style.kin=false;s.sfx='auto';return s};
 /* 끝맺음 말과 브랜드를 정한 프로젝트는 마지막 장면을 늘 「끝맺음 말 + 밑에 브랜드」로 끝내요 */
@@ -3978,7 +3985,7 @@ $('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.tu){const t=tplList().find(x=>x.id===b.dataset.tu);if(!t)return;$('tplDlg').close();
     projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
     const cat=CATS[t.cat]?t.cat:'explain',scenes=t.scenes.map(x=>({...blankScene(),...JSON.parse(JSON.stringify(x)),id:uid(),narration:'',dur:null,style:{...DSTYLE,...x.style}}));
-    openProject({cat,chan:t.chan||'',preset:t.preset||0,rules:t.rules||CATS[cat].rules.join('\n'),wiz:{stage:'src'},id:uid(),title:'새 영상 ('+t.name+')',topic:'',ar:t.ar,subSt:t.subSt,subMax:t.subMax,frame:t.frame?{...t.frame,title:''}:undefined,news:t.news?{...t.news,dt:newsDt()}:undefined,audio:t.audio?JSON.parse(JSON.stringify(t.audio)):undefined,fromTpl:t.id,updatedAt:Date.now(),scenes});
+    openProject({cat,chan:t.chan||'',preset:t.preset||0,rules:t.rules||CATS[cat].rules.join('\n'),wiz:{stage:'src',dt0:newsDt()},id:uid(),title:'새 영상 ('+t.name+')',topic:'',ar:t.ar,subSt:t.subSt,subMax:t.subMax,frame:t.frame?{...t.frame,title:''}:undefined,news:t.news?{...t.news,dt:newsDt()}:undefined,audio:t.audio?JSON.parse(JSON.stringify(t.audio)):undefined,fromTpl:t.id,updatedAt:Date.now(),scenes});
     step=1;setStep(1);touch();toast(`「${t.name}」 모양으로 시작했어요. 대본을 만들면 첫 장면의 색·글꼴·자막·목소리 설정이 그대로 이어져요`)}});
 /* 롱폼 → 쇼츠: AI가 핵심만 골라 세로 새 프로젝트를 만들고, 장면마다 원래 장면의 사진·영상·화면을 다시 써요 */
 const toShPick=id=>{const b=$(id).querySelector('[aria-pressed="true"]');return b?+b.dataset.v:0};
