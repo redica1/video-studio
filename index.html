@@ -2665,8 +2665,8 @@ const TTS38=m=>/gemini-(3\.[89]|[4-9])/.test(m);
 const VSTYLE={drama:'cinematic film voice-over; low, intimate and restrained, close to the microphone, slow with soft breaths and lingering pauses, deep emotion held back, never theatrical',docu:'calm, low, intelligent and conversational, like a classical music radio host; unhurried, never dramatic',calm:'calm, clear and friendly narrator',bright:'upbeat, lively and energetic',news:'crisp, confident news anchor',warm:'warm, gentle, intimate documentary narrator; unhurried and steady, never dramatic'};
 function wavPcm(u8){const v=new DataView(u8.buffer,u8.byteOffset,u8.length),id=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);if(u8.length<12||id(0)!=='RIFF')return {u8};
   let o=12,rate=0;while(o+8<=u8.length){const n=v.getUint32(o+4,true);if(id(o)==='fmt ')rate=v.getUint32(o+12,true);if(id(o)==='data')return {rate,u8:u8.slice(o+8,Math.min(u8.length,o+8+n))};o+=8+n+(n&1)}return {u8}}
-/* 소리 내는 대로 적어 보내는 낱말 (대본·자막 글자는 그대로): 배지 → 빼지. 재배지·도배지 같은 말은 건드리지 않아요 */
-const sayText=t=>String(t).replace(/(?<![가-힣])(?:배지|뱃지)(?![가-힣])|(?<![가-힣])(?:배지|뱃지)(?=(?:은|는|이|가|을|를|와|과|도|의|에|로|만|나|랑|들|라|부터|까지|처럼|보다|마다|예요|였|인|입)(?:[^가-힣]|[가-힣]{0,3}(?![가-힣])))/g,'빼지');
+/* 소리 내는 대로 적어 보내는 낱말 (대본·자막 글자는 그대로): A/B → 에이비, 배지 → 빼지. 재배지·도배지 같은 말은 건드리지 않아요 */
+const sayText=t=>String(t).replace(/(?<![A-Za-z])A\s?[\/／]\s?B(?![A-Za-z])/gi,'에이비').replace(/(?<![가-힣])(?:배지|뱃지)(?![가-힣])|(?<![가-힣])(?:배지|뱃지)(?=(?:은|는|이|가|을|를|와|과|도|의|에|로|만|나|랑|들|라|부터|까지|처럼|보다|마다|예요|였|인|입)(?:[^가-힣]|[가-힣]{0,3}(?![가-힣])))/g,'빼지');
 async function ttsFetch(text,onWait,multi,o){
   const g=gGet(),a={...AUD(),...(o||{})};
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
