@@ -93,7 +93,7 @@ function mount(){
   dlg.innerHTML=`<h2 id="ytH">올리기</h2><div class="row" style="align-items:center"><b class="grow" id="ytCh"></b><button class="btn sm" id="ytPick" type="button"></button></div>
   <div id="ytTh"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytThT" style="margin:0">썸네일</label><button class="btn sm" id="ytThR" type="button">다시 만들기</button></div><div id="ytThs"></div><div id="ytThSt" class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="ytThT" rows="4" aria-label="썸네일 문장"></textarea><div id="ytThA" class="wtaf" role="group" aria-label="그림 속 글"></div></div>
   <div id="ytF"><label class="f" for="ytT">제목</label><input type="text" id="ytT" maxlength="100"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytD" style="margin:0">설명</label><button class="btn sm" id="ytCap" type="button">설명 다시 쓰기</button></div><textarea id="ytD" rows="6"></textarea>
-  <label class="f" for="ytP">공개 범위</label><select id="ytP"><option value="private">비공개</option><option value="unlisted">일부 공개</option><option value="public">공개</option></select></div>
+  <label class="f" for="ytP">공개 범위</label><select id="ytP"><option value="public">공개</option><option value="unlisted">일부 공개</option><option value="private">비공개</option></select></div>
   <progress id="ytBar" max="1" value="0" hidden></progress><p id="ytMsg" role="status"></p><p id="ytOld"></p>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="ytX" type="button">닫기</button><button class="btn pri" id="ytIg" type="button" hidden>확인하고 올리기</button><button class="btn pri" id="ytGo" type="button">유튜브에 올리기</button></div>`;
   document.body.appendChild(dlg);
@@ -147,7 +147,7 @@ async function go(){
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 window.YTUP={init:x=>{X=x},async open(blob,id){
   mount();if(dlg.open)return;use(X.pk());cur=blob;look=id==='look';mode=id==='carousel'||id==='reel'?id:'';only=look||mode?'':id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
-  $('#ytT').value=y.title||X.title();$('#ytD').value=lead(y.desc!=null?y.desc:d||'');$('#ytP').value=y.priv||'private';thDraw();draw('');dlg.showModal();if(thOn())thMake();
+  $('#ytT').value=y.title||X.title();$('#ytD').value=lead(y.desc!=null?y.desc:d||'');$('#ytP').value=y.priv||'public';thDraw();draw('');dlg.showModal();if(thOn())thMake();
   if(!mode)loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,
   /* 이 프로젝트로 로그인해 둔 유튜브로 읽어요. 로그인 전이면 {scope:true} */
   async get(k,path){const t=k===key?{tok,exp}:TK[k]||{};if(!t.tok||Date.now()>t.exp-60e3)throw {scope:true};const r=await fetch(API+path,{headers:{Authorization:'Bearer '+t.tok}}),j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:(j.error||{}).message||''};return j}};
