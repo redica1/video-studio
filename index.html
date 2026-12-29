@@ -1794,6 +1794,7 @@ function renderInsp(){bgmSels();if(step!==2&&!ONE())return;inspS=cur();
   <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="imgDrive">드라이브에서 찾기</button>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
+  ${phFlat(s)?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="phF1">말에 맞춰 움직이기</button><button class="btn sm grow" id="phFA">모든 사진에</button></div>`:''}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${!['card','phone'].includes(s.imgFit)}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button><button class="chip" data-ifit="phone" aria-pressed="${s.imgFit==='phone'}">휴대폰 틀</button></div>
   ${s.imgFit!=='card'?`<label class="f" for="fld-py">사진 위치 · 위아래</label><div class="mvz"><span>↑ 위</span><input type="range" id="fld-py" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.y:50}"><span>아래 ↓</span></div>
   <label class="f" for="fld-px">사진 위치 · 좌우</label><div class="mvz"><span>← 왼쪽</span><input type="range" id="fld-px" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.x:50}"><span>오른쪽 →</span></div>`:''}
@@ -3674,7 +3675,9 @@ function artPhotos(){
     const alt=m[1].trim();if(!alt||!/^https?:/.test(u)||/\.svg(\?|$)/i.test(u)||seen.has(u))continue;seen.add(u);out.push({alt,url:u})}
   return out.slice(0,24)}
 const artFit=bm=>!VERT()&&bm.width>=1200&&bm.width/bm.height>1.5&&bm.width/bm.height<2?'cover':'card';
-async function artPut(s,ph,fresh){const own=ph.k&&await idbGet(ph.k),bm=await createImageBitmap(own&&own.blob||await srcBlob({url:ph.url}));if(newsOn()){await phNewsOne(s,bm,fresh);return}const k=own&&own.blob?ph.k:await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.9));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.imgFit=artFit(bm)}
+/* 지오래빗 영상과 뉴스 영상의 사진은 언제나 말에 맞춰 확대하고 짚어 줘요 (평면으로 두지 않아요) */
+const phAct=()=>newsOn()||/^geo_/.test(P.chan||'');
+async function artPut(s,ph,fresh){const own=ph.k&&await idbGet(ph.k),bm=await createImageBitmap(own&&own.blob||await srcBlob({url:ph.url}));if(phAct()){await phNewsOne(s,bm,fresh);return}const k=own&&own.blob?ph.k:await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.9));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos;s.imgFit=artFit(bm)}
 async function topicMat(w){
   const u=(`${w.topic||''} ${w.extra||''}`.match(/https?:\/\/[^\s<>"')\]]+/)||[])[0];
   return u?readUrl(u,'참고할 글을 읽고 있어요…'):'';
@@ -4067,6 +4070,16 @@ async function phNewsPut(plan,ps,pid,fresh){
   for(const a of made){const s=a.s;if(!fresh&&!P.scenes.includes(s))continue;setMode(s,'tpl');s.media='motion';s.tpl='shot';s.f={title:a.title};s.img={k:a.k};s.shot=a.shot;for(const k of ['imgPos','imgFit','imgMv','footOnly','_mtpl','_mf'])delete s[k]}}
 /* 사진 하나를 정해진 장면에. fresh: 아직 영상에 넣기 전의 장면. AI가 안 되면 false */
 async function phNewsOne(s,bm,fresh){const pid=P.id,ps=[{name:'',bm}];let pl,ok=true;try{pl=await phNewsAsk([s],ps,{},true)}catch(e){console.warn('사진 짚기 AI 실패',e);ok=false;pl=phNewsEven([s],ps)}await phNewsPut(pl,ps,pid,fresh);return ok}
+/* 이미 넣은 평면 사진을 말에 맞춰 움직이게 */
+const phFlat=s=>modeOf(s)==='photo'&&s.tpl==='image'&&!!(s.img&&(s.img.k||s.img.url))&&!!narNorm(s);
+async function phFocus(list,btn){
+  if(busy||!list.length)return;const pid=P.id,old=JSON.parse(JSON.stringify(P.scenes)),lbl=btn.textContent;busy=true;let n=0,bad=0;btn.disabled=true;
+  try{for(const [i,s] of list.entries()){toast(`사진 움직임 만드는 중… ${i+1} / ${list.length}`);if(btn.isConnected)btn.textContent=`${i+1} / ${list.length}`;
+      try{const own=s.img.k&&await idbGet(s.img.k),bm=await createImageBitmap(own&&own.blob||await (await fetch(imgSrc(s))).blob()),pl=await phNewsAsk([s],[{name:'',bm}],{},true);if(P.id!==pid||!P.scenes.includes(s))break;await phNewsPut(pl,[{bm}],pid);n++}catch(e){console.warn('사진 움직임 실패',e);bad++}}
+    if(P.id!==pid)return;touch();renderThumbs();renderList();renderInsp();mountMain();
+    toast(`사진 ${n}장을 말에 맞춰 움직이게 했어요${bad?` · ${bad}장은 그대로예요`:''}`,'되돌리기',()=>{if(P.id!==pid)return;P.scenes=old;touch();renderThumbs();renderList();renderInsp();mountMain()})}
+  finally{busy=false;if(btn.isConnected){btn.disabled=false;btn.textContent=lbl}}}
+insp.addEventListener('click',e=>{const b=e.target.closest('#phF1,#phFA');if(b)phFocus(b.id==='phF1'?[cur()]:P.scenes.filter(phFlat),b)});
 async function phMany(files){
   const fs=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   if(!fs.length||busy)return;
@@ -4076,7 +4089,7 @@ async function phMany(files){
     for(const f of fs.slice(0,40)){try{ps.push({name:f.name,bm:await createImageBitmap(f)})}catch{bad++}}
     if(!ps.length)throw {message:'사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요'};
     const empty=P.scenes.filter(s=>!s.img&&!hasCuts(s)),list=empty.length?empty:[...P.scenes],old=JSON.parse(JSON.stringify(P.scenes));
-    if(newsOn()){const nl=phNews();let np,ok=true;try{np=await phNewsAsk(nl,ps,btn)}catch(e){console.warn('사진 배치 AI 실패',e);ok=false;np=phNewsEven(nl,ps)}
+    if(phAct()){const nl=phNews();let np,ok=true;try{np=await phNewsAsk(nl,ps,btn)}catch(e){console.warn('사진 배치 AI 실패',e);ok=false;np=phNewsEven(nl,ps)}
       btn.textContent='장면에 넣는 중…';await phNewsPut(np,ps,pid);const left=ps.length-new Set(np.map(a=>a.p)).size;ps.forEach(p=>p.bm.close&&p.bm.close());touch();renderThumbs();renderList();
       toast(`${ok?'사진을 말에 맞춰 넣었어요':'AI 연결이 안 돼서 순서대로 넣었어요'}${left>0?` · 넣지 못한 사진 ${left}장`:''}${bad?` · 못 읽은 사진 ${bad}장`:''}`,'되돌리기',()=>{if(P.id!==pid)return;P.scenes=old;touch();renderThumbs();renderList()});return}
     let plan,ai=true;try{plan=await phAsk(list,ps,btn)}catch(e){console.warn('사진 배치 AI 실패',e);ai=false;plan=phEven(list.length,ps.length)}
@@ -4109,7 +4122,7 @@ $('v3').addEventListener('drop',async e=>{if(capDrag){const o=capDrag,k=phCard(e
   if(from==null&&(fs.length>1||!c)){phMany(fs);return}
   if(!c)return;const s=P.scenes[+c.dataset.i];
   if(from!=null){const o=P.scenes[from];if(!o||o===s)return;const K=['img','imgFit','imgPos','imgMv','cuts','_cuts','mode','media','tpl','f','cat','shot','footOnly','footDim','_mtpl','_mf','_pmedia'];for(const k of K){const v=s[k];if(o[k]===undefined)delete s[k];else s[k]=o[k];if(v===undefined)delete o[k];else o[k]=v}}
-  else if(newsOn()){const pid=P.id,old=JSON.parse(JSON.stringify(P.scenes));let bm;try{bm=await createImageBitmap(fs[0])}catch{toast('사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요');return}
+  else if(phAct()){const pid=P.id,old=JSON.parse(JSON.stringify(P.scenes));let bm;try{bm=await createImageBitmap(fs[0])}catch{toast('사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요');return}
     toast('사진 배치하는 중…');let ok;try{ok=await phNewsOne(s,bm)}catch(x){toast(x&&x.message||'사진을 넣지 못했어요');return}
     touch();renderThumbs();renderList();toast(ok?'사진을 말에 맞춰 넣었어요':'AI 연결이 안 돼서 위에서 아래로 훑게 넣었어요','되돌리기',()=>{if(P.id!==pid)return;P.scenes=old;touch();renderThumbs();renderList()});return}
   else{try{const bm=await createImageBitmap(fs[0]);const k=await phStore(await phJpg(bm,0,0,bm.width,bm.height,2400,.88));setMode(s,'photo');s.media='real';s.img={k};delete s.imgPos}catch(x){toast('사진을 읽지 못했어요. JPG나 PNG로 넣어 주세요');return}}
