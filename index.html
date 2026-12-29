@@ -208,7 +208,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 #v3.pvon{grid-template-columns:minmax(0,1fr) clamp(250px,24vw,360px)}.pvside{position:sticky;top:calc(var(--hh,70px) + 4px);align-self:start;display:grid;gap:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.pvside[hidden]{display:none}.pvside .ctrl,.pvside #narrBox,.pvside #tlBox{display:none}#sdBar{width:100%;accent-color:var(--ac);margin:0}.sdc{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sdc #sdPlay{flex:1;justify-content:center;white-space:nowrap}.sdc .time{flex-basis:100%;text-align:center}@media(max-width:900px){#v3.pvon{grid-template-columns:minmax(0,1fr)}.pvside{order:-1;position:static}body.vert .pvside .stagewrap{max-width:calc(56vh*9/16)}}@media(max-width:600px){.hbrand{flex-wrap:wrap;row-gap:6px}.hbrand .brand{flex-basis:100%}}#v3{grid-template-columns:minmax(0,1fr)}#v3.capon{grid-template-columns:minmax(0,1fr) clamp(170px,24vw,320px)}
 .capd{position:sticky;top:var(--hh,70px);max-height:calc(100vh - var(--hh,70px) - 12px);display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.capd[hidden]{display:none}
 .capd{height:calc(100vh - var(--hh,70px) - 12px)}.capd .capv{flex:1 1 auto;min-height:0;position:relative}.capd .capv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;color-scheme:light}.capd .big{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start}.capd[data-v=live] .big,.capd[data-v=shot] iframe,.capd[data-v=live] [data-cd=del]{visibility:hidden}.capt{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg)}.capt button{border:0;border-radius:8px;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:700;min-height:32px;padding:0 10px;cursor:pointer}.capt button[aria-pressed=true]{background:var(--panel);color:var(--fg,inherit);box-shadow:0 1px 3px rgba(15,23,42,.14)}.capt button:disabled{opacity:.4;cursor:default}.capd .caps:empty{display:none}.capd .big img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;border:1px solid var(--line);cursor:grab}
-.capd .caph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800}
+.capd .caph{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800}
 .capd .caps{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;padding:3px}.capd .caps button{position:relative;flex:0 0 52px;height:92px;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--bg);cursor:pointer;box-shadow:0 0 0 1px var(--line)}.capd .caps button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ac)}.capd .caps img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}.capd .caps i{position:absolute;left:4px;top:4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ac);color:#fff;font:700 12px/20px inherit;font-style:normal;font-size:12px;line-height:20px}
 .pvc .capin{display:none}#v3.caphas .pvc .capin{display:block;position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;font-size:13px;font-weight:700;min-height:32px;padding:0 14px;cursor:pointer;white-space:nowrap}#v3.caphas .pvc .box:hover::after{content:none}
 .rulesbox{margin-top:12px}.rulesbox summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
@@ -500,8 +500,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <!-- 2. 장면: 한눈에 보기 -->
 <section class="view" id="v3">
   <div class="card sumcard">
-    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="pvPlayAll" title="만든 목소리를 장면 순서대로 이어서 들어요">▶ 이어서 듣기</button><label class="btn" for="phMany" id="phManyL" style="cursor:pointer">사진 한꺼번에 넣기</label><input type="file" id="phMany" accept="image/*" multiple hidden><button class="btn" id="capTog">캡처</button><button class="btn" id="subOpen">자막 설정</button><button class="btn" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 모두 만들기</button><button class="btn" id="approve">내보내기 →</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button>
-      <details class="pvm"><summary class="btn">더보기</summary><div class="pvmenu"><button id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">목소리 톤 맞춰 다시 만들기</button><button id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button id="pvUnok" hidden>콘티 확정 풀기</button></div></details></div></div>
+    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
+      <details class="pvm" hidden style="display:none"><summary class="btn">더보기</summary><div class="pvmenu"><button id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">목소리 톤 맞춰 다시 만들기</button><button id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button id="pvUnok" hidden>콘티 확정 풀기</button></div></details></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><div class="pvrate"><span>배경음</span><select class="bgms" id="pvBgm" aria-label="배경음"></select><input type="range" id="pvBgmV" min="0" max="1" step="0.05" aria-label="배경음 크기"><b id="pvBgmVV"></b></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div id="aiRev"></div>
     <div class="pvgrid" id="pvGrid"></div>
@@ -511,7 +511,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
     </details>
   </div>
   <aside class="pvside" id="pvSide" aria-label="미리 보기" hidden><div id="sdBox"></div><input type="range" id="sdBar" min="0" max="1" step="0.01" value="0" aria-label="전체 영상 위치"><div class="sdc"><button class="btn pri" id="sdPlay">▶ 전체 보기</button><button class="btn" id="sdFs">전체화면</button><span class="time" id="sdT"></span></div></aside>
-  <aside class="capd" id="capDock" aria-label="캡처" hidden><div class="caph"><div class="capt"><button data-cd="live">찍기</button><button data-cd="shot">캡처</button></div><span><button class="btn sm" data-cd="del">삭제</button> <button class="btn sm" data-cd="shut">닫기</button></span></div><div class="capv"><div class="big"></div></div><div class="caps"></div></aside>
+  <aside class="capd" id="capDock" aria-label="캡처" hidden><div class="caph"><div class="capt"><button data-cd="live">찍기</button><button data-cd="shot">캡처</button></div><span><label class="btn sm" for="phMany" id="phManyL" style="cursor:pointer">올리기</label><input type="file" id="phMany" accept="image/*" multiple hidden> <button class="btn sm" data-cd="del">삭제</button> <button class="btn sm" data-cd="shut">닫기</button></span></div><div class="capv"><div class="big"></div></div><div class="caps"></div></aside>
 </section>
 
 <!-- 3. 내보내기 -->
@@ -1420,11 +1420,11 @@ const planOn=s=>modeOf(s)==='video'&&!hasCuts(s)&&!!String(s.t2v||'').trim(),pla
 function pvRedraw(list){list.forEach(s=>{const i=P.scenes.indexOf(s),c=i<0?null:document.querySelector(`#pvGrid .pvc[data-i="${i}"]`);if(!c)return;c.outerHTML=pvRow(s,i);pvPaint(document.querySelector(`#pvGrid .pvc[data-i="${i}"]`));pvFit(document.querySelector(`#pvGrid .pvc[data-i="${i}"] textarea`))});pvTimes();pvReqN();
   const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`}
 const pvReqs=()=>P.scenes.filter(s=>String(s.req||'').trim()&&String(s.narration||'').trim());
-function pvContiUI(){const some=P.scenes.some(narNorm),ok=BOARD.contiOk(P),on=!ok&&some,all=ok&&P.scenes.every(x=>!narNorm(x)||ttsOk(x));$('pvConti').hidden=!on;const e=document.querySelector('#pvGrid [data-pv=ok]');if(e)e.hidden=!on;
-  $('pvUnok').hidden=!ok||!some;$('pvVoice').classList.toggle('pri',ok&&some&&!all);$('approve').classList.toggle('pri',all&&some)}
+function pvContiUI(){const some=P.scenes.some(narNorm),ok=BOARD.contiOk(P),on=!ok&&some,all=some&&P.scenes.every(x=>!narNorm(x)||ttsOk(x));$('pvConti').hidden=!on;const e=document.querySelector('#pvGrid [data-pv=ok]');if(e)e.hidden=!on;
+  $('pvUnok').hidden=!ok||!some;$('pvVoice').classList.toggle('pri',ok&&some&&!all);$('approve').classList.toggle('pri',all&&ok)}
 $('pvUnok').onclick=()=>{P.flow={...P.flow,ok:0};touch();pvContiUI();toast('콘티 확정을 풀었어요')};
 document.addEventListener('click',e=>document.querySelectorAll('details.pvm[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.pvmenu button'))d.open=false}));
-$('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요. 이제 목소리를 넣을 수 있어요')};
+$('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요')};
 function pvReqN(){pvContiUI();const b=$('pvFixAll'),n=pvReqs().length;b.hidden=!n;if(!b.disabled)b.textContent=`요청 ${n}개 모두 고치기`}
 /* 말로 적은 요청대로 장면을 고쳐요: 말·화면 종류·글·아이콘·사진·배경·색 중에서 요청한 것만 */
 const VB_K=['narration','tpl','f','style','media','mode','img','imgFit','imgPos','cuts','_cuts','footOnly','_mtpl','_mf','_pmedia','cat','shot'];
@@ -1474,8 +1474,8 @@ $('pvGrid').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.
 function renderPv(){const g=$('pvGrid');if(!g)return;clearTimeout(pvT);if(phFrom&&!P.scenes.includes(phFrom))phFrom=null;g.classList.toggle('pcp',!!phFrom);
   g.innerHTML=P.scenes.map(pvRow).join('')+`<button class="pvadd" data-pv="end">+ 문장 추가</button><button class="btn pri pvend" data-pv="ok" hidden>콘티 확정</button>`;pvReqN();pvWatch(g);
   pvT=setTimeout(()=>{g.querySelectorAll('textarea').forEach(pvFit)},30);pvTimes();pvSelUI();const r=$('pvRate');if(r&&document.activeElement!==r){r.value=AUD().rate;$('pvRateV').textContent=AUD().rate.toFixed(2)+'배'}}
-$('pvHist').addEventListener('change',e=>{pvStopAll();vhApply(e.target.value);toast('이 판 목소리로 바꿨어요. 「▶ 이어서 듣기」로 들어 보세요')});
-['pvVSel','pvTone'].forEach(id=>$(id).addEventListener('change',e=>{const a=AUD();a[id==='pvVSel'?'voice':'tone']=e.target.value;syncCps(a);touch();renderList();const n=P.scenes.filter(s=>String(s.narration||'').trim()).length;toast(n?'목소리를 바꿨어요. 「목소리 모두 만들기」를 누르면 새 목소리로 다시 만들어요':'목소리를 바꿨어요')}));
+$('pvHist').addEventListener('change',e=>{pvStopAll();vhApply(e.target.value);toast('이 판 목소리로 바꿨어요. 「▶ 전체 듣기」로 들어 보세요')});
+['pvVSel','pvTone'].forEach(id=>$(id).addEventListener('change',e=>{const a=AUD();a[id==='pvVSel'?'voice':'tone']=e.target.value;syncCps(a);touch();renderList();const n=P.scenes.filter(s=>String(s.narration||'').trim()).length;toast(n?'목소리를 바꿨어요. 「목소리 만들기」를 누르면 새 목소리로 다시 만들어요':'목소리를 바꿨어요')}));
 $('pvVPick').onclick=()=>openVDlg();
 $('pvRate').addEventListener('input',e=>{const a=AUD();a.rate=Math.round(+e.target.value*100)/100;$('pvRateV').textContent=a.rate.toFixed(2)+'배';pvTimes();const tot=P.scenes.reduce((x,s)=>x+D(s),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`;clearTimeout(window._pvRT);window._pvRT=setTimeout(touch,300)});
 const mmss=x=>{x=Math.round(x);return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`};
@@ -1522,27 +1522,18 @@ async function pvSay(i,btn){pvStopAll();const s=P.scenes[i];if(!s||!String(s.nar
   try{if(pvSrc){try{pvSrc.stop()}catch{}pvSrc=null}
     let b=null;
     if(ttsOk(s))b=await narBuf(s);
-    else{/* 미리 듣기: 저장하지 않아요 (진짜 목소리는 「목소리 모두 만들기」로 한 번에) */
+    else{/* 미리 듣기: 저장하지 않아요 (진짜 목소리는 「목소리 만들기」로 한 번에) */
       const k='pv'+ttsKey(s);
       if(!PVMEM[k]){if(auBusy){toast('목소리를 만드는 중이에요. 잠시만요');return}btn.disabled=true;btn.textContent='⏳';const rec=await ttsFetch(narNorm(s));PVMEM[k]=pcmBuf(rec)}
       const raw=PVMEM[k],r=nRate();if(r===1)b=raw;else{const st=wsola(raw.getChannelData(0),raw.sampleRate,r);b=AC().createBuffer(1,Math.max(1,st.length),raw.sampleRate);b.getChannelData(0).set(st)}}
     if(!b)return;const ac=AC();if(ac.state==='suspended')await ac.resume();const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start();pvSrc=src}
   catch(e){toast(e&&e.message||'목소리를 만들지 못했어요')}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=ttsOk(s)?'▶':'▷'}}}
 $('pvVoice').onclick=async()=>{const b=$('pvVoice');if(auBusy)return;b.disabled=true;b.textContent='⏳ 목소리 만드는 중…';
-  try{await makeAllVoices()}finally{b.disabled=false;b.textContent='목소리 모두 만들기';renderList()}};
-/* 만든 목소리 이어서 듣기: 영상과 같은 간격으로, 듣는 문단을 표시 */
+  try{await makeAllVoices()}finally{b.disabled=false;b.textContent='목소리 만들기';renderList()}};
+/* 전체 듣기: 오른쪽 미리 보기를 처음부터 틀어요 */
 let pvAll=null;
-function pvStopAll(){if(step===3&&playing&&!pvAll){playing=false;playAll=false;drawMain()}if(!pvAll)return;pvAll.srcs.forEach(x=>{try{x.stop()}catch{}});pvAll.tm.forEach(clearTimeout);pvAll=null;document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));const b=$('pvPlayAll');if(b)b.textContent='▶ 이어서 듣기'}
-$('pvPlayAll').onclick=async()=>{if(pvAll){pvStopAll();return}
-  const from=Math.max(0,P.scenes.findIndex((s,i)=>document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.pvc')&&+document.activeElement.closest('.pvc').dataset.i===i));
-  const list=P.scenes.map((s,i)=>[s,i]).filter(([s,i])=>i>=from);if(!list.some(([s])=>ttsOk(s))){toast('먼저 목소리를 만들어 주세요');return}
-  const ac=AC();if(ac.state==='suspended')await ac.resume();pvAll={srcs:[],tm:[]};$('pvPlayAll').textContent='■ 멈추기';
-  let at=0;const t0=ac.currentTime+.15;
-  for(const [s,i] of list){const d=D(s),b=ttsOk(s)?await narBuf(s):null;if(!pvAll)return;
-    if(b){const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(t0+at+NAR_OFF);pvAll.srcs.push(src)}
-    const st=at;pvAll.tm.push(setTimeout(()=>{document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));const c=document.querySelector(`#pvGrid .pvc[data-i="${i}"]`);if(c){c.classList.add('playing');c.scrollIntoView({block:'nearest',behavior:'smooth'})}},(st+.15)*1000));
-    at+=d}
-  pvAll.tm.push(setTimeout(pvStopAll,(at+.4)*1000))};
+function pvStopAll(){if(step===3&&playing&&!pvAll){playing=false;playAll=false;drawMain()}if(!pvAll)return;pvAll.srcs.forEach(x=>{try{x.stop()}catch{}});pvAll.tm.forEach(clearTimeout);pvAll=null;document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));}
+$('pvPlayAll').onclick=()=>{if(playing){$('sdPlay').click();return}pvStopAll();if(!$('capDock').hidden){capShut=true;capAsk=false;capDraw();sideDraw()}sideGo=false;$('sdPlay').click()};
 $('pvRemake').onclick=async()=>{if(auBusy)return;const list=P.scenes.filter(s=>String(s.narration||'').trim());if(!list.length)return;
   if(!confirm(`목소리 ${list.length}개를 처음부터 다시 만들어요. 지금 목소리는 「목소리 기록」에 남아요. 계속할까요?`))return;
   pvStopAll();if(list.some(ttsOk)&&!(P.voiceHist||[]).some(e=>e.id===P.voiceCur))vhRecord('old'+Date.now().toString(36),'이전',list.filter(ttsOk).length);
@@ -1997,14 +1988,14 @@ let sideGo=false,sideSel=-1;
 const sideAt=()=>P.scenes.slice(0,sel).reduce((a,s)=>a+D(s),0)+t;
 function sideDraw(){
   const el=$('pvSide');if(!el||!P)return;const on=step===3&&!$('v3').classList.contains('capon')&&P.scenes.some(ttsOk),box=$('stageBox');
-  $('v3').classList.toggle('pvon',on);el.hidden=!on;$('pvPlayAll').hidden=on;
+  $('v3').classList.toggle('pvon',on);el.hidden=!on;$('pvPlayAll').hidden=!P.scenes.some(ttsOk);
   if(!on){if(step===3){if(playing&&!pvAll){playing=false;playAll=false}box.style.display='none'}return}
   if(box.parentNode!==$('sdBox')){$('sdBox').appendChild(box);sideGo=false;sideSel=-1;sel=0;t=0}
   box.style.display='';sideFit();if(sel>=P.scenes.length)sel=P.scenes.length-1;if(!playing){mountMain();if(!sideGo)anim(stage,cur(),D(cur()),showSub)} /* 재생 전에는 첫 장면의 다 나온 모습 */
 }
 function sideFit(){if(step!==3||!sw.clientWidth)return;const k=sw.clientWidth/SW();stage.dataset.base=`transform:scale(${k});`;stage.style.transform=`scale(${k})`}
 function sideTick(){
-  const tot=P.scenes.reduce((a,s)=>a+D(s),0),at=Math.min(tot,sideAt()),b=$('sdBar');b.max=tot;b.value=at;$('sdT').textContent=`${mmss(at)} / ${mmss(tot)}`;$('sdPlay').textContent=playing?'❚❚ 멈춤':'▶ 전체 보기';
+  const tot=P.scenes.reduce((a,s)=>a+D(s),0),at=Math.min(tot,sideAt()),b=$('sdBar');b.max=tot;b.value=at;$('sdT').textContent=`${mmss(at)} / ${mmss(tot)}`;$('sdPlay').textContent=playing?'❚❚ 멈춤':'▶ 전체 보기';$('pvPlayAll').textContent=playing?'❚❚ 멈춤':'▶ 전체 듣기';
   const k=playing?sel:-1;if(k===sideSel)return;sideSel=k;document.querySelectorAll('#pvGrid .pvc.playing').forEach(c=>c.classList.remove('playing'));
   if(k>=0){const c=document.querySelector(`#pvGrid .pvc[data-i="${k}"]`);if(c){c.classList.add('playing');c.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 }
@@ -3485,6 +3476,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='ills'){const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x));makeIlls(left.length?left:ai,b)}
   else if(a==='story') runAi(b,writeStory);
   else if(a==='fix') runAi(b,()=>fixStory());
+  else if(a==='picpaste')picsClip()
   else if(a==='picrm'){picsOf().splice(+b.dataset.i,1);touch();picsDraw()}
   else if(a==='thre') hookMake();
   else if(a==='thst'){const h=P.ytTh,t=h.list[h.sel];t.st=b.dataset.st;touch();hookSt();hookAf();const c=$('wzTh').querySelector(`.wths [data-i="${h.sel}"] canvas`);if(c)THUMB.draw(c,{...thBrand(),...t})}
@@ -3616,7 +3608,7 @@ async function picsAdd(files){
 }
 async function picsDraw(){
   const el=$('wiz').querySelector('.wpicb');if(!el)return;const l=picsOf();
-  el.innerHTML=`<div class="wq">이미지 <label class="btn sm">올리기<input type="file" id="wzPics" accept="image/*" multiple></label></div>${l.length?`<div class="wpics">${l.map((p,i)=>`<span><img src="${esc(IMGURL[p.k]||'')}" alt="${esc(p.alt||p.name||'올린 이미지')}"><button type="button" data-w="picrm" data-i="${i}" aria-label="${i+1}번 이미지 빼기">×</button></span>`).join('')}</div>`:''}`;
+  el.innerHTML=`<div class="wq">이미지 <label class="btn sm">올리기<input type="file" id="wzPics" accept="image/*" multiple></label><button type="button" class="btn sm" data-w="picpaste">붙여넣기</button></div>${l.length?`<div class="wpics">${l.map((p,i)=>`<span><img src="${esc(IMGURL[p.k]||'')}" alt="${esc(p.alt||p.name||'올린 이미지')}"><button type="button" data-w="picrm" data-i="${i}" aria-label="${i+1}번 이미지 빼기">×</button></span>`).join('')}</div>`:''}`;
   let n=0;for(const p of l)if(!IMGURL[p.k]){const r=await idbGet(p.k);if(r&&r.blob){IMGURL[p.k]=URL.createObjectURL(r.blob);n++}}
   if(n&&el.isConnected)el.querySelectorAll('img').forEach((m,i)=>{if(l[i])m.src=IMGURL[l[i].k]||''});
 }
@@ -3631,7 +3623,28 @@ async function picsRead(){
 $('wiz').addEventListener('change',e=>{if(e.target.id==='wzPics')picsAdd(e.target.files)});
 $('wiz').addEventListener('dragover',e=>{if($('wiz').querySelector('.wpicb')&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 $('wiz').addEventListener('drop',e=>{if(!$('wiz').querySelector('.wpicb')||!e.dataTransfer.files.length)return;e.preventDefault();picsAdd(e.dataTransfer.files)});
-document.addEventListener('paste',e=>{if(step!==1||!$('wiz').querySelector('.wpicb')||document.querySelector('dialog[open]'))return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].filter(x=>/^image\//.test(x.type));if(f.length){e.preventDefault();picsAdd(f)}});
+/* 글과 같이 복사된 사진 주소. 아이콘처럼 작은 그림은 빼요 */
+function clipImgs(html){if(!html)return [];const seen=new Set(),out=[];
+  for(const m of new DOMParser().parseFromString(html,'text/html').querySelectorAll('img')){const u=[m.dataset.lazySrc,m.dataset.src,m.getAttribute('src')].find(x=>/^(https?:|data:image\/|file:)/.test(x||''));
+    if(!u||seen.has(u)||/^data:image\/svg|\.svg(\?|$)/i.test(u)||['width','height'].some(k=>{const n=parseInt(m.getAttribute(k));return n>0&&n<100}))continue;seen.add(u);out.push({u:u.replace(/^http:/,'https:'),alt:(m.alt||'').trim().slice(0,60)})}
+  return out}
+/* 바로 못 받는 네이버 사진(공개 주소)만 이미지 중계 주소로 한 번 더 받아요 */
+async function clipGet(u){const get=async x=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);try{const r=await fetch(x,{referrerPolicy:'no-referrer',signal:c.signal});if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;return b}finally{clearTimeout(to)}};
+  if(/^file:/.test(u))throw 0;try{return await get(u)}catch(e){if(!/^https:\/\/[\w.-]+\.pstatic\.net\//.test(u))throw e;return get('https://wsrv.nl/?url='+encodeURIComponent(u))}}
+async function picsFromHtml(l){
+  const id=P.id,room=20-picsOf().length,n0=picsOf().length;if(room<=0){toast('이미지는 20장까지 넣을 수 있어요');return}toast('사진을 가져오는 중…');
+  const got=await Promise.all(l.slice(0,room).map(async x=>{try{const b=await clipGet(x.u),bm=await createImageBitmap(b),ok=bm.width>=100&&bm.height>=100;bm.close();return ok?new File([b],x.alt,{type:b.type}):0}catch{return null}}));
+  if(P.id!==id)return;await picsAdd(got.filter(Boolean));if(P.id!==id)return;const bad=got.filter(x=>x===null).length,n=picsOf().length-n0;
+  toast([n?`사진 ${n}장을 같이 넣었어요`:'',bad?`${bad}장은 가져오지 못했어요. 사진만 따로 복사해서 붙여 넣어 주세요`:'',l.length>room?'이미지는 20장까지예요':''].filter(Boolean).join(' · ')||'넣을 사진이 없어요')}
+async function picsClip(){
+  let it;try{it=await navigator.clipboard.read()}catch{toast('사진을 복사한 뒤 Ctrl+V를 눌러 주세요');return}
+  const fs=[];let l=[];for(const x of it){const k=x.types.find(t=>/^image\/(?!svg)/.test(t));if(k)fs.push(new File([await x.getType(k)],'',{type:k}));else if(x.types.includes('text/html'))l=l.concat(clipImgs(await (await x.getType('text/html')).text()))}
+  if(fs.length)await picsAdd(fs);else if(l.length)await picsFromHtml(l);else toast('복사한 사진이 없어요')}
+document.addEventListener('paste',e=>{if(step!==1||!$('wiz').querySelector('.wpicb')||document.querySelector('dialog[open]')||!e.clipboardData)return;
+  const f=[...e.clipboardData.files].filter(x=>/^image\//.test(x.type)),tx=e.clipboardData.getData('text/plain').trim();
+  if(f.length&&!tx){e.preventDefault();picsAdd(f);return}
+  const el=e.target;if(/^(INPUT|TEXTAREA)$/.test(el.tagName||'')&&!['wzStory','wzPaste'].includes(el.id))return;
+  const l=clipImgs(e.clipboardData.getData('text/html'));if(l.length)picsFromHtml(l)}); /* 글은 그대로 칸에 들어가요 */
 /* 원고(링크 글)에 들어 있는 사진: 설명 글이 있는 것만, 로고처럼 되풀이되는 것은 빼고 */
 function artPhotos(){
   const r=W().read,out=picsOf().map(p=>({alt:p.alt||p.name||'올린 이미지',url:IMGURL[p.k]||'',k:p.k})),seen=new Set();if(!r||!r.text)return out;
@@ -4360,10 +4373,10 @@ async function capPut(s,blob,cap){const pid=P.id;if(!s)return false;
     toast(`장면 ${P.scenes.indexOf(s)+1}에 넣었어요`,'되돌리기',()=>{if(!P.scenes.includes(s))return;for(const k of Object.keys(s))delete s[k];Object.assign(s,old);re()});return true}
   catch{toast('캡처를 넣지 못했어요');return false}}
 /* 장면 목록 바로 옆 캡처 칸: 크게 보면서 장면의 「넣기」를 누르거나 끌어다 놓아요 */
-let capL=[],capSel='',capShut=false;const capU={};try{capShut=localStorage.getItem('vs.capshut')==='1'}catch{}
+let capL=[],capSel='',capShut=true;const capU={};
 const capUrl=o=>capU[o.id]||(capU[o.id]=URL.createObjectURL(o.blob)),capCur=()=>capL.find(o=>o.id===capSel);
 let capView='shot',capAsk=false;
-function capDraw(){const d=$('capDock'),t=$('capTog'),n=capL.length,on=!capShut&&(n>0||capAsk);$('v3').classList.toggle('capon',on);$('v3').classList.toggle('caphas',on&&n>0);d.hidden=!on;setTimeout(sideDraw,0);t.textContent=n?`캡처 ${n}`:'캡처';t.setAttribute('aria-pressed',on);if(!on)return;
+function capDraw(){const d=$('capDock'),t=$('capTog'),n=capL.length,on=!capShut&&(n>0||capAsk);$('v3').classList.toggle('capon',on);$('v3').classList.toggle('caphas',on&&n>0);d.hidden=!on;setTimeout(sideDraw,0);t.setAttribute('aria-pressed',on);if(!on)return;
   if(!n)capView='live';if(n&&!capCur())capSel=capL[0].id;d.dataset.v=capView;d.style.setProperty('--hh',document.querySelector('header').offsetHeight+12+'px');
   /* 찍기 화면은 처음 열 때 한 번만 만들고 계속 두어요 (다시 만들면 화면 연결이 끊겨요) */
   if(capView==='live'&&!d.querySelector('iframe')){const f=document.createElement('iframe');f.src='mobile.html?dock=1';f.title='모바일 캡처 찍기';f.allow='display-capture; clipboard-write';d.querySelector('.capv').prepend(f)}
@@ -4371,10 +4384,10 @@ function capDraw(){const d=$('capDock'),t=$('capTog'),n=capL.length,on=!capShut&
   const at=o=>P.scenes.flatMap((s,i)=>s.img&&s.img.cap===o.id&&(s.media||'motion')!=='motion'?[i+1]:[]).join(','),c=d.querySelector('.caps'),x=c.scrollLeft;
   d.querySelector('.big').innerHTML=n?`<img src="${capUrl(capCur())}" draggable="true" data-id="${capSel}" alt="고른 캡처">`:'';
   c.innerHTML=capL.map((o,i)=>{const k=at(o);return `<button data-id="${o.id}" aria-pressed="${o.id===capSel}" aria-label="캡처 ${i+1}${k?`, 장면 ${k}에 넣음`:''}"><img src="${capUrl(o)}" draggable="true" data-id="${o.id}" alt="">${k?`<i>${k}</i>`:''}</button>`}).join('');c.scrollLeft=x}
-function capOpen(){capShut=false;capAsk=true;capView='live';try{localStorage.setItem('vs.capshut','0')}catch{}if(step!==3)setStep(3);capDraw()}
+function capOpen(){capShut=false;capAsk=true;capView='live';if(step!==3)setStep(3);capDraw()}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href="mobile.html"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();capOpen()});
 async function capLoad(){const had=new Set(capL.map(o=>o.id));const l=await CAPS.all(),nw=l.find(o=>!had.has(o.id));capL=l;for(const k of Object.keys(capU))if(!l.some(o=>o.id===k)){URL.revokeObjectURL(capU[k]);delete capU[k]}if(nw){capSel=nw.id;$('capDock').querySelector('.caps').scrollLeft=0}capDraw()}
-$('capTog').onclick=()=>{if($('capDock').hidden){if(!capL.length){capOpen();return}capShut=false}else{capShut=true;capAsk=false}try{localStorage.setItem('vs.capshut',capShut?'1':'0')}catch{}capDraw()};
+$('capTog').onclick=()=>{if($('capDock').hidden){if(!capL.length){capOpen();return}capShut=false;capView='shot'}else{capShut=true;capAsk=false}capDraw()};
 $('capDock').addEventListener('click',e=>{const c=e.target.closest('[data-cd]'),b=e.target.closest('.caps button');if(b){capSel=b.dataset.id;capView='shot';capDraw();return}if(!c)return;if(c.dataset.cd==='live'||c.dataset.cd==='shot'){capView=c.dataset.cd;capDraw();return}if(c.dataset.cd==='shut')$('capTog').click();else if(capCur()&&confirm('이 캡처를 삭제할까요? 장면에 넣은 사진은 그대로 있어요'))CAPS.del(capSel).then(capLoad)});
 $('capDock').addEventListener('dragstart',e=>{capDrag=capL.find(o=>o.id===e.target.dataset.id)||null;if(capDrag)e.dataTransfer.effectAllowed='copy'});
 $('capDock').addEventListener('dragover',e=>{if(!capDrag&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();e.stopPropagation()}});
