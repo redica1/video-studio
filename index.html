@@ -500,7 +500,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <!-- 2. 장면: 한눈에 보기 -->
 <section class="view" id="v3">
   <div class="card sumcard">
-    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="capTog">이미지 추가</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
+    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
       <details class="pvm" hidden style="display:none"><summary class="btn">더보기</summary><div class="pvmenu"><button id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">목소리 톤 맞춰 다시 만들기</button><button id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button id="pvUnok" hidden>콘티 확정 풀기</button></div></details></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><div class="pvrate"><span>배경음</span><select class="bgms" id="pvBgm" aria-label="배경음"></select><input type="range" id="pvBgmV" min="0" max="1" step="0.05" aria-label="배경음 크기"><b id="pvBgmVV"></b></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p>
     <div id="aiRev"></div>
@@ -1421,7 +1421,7 @@ function pvRedraw(list){list.forEach(s=>{const i=P.scenes.indexOf(s),c=i<0?null:
   const tot=P.scenes.reduce((a,x)=>a+D(x),0);$('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초`}
 const pvReqs=()=>P.scenes.filter(s=>String(s.req||'').trim()&&String(s.narration||'').trim());
 function pvContiUI(){const some=P.scenes.some(narNorm),ok=BOARD.contiOk(P),on=!ok&&some,all=some&&P.scenes.every(x=>!narNorm(x)||ttsOk(x));$('pvConti').hidden=!on;const e=document.querySelector('#pvGrid [data-pv=ok]');if(e)e.hidden=!on;
-  $('pvUnok').hidden=!ok||!some;$('pvVoice').classList.toggle('pri',some&&!all);$('pvConti').classList.toggle('pri',all);if(e)e.classList.toggle('pri',all);$('approve').classList.toggle('pri',all&&ok)}
+  $('pvUnok').hidden=!ok||!some;$('pvVoice').classList.toggle('pri',ok&&some&&!all);$('approve').classList.toggle('pri',all&&ok)}
 $('pvUnok').onclick=()=>{P.flow={...P.flow,ok:0};touch();pvContiUI();toast('콘티 확정을 풀었어요')};
 document.addEventListener('click',e=>document.querySelectorAll('details.pvm[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.pvmenu button'))d.open=false}));
 $('pvConti').onclick=()=>{BOARD.confirmConti();pvContiUI();toast('콘티를 확정했어요')};
@@ -2725,8 +2725,8 @@ async function makeBatch(ss,onWait){
 let auBusy=false;
 async function makeAllVoices(only){
   if(auBusy) return;
-  /* 목소리를 다 들어 본 다음 콘티를 확정해요 */
-  if(only==null&&!BOARD.contiOk(P))P.flow={...P.flow,ok:0};
+  /* 콘티를 확정하기 전에는 한꺼번에 만들지 않아요 (장면 하나만 들어 보는 것은 돼요) */
+  if(only==null&&!BOARD.contiOk(P)){toast('콘티를 확정한 다음 목소리를 만들어요','확정하고 만들기',()=>{BOARD.confirmConti();pvContiUI();makeAllVoices()});return}
   auBusy=true;
   const list=(only!=null?[P.scenes[only]]:P.scenes).filter(s=>String(s.narration||'').trim()&&!ttsOk(s));
   const btn=$('auMake'), lbl=btn&&btn.textContent; if(btn)btn.disabled=true;
