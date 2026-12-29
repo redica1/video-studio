@@ -3485,6 +3485,7 @@ $('wiz').addEventListener('click',e=>{
   else if(a==='ills'){const ai=P.scenes.filter(x=>(x.media||'motion')==='ai'),left=ai.filter(x=>!imgSrc(x));makeIlls(left.length?left:ai,b)}
   else if(a==='story') runAi(b,writeStory);
   else if(a==='fix') runAi(b,()=>fixStory());
+  else if(a==='picpaste')picsClip()
   else if(a==='picrm'){picsOf().splice(+b.dataset.i,1);touch();picsDraw()}
   else if(a==='thre') hookMake();
   else if(a==='thst'){const h=P.ytTh,t=h.list[h.sel];t.st=b.dataset.st;touch();hookSt();hookAf();const c=$('wzTh').querySelector(`.wths [data-i="${h.sel}"] canvas`);if(c)THUMB.draw(c,{...thBrand(),...t})}
@@ -3616,7 +3617,7 @@ async function picsAdd(files){
 }
 async function picsDraw(){
   const el=$('wiz').querySelector('.wpicb');if(!el)return;const l=picsOf();
-  el.innerHTML=`<div class="wq">이미지 <label class="btn sm">올리기<input type="file" id="wzPics" accept="image/*" multiple></label></div>${l.length?`<div class="wpics">${l.map((p,i)=>`<span><img src="${esc(IMGURL[p.k]||'')}" alt="${esc(p.alt||p.name||'올린 이미지')}"><button type="button" data-w="picrm" data-i="${i}" aria-label="${i+1}번 이미지 빼기">×</button></span>`).join('')}</div>`:''}`;
+  el.innerHTML=`<div class="wq">이미지 <label class="btn sm">올리기<input type="file" id="wzPics" accept="image/*" multiple></label><button type="button" class="btn sm" data-w="picpaste">붙여넣기</button></div>${l.length?`<div class="wpics">${l.map((p,i)=>`<span><img src="${esc(IMGURL[p.k]||'')}" alt="${esc(p.alt||p.name||'올린 이미지')}"><button type="button" data-w="picrm" data-i="${i}" aria-label="${i+1}번 이미지 빼기">×</button></span>`).join('')}</div>`:''}`;
   let n=0;for(const p of l)if(!IMGURL[p.k]){const r=await idbGet(p.k);if(r&&r.blob){IMGURL[p.k]=URL.createObjectURL(r.blob);n++}}
   if(n&&el.isConnected)el.querySelectorAll('img').forEach((m,i)=>{if(l[i])m.src=IMGURL[l[i].k]||''});
 }
@@ -3631,7 +3632,28 @@ async function picsRead(){
 $('wiz').addEventListener('change',e=>{if(e.target.id==='wzPics')picsAdd(e.target.files)});
 $('wiz').addEventListener('dragover',e=>{if($('wiz').querySelector('.wpicb')&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 $('wiz').addEventListener('drop',e=>{if(!$('wiz').querySelector('.wpicb')||!e.dataTransfer.files.length)return;e.preventDefault();picsAdd(e.dataTransfer.files)});
-document.addEventListener('paste',e=>{if(step!==1||!$('wiz').querySelector('.wpicb')||document.querySelector('dialog[open]'))return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].filter(x=>/^image\//.test(x.type));if(f.length){e.preventDefault();picsAdd(f)}});
+/* 글과 같이 복사된 사진 주소. 아이콘처럼 작은 그림은 빼요 */
+function clipImgs(html){if(!html)return [];const seen=new Set(),out=[];
+  for(const m of new DOMParser().parseFromString(html,'text/html').querySelectorAll('img')){const u=[m.dataset.lazySrc,m.dataset.src,m.getAttribute('src')].find(x=>/^(https?:|data:image\/|file:)/.test(x||''));
+    if(!u||seen.has(u)||/^data:image\/svg|\.svg(\?|$)/i.test(u)||['width','height'].some(k=>{const n=parseInt(m.getAttribute(k));return n>0&&n<100}))continue;seen.add(u);out.push({u:u.replace(/^http:/,'https:'),alt:(m.alt||'').trim().slice(0,60)})}
+  return out}
+/* 바로 못 받는 네이버 사진(공개 주소)만 이미지 중계 주소로 한 번 더 받아요 */
+async function clipGet(u){const get=async x=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);try{const r=await fetch(x,{referrerPolicy:'no-referrer',signal:c.signal});if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;return b}finally{clearTimeout(to)}};
+  if(/^file:/.test(u))throw 0;try{return await get(u)}catch(e){if(!/^https:\/\/[\w.-]+\.pstatic\.net\//.test(u))throw e;return get('https://wsrv.nl/?url='+encodeURIComponent(u))}}
+async function picsFromHtml(l){
+  const id=P.id,room=20-picsOf().length,n0=picsOf().length;if(room<=0){toast('이미지는 20장까지 넣을 수 있어요');return}toast('사진을 가져오는 중…');
+  const got=await Promise.all(l.slice(0,room).map(async x=>{try{const b=await clipGet(x.u),bm=await createImageBitmap(b),ok=bm.width>=100&&bm.height>=100;bm.close();return ok?new File([b],x.alt,{type:b.type}):0}catch{return null}}));
+  if(P.id!==id)return;await picsAdd(got.filter(Boolean));if(P.id!==id)return;const bad=got.filter(x=>x===null).length,n=picsOf().length-n0;
+  toast([n?`사진 ${n}장을 같이 넣었어요`:'',bad?`${bad}장은 가져오지 못했어요. 사진만 따로 복사해서 붙여 넣어 주세요`:'',l.length>room?'이미지는 20장까지예요':''].filter(Boolean).join(' · ')||'넣을 사진이 없어요')}
+async function picsClip(){
+  let it;try{it=await navigator.clipboard.read()}catch{toast('사진을 복사한 뒤 Ctrl+V를 눌러 주세요');return}
+  const fs=[];let l=[];for(const x of it){const k=x.types.find(t=>/^image\/(?!svg)/.test(t));if(k)fs.push(new File([await x.getType(k)],'',{type:k}));else if(x.types.includes('text/html'))l=l.concat(clipImgs(await (await x.getType('text/html')).text()))}
+  if(fs.length)await picsAdd(fs);else if(l.length)await picsFromHtml(l);else toast('복사한 사진이 없어요')}
+document.addEventListener('paste',e=>{if(step!==1||!$('wiz').querySelector('.wpicb')||document.querySelector('dialog[open]')||!e.clipboardData)return;
+  const f=[...e.clipboardData.files].filter(x=>/^image\//.test(x.type)),tx=e.clipboardData.getData('text/plain').trim();
+  if(f.length&&!tx){e.preventDefault();picsAdd(f);return}
+  const el=e.target;if(/^(INPUT|TEXTAREA)$/.test(el.tagName||'')&&!['wzStory','wzPaste'].includes(el.id))return;
+  const l=clipImgs(e.clipboardData.getData('text/html'));if(l.length)picsFromHtml(l)}); /* 글은 그대로 칸에 들어가요 */
 /* 원고(링크 글)에 들어 있는 사진: 설명 글이 있는 것만, 로고처럼 되풀이되는 것은 빼고 */
 function artPhotos(){
   const r=W().read,out=picsOf().map(p=>({alt:p.alt||p.name||'올린 이미지',url:IMGURL[p.k]||'',k:p.k})),seen=new Set();if(!r||!r.text)return out;
