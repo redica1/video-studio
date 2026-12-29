@@ -3034,18 +3034,20 @@ function vxSub(g,s,tx){
     g.fillStyle=vxVar(css,'subfg')||'#fff';g.fillText(t,x,ty);g.shadowColor='transparent'});
   g.restore()}
 async function vxLoad(s){const o={s,cut:[]};
-  if(hasCuts(s)){for(const c of s.cuts){const u=cutSrc(c);if(!/^(blob|data):/.test(u))throw {message:'소재 파일을 불러오지 못했어요'};
+  if(hasCuts(s)){for(const c of s.cuts){const u=cutSrc(c);if(!/^(blob|data):/.test(u))throw {fall:1};
       if(c.kind==='image')o.cut.push(await vxBm(u));
       else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no({message:'영상 소재를 열지 못했어요'})});o.cut.push(v)}}}
   else o.im=await vxBm(imgSrc(s));return o}
-function vxFree(o){if(!o)return;o.im&&o.im.close();o.cut.forEach(x=>{if(x.close)x.close();else{x.removeAttribute('src');x.load()}})}
+function vxFree(o){if(!o)return;o.im&&o.im.close&&o.im.close();o.cut.forEach(x=>{if(x.close)x.close();else{x.removeAttribute('src');x.load()}})}
 const vxSeek=(v,t)=>Math.abs(v.currentTime-t)<.012?0:new Promise(ok=>{const f=()=>{clearTimeout(to);v.removeEventListener('seeked',f);ok()},to=setTimeout(f,2500);v.addEventListener('seeked',f);v.currentTime=t});
-async function vxDraw(g,o,t){
-  const s=o.s,W=SW(),H=SH(),dur=D(s),css=vars0(s);g.fillStyle=hasCuts(s)?'#000':vxVar(css,'sbg')||'#fff';g.fillRect(0,0,W,H);
-  if(hasCuts(s)){const plan=cutPlan(s),r=cutAt(plan,t),c=r.c,m=o.cut[r.i],L=Math.max(.1,r.t1-r.t0),[S,X,Y]=kbT(c,cl((t-r.t0)/L));
+async function vxCutDraw(g,o,t){const s=o.s,W=SW(),H=SH(),r=cutAt(cutPlan(s),t),c=r.c,m=o.cut[r.i],L=Math.max(.1,r.t1-r.t0),[S,X,Y]=kbT(c,cl((t-r.t0)/L));
     if(c.kind==='video')await vxSeek(m,Math.min(cutLocal(r,t),Math.max(0,(isFinite(m.duration)?m.duration:1e9)-.04)));
     if(c.fit==='contain'){g.save();g.filter='blur(40px) brightness(.5)';vxImg(g,m,W,H,'cover',.5,.5,1.15*S,X-W*.075*S,Y-H*.075*S);g.restore()}
     vxImg(g,m,W,H,c.fit==='contain'?'contain':'cover',.5,.5,S,X,Y);
+    return c}
+async function vxDraw(g,o,t){
+  const s=o.s,W=SW(),H=SH(),dur=D(s),css=vars0(s);g.fillStyle=hasCuts(s)?'#000':vxVar(css,'sbg')||'#fff';g.fillRect(0,0,W,H);
+  if(hasCuts(s)){const c=await vxCutDraw(g,o,t);
     const cp=cutCap(c);if(cp){g.save();g.font="600 26px Pretendard,'Noto Sans KR',sans-serif";g.textBaseline='middle';const w=g.measureText(cp).width+32;g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.roundRect(W-40-w,34,w,46,6);g.fill();g.fillStyle='#fff';g.fillText(cp,W-40-w+16,58);g.restore()}
   }else{const r=mvT(imgMv(s),cl(t/dur)),card=s.imgFit==='card',pho=s.imgFit==='phone',v=VERT(),bx=pho?telBox(s):card?(v?[60,240,W-120,H-760]:[120,70,W-240,H-270]):[0,0,W,H],p=s.imgPos||{x:50,y:50};
     if(card){g.fillStyle=vxVar(css,'ssoft')||'#eee';g.fillRect(0,0,W,H)}
@@ -3060,37 +3062,93 @@ async function vxAudio(tot){
   let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,0);x.connect(bg);bg.connect(c.destination);x.start(0)}
   for(const s of P.scenes){const n=await narBuf(s);if(n)at(n,off+NAR_OFF,1);for(const [w,k,v] of sfxList(s)){const b=await sfxBuf(k);if(b)at(b,off+w,a.sfxVol*v)}if(bg)bg.gain.setTargetAtTime(bgmLevel(s),off,bgmTau(s));off+=D(s)}
   if(bg)bg.gain.setTargetAtTime(0,Math.max(0,off-1.5),.4);return c.startRendering()}
-/* 화면을 그대로 그림으로 옮기기: 템플릿·뉴스 틀 장면도 녹화 없이 1080×1920(가로 1920×1080) 그대로 그려요 */
-function vxDomOk(){return !!(window.VideoEncoder&&window.AudioEncoder&&window.OffscreenCanvas)&&['none',undefined,''].includes(subSt().fx)&&P.scenes.every(s=>!hasCuts(s)&&modeOf(s)!=='video'&&s.tpl!=='cat')}
+/* 화면을 그대로 그림으로 옮기기: 템플릿·뉴스 틀·코드 장면과 실사 컷이 섞인 영상도 녹화 없이 1080×1920(가로 1920×1080) 그대로 그려요 */
+const vxCardOk=()=>!!(window.OffscreenCanvas)&&['none',undefined,''].includes(subSt().fx)&&P.scenes.every(s=>!hasCuts(s)&&modeOf(s)!=='video'&&s.tpl!=='cat');
+/* 실사 컷·코드 장면·자막 효과가 섞여도 돼요. 유튜브 컷만 화면을 읽을 수 없어 녹화로 만들어요 */
+function vxDomOk(){return !!(window.VideoEncoder&&window.AudioEncoder&&window.OffscreenCanvas)&&P.scenes.every(s=>!hasCuts(s)||s.cuts.every(vxCut))}
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
 let vxFaces=null;const vxF64={},vxI64={};
-async function vxFaceList(){
-  if(vxFaces)return vxFaces;const out=[],urls=['https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css',...[...document.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis"]')].map(l=>l.href)];
-  for(const [i,u] of urls.entries()){let css='';try{const q=await fetch(u);if(!q.ok)throw 0;css=await q.text()}catch{if(!i)throw {fall:1};continue}
+const vxFaceU={};
+function vxFaceCss(css,base){const out=[];
     for(const m of css.matchAll(/@font-face\s*{([^}]*)}/g)){const b=m[1],v=k=>((b.match(new RegExp('(?:^|[;\\s])'+k+'\\s*:\\s*([^;]+)'))||[])[1]||'').trim(),src=(b.match(/url\(["']?([^"')]+\.woff2)["']?\)/)||[])[1];if(!src)continue;
-      const wt=v('font-weight').split(/\s+/).map(Number);out.push({fam:v('font-family').replace(/["']/g,''),w0:wt[0]||400,w1:wt[1]||wt[0]||400,url:new URL(src,u).href,ur:v('unicode-range'),rg:v('unicode-range').split(',').filter(Boolean).map(x=>{const [a,z]=x.trim().replace(/^U\+/i,'').split('-');return [parseInt(a,16),parseInt(z||a,16)]})})}}
-  return vxFaces=out}
+      const wt=v('font-weight').split(/\s+/).map(Number);out.push({fam:v('font-family').replace(/["']/g,''),w0:wt[0]||400,w1:wt[1]||wt[0]||400,url:new URL(src,base).href,ur:v('unicode-range'),rg:v('unicode-range').split(',').filter(Boolean).map(x=>{const [a,z]=x.trim().replace(/^U\+/i,'').split('-');return [parseInt(a,16),parseInt(z||a,16)]})})}
+  return out}
+const vxFaceUrl=u=>vxFaceU[u]||(vxFaceU[u]=fetch(u).then(q=>{if(!q.ok)throw 0;return q.text()}).then(css=>vxFaceCss(css,u)).catch(()=>{delete vxFaceU[u];return null}));
+async function vxFaceList(){
+  if(vxFaces)return vxFaces;const urls=['https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css',...[...document.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis"]')].map(l=>l.href)],l=await Promise.all(urls.map(vxFaceUrl));
+  if(!l[0])throw {fall:1};return vxFaces=l.flatMap(x=>x||[])}
 /* 장면에 나오는 글자가 든 글꼴 조각만 넣어요 */
 async function vxFonts(el,s){
   const use=new Map(),add=(cs,tx)=>{for(const f of cs.fontFamily.split(',').map(x=>x.replace(/["']/g,'').trim())){const k=f+'|'+cs.fontWeight;if(!use.has(k))use.set(k,new Set());const u=use.get(k);for(const c of tx)u.add(c.codePointAt(0))}};
   const all=JSON.stringify(s.f||{})+'0123456789.,%+-:';el.querySelectorAll('*').forEach(e=>{let tx='';for(const n of e.childNodes)if(n.nodeType===3)tx+=n.data;const cs=getComputedStyle(e);if(e.closest('.sub'))tx=subs(s).map(x=>x.text).join('');else if(tx.trim()||e.dataset.type||'count' in e.dataset)tx+=all;if(tx.trim())add(cs,tx)});
-  const fs=await vxFaceList(),pick=new Map();
+  return vxPick(use,await vxFaceList())}
+async function vxPick(use,fs){
+  const pick=new Map();
   for(const [k,cs] of use){const [fam,w]=k.split('|');const mine=fs.filter(f=>f.fam===fam);if(!mine.length)continue;const ws=[...new Set(mine.flatMap(f=>w>=f.w0&&w<=f.w1?[+w]:[f.w0]))].sort((a,b)=>Math.abs(a-w)-Math.abs(b-w))[0];
     for(const f of mine)if(ws>=f.w0&&ws<=f.w1){const c=[...cs].filter(c=>!f.rg.length||f.rg.some(([a,z])=>c>=a&&c<=z)),ink=c.find(x=>/[\p{L}\p{N}?!%+]/u.test(String.fromCodePoint(x)))||c.find(x=>!/\s/.test(String.fromCodePoint(x)));if(ink&&!pick.has(f))pick.set(f,[ink,ws])}}
   const css=(await Promise.all([...pick.keys()].map(async f=>{const d=vxF64[f.url]||(vxF64[f.url]=await b64(await (await fetch(f.url)).blob()));return `@font-face{font-family:'${f.fam}';font-display:block;font-weight:${f.w0===f.w1?f.w0:f.w0+' '+f.w1};src:url(${d}) format('woff2');${f.ur?`unicode-range:${f.ur}`:''}}`}))).join('');return {css,marks:[...pick].map(([f,[c,w]])=>({fam:f.fam,w,c}))}}
 const vxCss=()=>[...document.querySelectorAll('style')].map(e=>e.textContent).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
 async function vxDomLoad(host,i,sub){
-  const s=P.scenes[i],e=document.createElement('div');e.className='stage';e.id='xstage';e._pre=1;e.dataset.base='transform:none;';host.replaceChildren(e);sel=i;mount(e,s);anim(e,s,0,sub);const css=vxCss();
-  const W=SW(),H=SH(),{css:fonts,marks}=await vxFonts(e,s),pr=Math.floor(W/24),MH=Math.ceil(marks.length/pr)*24;
-  for(const u of new Set(e.outerHTML.match(/(?:blob:|https?:\/\/(?!www\.w3\.org))[^"'()\s&]+/g)||[]))if(!vxI64[u])vxI64[u]=await b64(await (await fetch(u)).blob());
-  const bs=getComputedStyle(document.body),head=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+MH}"><foreignObject x="0" y="0" width="${W}" height="${H+MH}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;font:15px/1.5 Pretendard;color:${bs.color}"><style>${(fonts+css).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</style>`);
+  const s=P.scenes[i],e=document.createElement('div');e.className='stage';e.id='xstage';e._pre=1;e.dataset.base='transform:none;';host.replaceChildren(e);sel=i;mount(e,s);if(isCat(s))e.querySelector('.catw').innerHTML='<i></i>';anim(e,s,0,sub);let css=vxCss();
+  const o={s,e,i,cut:[],under:null};
+  if(hasCuts(s)){Object.assign(o,await vxLoad(s));footStop(e);e.querySelector('.foot').replaceChildren();o.under='.foot'}
+  else if(isCat(s)){o.cat=await vxCatLoad(host,s);o.under='.catw'}
+  for(const u of new Set(e.outerHTML.match(/(?:blob:|https?:\/\/(?!www\.w3\.org))[^"'()\s&]+/g)||[]))if(!vxI64[u])try{vxI64[u]=await b64(await (await fetch(u)).blob())}catch{throw {fall:1}}
+  const bs=getComputedStyle(document.body),wrap=`font:15px/1.5 Pretendard;color:${bs.color}`;
+  /* 실사·코드 화면 위에 얹을 때는 바탕을 비우고, 바탕은 맨 아래에 따로 그려요 */
+  if(o.under){const b=e.cloneNode(false),m=e.querySelector('.frmid');if(m)b.appendChild(m.cloneNode(false));const v=vxSvg({fonts:'',marks:[]},css,wrap);o.bg=await vxSvgIm(v,new XMLSerializer().serializeToString(b));
+    css+='\n#xstage,#xstage .frmid,#xstage .foot,#xstage .catw{background:transparent!important}#xstage .frmid{box-shadow:none!important}#xstage .bgfx,#xstage .bgph,#xstage .bgdim{display:none!important}'}
+  const f=await vxFonts(e,s);return Object.assign(o,{svg:vxSvg({fonts:f.css,marks:f.marks},css,wrap),last:'',im:null})}
+/* 화면 조각을 그림(SVG)으로 만드는 틀 */
+function vxSvg({fonts,marks},css,wrap){
+  const W=SW(),H=SH(),pr=Math.floor(W/24),MH=Math.ceil(marks.length/pr)*24;
+  const head=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+MH}"><foreignObject x="0" y="0" width="${W}" height="${H+MH}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;${wrap}"><style>${(fonts+css).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</style>`);
   /* 그림 아래 안 보이는 줄에 글꼴 조각마다 한 글자씩 두고, 다 찍혔는지 보고 나서 써요 */
   const tail=encodeURIComponent(`</div><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${MH}px">${marks.map((m,k)=>`<i style="position:absolute;left:${k%pr*24}px;top:${Math.floor(k/pr)*24}px;width:24px;height:24px;overflow:hidden;font:normal ${m.w} 20px/24px '${m.fam}';color:#fff">${esc(String.fromCodePoint(m.c))}</i>`).join('')}</div></foreignObject></svg>`);
   const mc=MH?new OffscreenCanvas(W,MH).getContext('2d',{willReadFrequently:true}):null;
-  return {s,e,i,head,tail,last:'',im:null,ready:async im=>{if(!mc)return;const cw=Math.min(marks.length,pr)*24;for(const t1=performance.now()+8000;;){mc.clearRect(0,0,W,MH);mc.drawImage(im,0,H,W,MH,0,0,W,MH);const d=mc.getImageData(0,0,cw,MH).data,on=new Set();for(let y=0;y<MH;y++)for(let x=0;x<cw;x++)if(d[(y*cw+x)*4+3]>60)on.add(Math.floor(y/24)*pr+Math.floor(x/24));if(marks.every((m,k)=>on.has(k)))return;if(performance.now()>t1)throw {fall:1};await new Promise(r=>setTimeout(r,4))}}}}
+  return {head,tail,ready:async im=>{if(!mc)return;const cw=Math.min(marks.length,pr)*24;for(const t1=performance.now()+8000;;){mc.clearRect(0,0,W,MH);mc.drawImage(im,0,H,W,MH,0,0,W,MH);const d=mc.getImageData(0,0,cw,MH).data,on=new Set();for(let y=0;y<MH;y++)for(let x=0;x<cw;x++)if(d[(y*cw+x)*4+3]>60)on.add(Math.floor(y/24)*pr+Math.floor(x/24));if(marks.every((m,k)=>on.has(k)))return;if(performance.now()>t1)throw {fall:1};await new Promise(r=>setTimeout(r,4))}}}}
+async function vxSvgIm(v,x){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+v.head+encodeURIComponent(x)+v.tail;await im.decode();await v.ready(im);return im}
+/* 코드 장면: 격리된 틀 안에서 t초 화면을 만들고, 그 모양을 글로 받아 그림으로 옮겨요 */
+const isCat=s=>s.tpl==='cat'&&!hasCuts(s)&&modeOf(s)==='tpl'&&!!(s.cat&&s.cat.code);
+const vxCatJs=`(function(){
+  var W=innerWidth,H=innerHeight,px=function(c){return String(c).replace(/(-?\\d*\\.?\\d+)[sld]?(vw|vh|vmin|vmax)\\b/g,function(m,n,u){return n*(u==='vw'?W:u==='vh'?H:u==='vmin'?Math.min(W,H):Math.max(W,H))/100+'px'})};
+  function shot(){var R=document.documentElement,C=R.cloneNode(true),a=R.querySelectorAll('canvas'),b=C.querySelectorAll('canvas');
+    for(var i=0;i<a.length;i++){var g=document.createElement('img'),s=getComputedStyle(a[i]);g.src=a[i].toDataURL();for(var j=0;j<b[i].attributes.length;j++){var t=b[i].attributes[j];if(!/^(width|height)$/.test(t.name))g.setAttribute(t.name,t.value)}
+      ['position','left','top','right','bottom','width','height','display','opacity','transform','transform-origin','margin','z-index','filter','border-radius','mix-blend-mode'].forEach(function(k){g.style.setProperty(k,s.getPropertyValue(k))});b[i].replaceWith(g)}
+    C.querySelectorAll('script,link,meta,title,noscript').forEach(function(e){e.remove()});
+    C.querySelectorAll('style').forEach(function(e){e.textContent=px(e.textContent).replace(/@import[^;]+;/g,'')});C.querySelectorAll('[style]').forEach(function(e){e.setAttribute('style',px(e.getAttribute('style')))});
+    return new XMLSerializer().serializeToString(C)}
+  function scan(dur){var u={},n=12;for(var i=0;i<=n;i++){try{window.seek&&window.seek(dur*i/n,dur)}catch(e){}
+      document.body.querySelectorAll('*').forEach(function(e){if(/^(SCRIPT|STYLE)$/i.test(e.tagName))return;var x='';e.childNodes.forEach(function(c){if(c.nodeType===3)x+=c.data});
+        [null,'::before','::after'].forEach(function(p){var s=getComputedStyle(e,p),v=p?(/^["']/.test(s.content)?s.content:''):x;if(!v.trim())return;s.fontFamily.split(',').forEach(function(f){var k=f.replace(/["']/g,'').trim()+'|'+s.fontWeight;u[k]=(u[k]||'')+v})})})}
+    for(var k in u)u[k]=Array.from(new Set(u[k]+'0123456789.,%+-:')).join('');
+    var st=[].map.call(document.querySelectorAll('style'),function(e){return e.textContent}).join('\\n'),ur=[].map.call(document.querySelectorAll('link[rel=stylesheet]'),function(e){return e.href});
+    st.replace(/@import\\s+(?:url\\()?["']?([^"')\\s;]+)/g,function(m,x){ur.push(x)});return {use:u,css:(st.match(/@font-face\\s*{[^}]*}/g)||[]).join(''),urls:ur}}
+  addEventListener('message',function(e){var d=e.data||{};if(!d.vx)return;var r={vx:d.vx};try{if(d.scan)r.scan=scan(+d.dur||1);else r.x=shot()}catch(err){r.bad=1}parent.postMessage(r,'*')})})()`;
+let vxAsk=0;
+async function vxCatLoad(host,s){
+  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.style.cssText=`position:absolute;left:0;top:0;width:${SW()}px;height:${SH()}px;border:0`;f.srcdoc=catDoc(s.cat.code).replace(/<\/body><\/html>$/,()=>`<script>${vxCatJs}<\/script></body></html>`);
+  await new Promise((ok,no)=>{const to=setTimeout(()=>no({fall:1}),15000);f.onload=()=>{clearTimeout(to);ok()};host.appendChild(f)});
+  const ask=m=>new Promise((ok,no)=>{const id=++vxAsk,end=()=>{clearTimeout(to);removeEventListener('message',h)},h=e=>{if(e.source!==f.contentWindow||!e.data||e.data.vx!==id)return;end();e.data.bad?no({fall:1}):ok(e.data)},to=setTimeout(()=>{end();no({fall:1})},10000);addEventListener('message',h);f.contentWindow.postMessage({...m,vx:id},'*')});
+  const {scan}=await ask({scan:1,t:0,dur:D(s)}),more=await Promise.all(scan.urls.filter(u=>/^https:/.test(u)).map(vxFaceUrl));
+  const own=[...vxFaceCss(scan.css,'https://cdn.jsdelivr.net/'),...more.flatMap(x=>x||[])].filter(x=>x.fam!=='Pretendard'),fams=new Set(own.map(x=>x.fam)),fs=[...own,...(await vxFaceList()).filter(x=>!fams.has(x.fam))];
+  const p=await vxPick(new Map(Object.entries(scan.use).map(([k,v])=>[k,new Set([...v].map(c=>c.codePointAt(0)))])),fs);
+  return {ask,svg:vxSvg({fonts:p.css,marks:p.marks},'','transform:translate(0)'),last:'',im:null}}
+async function vxCatIm(c,s,t){const {x}=await c.ask({t,dur:D(s)});if(x!==c.last){c.im=await vxSvgIm(c.svg,x);c.last=x}return c.im}
+/* 실사·코드 화면을 장면 안의 제자리(전환·쇼츠 틀 포함)에 그려요 */
+async function vxUnder(g,o,t){
+  g.drawImage(o.bg,0,0);const b=o.e.getBoundingClientRect(),el=o.e.querySelector(o.under),q=el.getBoundingClientRect(),m=o.e.querySelector('.frmid');
+  let a=1;for(let x=el;x&&x!==o.e;x=x.parentElement)a*=+getComputedStyle(x).opacity;
+  const im=o.cat?await vxCatIm(o.cat,o.s,t):null;if(!q.width||a<=0)return;
+  g.save();if(m){const z=m.getBoundingClientRect();g.beginPath();g.roundRect(z.left-b.left,z.top-b.top,z.width,z.height,parseFloat(getComputedStyle(m).borderTopLeftRadius)||0);g.clip()}
+  g.translate(q.left-b.left,q.top-b.top);g.scale(q.width/SW(),q.height/SH());g.beginPath();g.rect(0,0,SW(),SH());g.clip();
+  if(im){g.globalAlpha=a;g.drawImage(im,0,0,SW(),SH(),0,0,SW(),SH())}else{g.fillStyle='#000';g.fillRect(0,0,SW(),SH());await vxCutDraw(g,o,t)}
+  g.restore()}
+/* 자막 효과(톡 튀어나오기·올라오기)는 자막이 나온 뒤 흐른 시간만큼 움직인 모습으로 멈춰 둬요 */
+function vxFx(o,t){if(!['pop','bounce'].includes(subSt().fx))return;const sp=o.e.querySelector('.sub span'),c=subs(o.s).find(x=>t>=x.s&&t<x.e);if(sp&&c){sp.style.animationPlayState='paused';sp.style.animationDelay=`-${Math.min(.35,t-c.s).toFixed(3)}s`;sp.style.animationFillMode='both'}}
 async function vxDomDraw(g,o,t,sub){
-  sel=o.i;anim(o.e,o.s,t,sub);if(o.fix)o.fix(o.e);let x=new XMLSerializer().serializeToString(o.e);
-  if(x!==o.last){o.last=x;for(const u in vxI64)if(x.includes(u))x=x.split(u).join(vxI64[u]);const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+o.head+encodeURIComponent(x)+o.tail;await im.decode();await o.ready(im);o.im=im}
+  sel=o.i;anim(o.e,o.s,t,sub);vxFx(o,t);if(o.fix)o.fix(o.e);if(o.under)await vxUnder(g,o,t);let x=new XMLSerializer().serializeToString(o.e);
+  if(x!==o.last){o.last=x;for(const u in vxI64)if(x.includes(u))x=x.split(u).join(vxI64[u]);o.im=await vxSvgIm(o.svg,x)}
   g.drawImage(o.im,0,0,SW(),SH(),0,0,SW(),SH())}
 /* 인스타 카드: 장면이 다 나온 모습을 4:5(1080×1350)로. 화면은 위로 줄여 올리고, 아래 띠에 내레이션을 다 적어요 */
 async function cardJpg(i){
@@ -3105,7 +3163,7 @@ async function cardJpg(i){
 /* 표지 말고 9장까지. 넘치면 표지와 겹치는 첫 장면부터, 그다음 내레이션이 짧은 가운데 장면을 빼요 */
 function cardPick(){let l=P.scenes.map((s,i)=>i);if(l.length>9)l=l.slice(1);while(l.length>9){const m=l.slice(0,-1).reduce((a,b)=>narNorm(P.scenes[b]).length<narNorm(P.scenes[a]).length?b:a);l=l.filter(i=>i!==m)}return l}
 async function instaCards(){
-  if(vidBusy)throw {message:'영상을 만드는 중이에요'};if(!vxDomOk())throw {message:'카드로 만들 수 없는 장면이 있어요'};await imgPreload();
+  if(vidBusy)throw {message:'영상을 만드는 중이에요'};if(!vxCardOk())throw {message:'카드로 만들 수 없는 장면이 있어요'};await imgPreload();
   const out=[];for(const i of cardPick()){const s=P.scenes[i],f=s.f||{};out.push({blob:await cardJpg(i),title:String(f.headline||f.title||f.label||f.text||P.title||'').replace(/[{}]/g,'').replace(/\s+/g,' ').slice(0,80),text:String(s.narration||'').slice(0,220)})}
   return out}
 async function exportFast(){
@@ -3132,7 +3190,7 @@ async function exportFast(){
     if(dom){host=document.createElement('div');host.style.cssText=`position:fixed;left:-9999px;top:0;width:${W}px;height:${H}px;overflow:hidden;pointer-events:none`;host.setAttribute('aria-hidden','true');document.body.appendChild(host)}
     let i=0,acc=0,ghost=false;A=dom?await vxDomLoad(host,0,sub):await vxLoad(P.scenes[0]);
     for(let f=0;f<N&&!stop;f++){const T=f/FPS;
-      while(i<P.scenes.length-1&&T>=acc+D(P.scenes[i])-1e-6){const pv=P.scenes[i];ghost=(pv.style||{}).trans==='dissolve'||(pv.style||{}).trans===undefined;if(ghost){if(dom)gg.drawImage(cv,0,0);else await vxDraw(gg,A,D(pv))}acc+=D(pv);i++;if(dom)A=await vxDomLoad(host,i,sub);else{vxFree(A);A=await vxLoad(P.scenes[i])}}
+      while(i<P.scenes.length-1&&T>=acc+D(P.scenes[i])-1e-6){const pv=P.scenes[i];ghost=(pv.style||{}).trans==='dissolve'||(pv.style||{}).trans===undefined;if(ghost){if(dom)gg.drawImage(cv,0,0);else await vxDraw(gg,A,D(pv))}acc+=D(pv);i++;vxFree(A);A=null;A=dom?await vxDomLoad(host,i,sub):await vxLoad(P.scenes[i])}
       const s=P.scenes[i],t=Math.min(D(s),T-acc),end=i===P.scenes.length-1;if(dom)await vxDomDraw(g,A,t,sub);else await vxDraw(g,A,t);
       if(ghost&&t<1){g.globalAlpha=1-t*t*(3-2*t);g.drawImage(gc,0,0);g.globalAlpha=1}
       if(!dom&&(s.style||{}).trans==='fade'){const d=D(s),o=t<.38&&i>0?1-t/.38:d-t<.38&&!end?1-(d-t)/.38:0;if(o>0){g.fillStyle=`rgba(0,0,0,${o})`;g.fillRect(0,0,W,H)}}
@@ -3144,7 +3202,7 @@ async function exportFast(){
     await ve.flush();if(err)throw err;mx.finalize();say(1);
     if(vidGive(new Blob([mx.target.buffer],{type:'video/mp4'}),`${safeName()}.mp4`))toast(`영상 파일을 받았어요${miss?` · 목소리 없는 장면 ${miss}개`:''}`);
   }catch(e){if(e&&e.fall){dlg.close();vidBusy=false;exportVideo(true);return}console.warn(e);toast('영상 만들기 실패: '+(e&&e.message||'다시 눌러 주세요'))}
-  finally{dlg.removeEventListener('cancel',esc);if(dlg.open)dlg.close();if(dom){host&&host.remove();sel=keep;mountMain()}else vxFree(A);for(const x of [ve,ae])try{if(x&&x.state!=='closed')x.close()}catch{}ch.port1.close();vidBusy=false}
+  finally{dlg.removeEventListener('cancel',esc);if(dlg.open)dlg.close();vxFree(A);if(dom){host&&host.remove();sel=keep;mountMain()}for(const x of [ve,ae])try{if(x&&x.state!=='closed')x.close()}catch{}ch.port1.close();vidBusy=false}
 }
 async function exportVideo(rec0){
   if(vidBusy||auBusy)return;
