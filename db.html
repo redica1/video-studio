@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>영상 스튜디오 DB</title>
+<title>컨텐츠 허브 DB</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0f1013);--panel:light-dark(#fff,#1a1c20);--ink:light-dark(#111318,#eceef2);--mute:light-dark(#5f6672,#9aa1ad);--line:light-dark(#e1e4ea,#2b2e35);--ac:#2563eb;--acs:light-dark(#e8efff,#1b2849)}
@@ -53,35 +53,35 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none;max-width:90vw}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.th{width:110px}}
 </style></head><body>
-<header><span class="brand"><i></i>영상 스튜디오 DB</span>
+<header><span class="brand"><i></i>컨텐츠 허브 DB</span>
 <div class="tabs" role="tablist"><button role="tab" data-tab="s" aria-selected="true">영상 장면</button><button role="tab" data-tab="w" aria-selected="false">작품</button><button role="tab" data-tab="i" aria-selected="false">아이콘</button></div>
-<div class="hdr-r"><a class="btn sm" href="./">영상 스튜디오</a></div></header>
+<div class="hdr-r"><a class="btn sm" href="./">컨텐츠 허브</a></div></header>
 <main id="main"><aside class="card" id="side"><div id="films"></div><div class="row"><button class="btn sm pri" data-f="newDrive">+ 드라이브 영상</button><button class="btn sm" data-f="newFile">+ 내 파일</button></div></aside><section class="card" id="body"></section></main>
 <datalist id="wl"></datalist><input type="file" id="file" accept="video/*,.mkv,.webm,.mp4,.mov" hidden>
 <input type="file" id="icf" accept="image/png,image/jpeg,image/webp" multiple hidden>
 <dialog id="pv" aria-labelledby="pvT"><div class="row" style="justify-content:space-between"><h2 id="pvT"></h2><button class="btn sm" id="pvX">닫기</button></div><video id="pvV" controls muted playsinline></video></dialog>
 <div id="toast" role="status"></div>
-<script src="gdsync.js?v=8"></script>
+<script src="gdsync.js?v=9"></script>
 <script src="filmdb.js?v=1"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),GK='longform-studio.gemini';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tT=0;const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',3500)};
-/* 브라우저 저장소: 롱폼 스튜디오와 같은 곳 */
+/* 브라우저 저장소: 컨텐츠 허브와 같은 곳 */
 let dbP=null;const idb=()=>dbP||(dbP=new Promise((ok,no)=>{const r=indexedDB.open('longform-studio-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('tts');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 const tx=async(m,f)=>{try{const d=await idb();return await new Promise(ok=>{const t=d.transaction('tts',m),q=f(t.objectStore('tts'));t.oncomplete=()=>ok(q.result||null);t.onerror=t.onabort=()=>ok(null)})}catch{return null}};
 const idbGet=k=>tx('readonly',s=>s.get(k)),idbPut=(k,v)=>tx('readwrite',s=>s.put(v,k)),idbDel=k=>tx('readwrite',s=>s.delete(k));
-/* AI: 롱폼 스튜디오의 AI 설정을 같이 써요 */
+/* AI: 컨텐츠 허브의 AI 설정을 같이 써요 */
 const gGet=()=>{try{return JSON.parse(localStorage.getItem(GK)||'null')||{}}catch{return {}}};
-const noKey=()=>{throw {message:'영상 스튜디오의 AI 설정에 API 키를 먼저 넣어 주세요'}};
+const noKey=()=>{throw {message:'컨텐츠 허브의 AI 설정에 API 키를 먼저 넣어 주세요'}};
 async function ask(prompt,_,opt={}){const g=gGet(),im=(opt.parts||[]).map(p=>p.inlineData),cl=g.provider==='claude';if(!(cl?g.ckey:g.key))noKey();
   const txt=prompt+'\n\n반드시 JSON 객체 하나만 출력하고, 앞뒤에 설명이나 ```를 붙이지 마.';
   for(let k=0;;k++){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),(opt.timeout||180)*1000);let r;
     try{r=cl?await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-api-key':g.ckey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:opt.cmodel||g.cmodel||'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[...im.map(x=>({type:'image',source:{type:'base64',media_type:x.mimeType,data:x.data}})),{type:'text',text:txt}]}]})})
       :await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(g.model||'gemini-flash-latest')}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},body:JSON.stringify({contents:[{role:'user',parts:[...(opt.parts||[]),{text:txt}]}],generationConfig:{responseMimeType:'application/json'}})});
       const j=await r.json().catch(()=>({}));
-      if(!r.ok){if((r.status>=500||r.status===429)&&k<2){await new Promise(z=>setTimeout(z,4000*(k+1)));continue}throw {message:r.status===401?'API 키가 맞지 않아요. 영상 스튜디오의 AI 설정을 확인해 주세요':`AI 오류 (${r.status}) ${j.error?.message||''}`.trim()}}
+      if(!r.ok){if((r.status>=500||r.status===429)&&k<2){await new Promise(z=>setTimeout(z,4000*(k+1)));continue}throw {message:r.status===401?'API 키가 맞지 않아요. 컨텐츠 허브의 AI 설정을 확인해 주세요':`AI 오류 (${r.status}) ${j.error?.message||''}`.trim()}}
       const t=cl?(j.content||[]).map(b=>b.text||'').join(''):(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join(''),m=t.match(/\{[\s\S]*\}/);
       try{return JSON.parse(m[0])}catch{if(k<1)continue;throw {message:'AI 답을 읽지 못했어요. 다시 눌러 주세요'}}}
     catch(e){if(e&&e.name==='AbortError')throw {message:'AI가 오래 답이 없어서 멈췄어요. 다시 눌러 주세요'};throw e}finally{clearTimeout(to)}}}

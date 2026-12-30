@@ -144,12 +144,12 @@ dialog a{color:var(--ac)}
     <button class="btn sm" id="newP">+ 새 쇼츠</button>
     <button class="btn sm" id="chBtn">채널 설정</button>
     <button class="btn sm" id="aiSet">AI 설정</button>
-    <a class="btn sm ghost" href="./">롱폼 스튜디오</a>
+    <a class="btn sm ghost" href="./">컨텐츠 허브</a>
   </div>
 </header>
 
 <main>
-<div id="moveBan" style="background:light-dark(#eef4ff,#172033);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px"><span><b>이제 쇼츠도 롱폼 스튜디오에서 세로(9:16)로 만들어요.</b> 대본 → 스토리보드 → 장면마다 영상·사진·목소리·음악까지 같은 방식이에요. 이 쇼츠의 클립·그림·목소리를 그대로 옮길 수 있어요.</span><a class="btn sm pri" id="moveGo" href="index.html" style="text-decoration:none">이 쇼츠를 롱폼 스튜디오로 옮기기 →</a></div>
+<div id="moveBan" style="background:light-dark(#eef4ff,#172033);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px"><span><b>이제 쇼츠도 컨텐츠 허브에서 세로(9:16)로 만들어요.</b> 대본 → 스토리보드 → 장면마다 영상·사진·목소리·음악까지 같은 방식이에요. 이 쇼츠의 클립·그림·목소리를 그대로 옮길 수 있어요.</span><a class="btn sm pri" id="moveGo" href="index.html" style="text-decoration:none">이 쇼츠를 컨텐츠 허브로 옮기기 →</a></div>
 <!-- 1. 기획 -->
 <section class="view" id="v1">
   <div class="card">
@@ -253,7 +253,7 @@ dialog a{color:var(--ac)}
       <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" id="ovLab" checked>라벨</label>
       <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" id="ovSub" checked>내레이션 글</label>
     </div>
-    <p class="hint">미리보기는 클립 위에 자막을 얹어 본 화면이에요. 마무리(목소리·음악·글자 디자인)는 캡컷이나 롱폼 스튜디오에서 해요.</p>
+    <p class="hint">미리보기는 클립 위에 자막을 얹어 본 화면이에요. 마무리(목소리·음악·글자 디자인)는 캡컷이나 컨텐츠 허브에서 해요.</p>
   </div>
   <div class="card">
     <div id="auBox"></div>
@@ -283,7 +283,7 @@ dialog a{color:var(--ac)}
 <!-- AI 설정 -->
 <dialog id="aiDlg" aria-labelledby="aiDlgT">
   <h2 id="aiDlgT">AI 설정</h2>
-  <p class="hint" style="margin-top:0">롱폼 스튜디오와 같은 키를 같이 써요.</p>
+  <p class="hint" style="margin-top:0">컨텐츠 허브와 같은 키를 같이 써요.</p>
   <label class="f">대본·프롬프트를 쓸 AI</label>
   <div class="chips"><button class="chip" data-prov="claude">Claude (추천)</button><button class="chip" data-prov="gemini">제미나이</button></div>
   <label class="f" for="cKey">Claude API 키</label>
@@ -318,7 +318,7 @@ dialog a{color:var(--ac)}
 </dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="gdsync.js?v=8"></script>
+<script src="gdsync.js?v=9"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -328,7 +328,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const KRW=1400;
 
-/* ---------- 키 (롱폼 스튜디오와 공유) ---------- */
+/* ---------- 키 (컨텐츠 허브와 공유) ---------- */
 const GK='longform-studio.gemini';
 const gGet=()=>{try{return JSON.parse(localStorage.getItem(GK)||'{}')}catch{return{}}};
 const gSet=o=>{o={...o,t:Date.now()};try{localStorage.setItem(GK,JSON.stringify(o))}catch{}window.GDS&&GDS.poke(1)};
@@ -800,7 +800,7 @@ $('dlClips').onclick=async()=>{let n=0;for(let i=0;i<P.scenes.length;i++){const 
 $('upJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());const p=j.project||j;if(!Array.isArray(p.scenes))throw 0;p.id=uid();p.updatedAt=Date.now();p.scenes=p.scenes.map(s=>normScene({},s));openP(p);saveNow();toast('프로젝트를 불러왔어요 · 클립 파일은 따로 옮겨 오지 않아요')}catch{toast('쇼츠 스튜디오 프로젝트 파일이 아니에요')}};
 
 
-/* ---------- 소리: 목소리(제미나이 TTS)·배경음·효과음 — 롱폼 스튜디오와 같은 엔진 ---------- */
+/* ---------- 소리: 목소리(제미나이 TTS)·배경음·효과음 — 컨텐츠 허브와 같은 엔진 ---------- */
 const SR=44100,NAR_OFF=0.2;
 const VOICE_ALL=[
   ['Charon','카론','m','Informative','차분하고 낮게, 또렷하게 정보를 전해요. 클래식 해설 같은 설명 영상에 가장 무난해요.',1],

@@ -135,6 +135,7 @@ async function home(){
   el.dataset.on='list';
   el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 프로젝트</button>
   <div class="bdhead"><div class="bdht"><h1>${esc(X.prjName(pk))}</h1><button class="btn pri" type="button" data-new>영상 만들기</button>${pk==='-'?'':'<button class="btn" type="button" data-pset>설정</button>'}</div><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><div class="bdych">${yt?`<a href="https://www.youtube.com/channel/${esc(yt.id)}" target="_blank" rel="noopener">유튜브 · ${esc(yt.name)}</a>`:''}<button class="btn sm" type="button" data-yton>${yt&&!YS.need?'바꾸기':'유튜브 연결'}</button></div></div>
+  <div id="hubBox"></div>
   <div class="bdar" role="group" aria-label="영상 길이">${ARS.map(([k,n])=>`<button type="button" data-ar="${k}" aria-pressed="${k===arTab}">${n} <b>${made.filter(p=>!k||arOf(p)===k).length}</b></button>`).join('')}</div>
   ${ing.length?`<section><h2>만드는 중</h2><ul class="bdl">${ing.map(p=>row(p)).join('')}</ul></section>`:''}
   ${arTab?'':`<section><h2>앞으로 만들 영상</h2>
@@ -142,10 +143,16 @@ async function home(){
    ${tp.length?`<ul class="bdl">${tp.map((p,i)=>topicRow(p,i,tp.length)).join('')}</ul>`:'<p class="bdemp">아직 정한 주제가 없어요. 여기 넣은 것만 만들어요.</p>'}</section>`}
   <section><h2>완성한 영상</h2>${done.length?`<ul class="bdl" data-done>${done.map(p=>row(p,nos.get(p.id))).join('')}</ul>`:'<p class="bdemp">완성한 영상이 여기에 모여요.</p>'}</section>
   ${hid.length?`<details class="bdhid"><summary>숨긴 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 보이기</button></li>`).join('')}</ul></details>`:''}`;
+  hub();
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0];if(s)X.thumb(li.querySelector('.stage'),p,s,li.querySelector('.bdth').clientWidth)});
   if(!asked){asked=true;readFinals()}
   ytLoad();
 }
+/* 컨텐츠 허브(hub.js): 소재 표가 쓰는 영상과 할 일 */
+function hub(){if(!window.HUB)return;
+  HUB.box($('hubBox'),{pk:X.prj(),vids:mine().filter(p=>!flow(p).hide),done:isDone,blank:ar=>X.newBlank(ar),
+    open:id=>{const p=LIST.find(x=>x.id===id);if(p)open(p)},
+    make:async({url,title,ar})=>{const p=X.blank({...X.prjBase(),title,topic:url,ar,flow:{},wiz:{src:'link',has:true,url,stage:'link',autoTitle:title}});await X.put(p);LIST=await X.all();await open(LIST.find(x=>x.id===p.id)||p)}})}
 async function put(p,fn){ /* 열려 있지 않은 영상도 고쳐요 */
   if(p.id===X.P().id){fn(X.P());X.touch()}
   else{fn(p);p.updatedAt=Date.now();await X.put(p)}

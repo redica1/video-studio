@@ -129,7 +129,8 @@ async function caption(){
 /* 유튜브는 <, > 를 받지 않아요: 메뉴 순서의 > 는 → 로 바꿔요 */
 const plain=s=>s.replace(/>/g,'→').replace(/</g,'');
 /* 프로젝트에 정해 둔 머리글로 유튜브 설명을 시작해요. 인스타 본문에는 넣지 않아요 */
-const lead=s=>{const h=X.head();s=String(s||'');if(!h)return s;const b=(s.startsWith(h)?s.slice(h.length):s).trim();return mode?b:h+(b?'\n\n'+b:'')};
+/* 글로 만든 영상은 그 글 주소도 넣어요. 지오래빗 사이트가 이 주소를 보고 글에 영상을 붙여요 */
+const lead=s=>{const h0=X.head(),a=X.src?X.src():'',h=[h0,a].filter(Boolean).join('\n');s=String(s||'');if(!h)return s;let b=s;for(const x of [h,h0])if(x&&b.startsWith(x)){b=b.slice(x.length);break}if(a&&b.trim().startsWith(a))b=b.trim().slice(a.length);b=b.trim();return mode?b:h+(b?'\n\n'+b:'')};
 const noUrl=s=>String(s||'').split('\n').map(l=>l.replace(/(?:https?:\/\/|www\.)\S+/gi,'').trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 const thumbOf=()=>thOn()&&thSel()?thOpt(JSON.parse(JSON.stringify(thSel()))):null;
 async function goThumb(id,o,was){
