@@ -4,9 +4,11 @@
 const W=1080,H=1920,INK='#1F2A44',BLUE='#3A63E6',MUTE='#5B6475',FF="Pretendard,'Noto Sans KR',sans-serif";
 /* 틀: 기본 · 흰 바탕 · 신문 · 초록파랑 · 꽉 찬 글자 · 말풍선 · 방송 자막 */
 const STS=[['base','기본'],['white','흰 바탕'],['paper','신문'],['grad','초록파랑'],['full','꽉 찬 글자'],['bubble','말풍선'],['cast','방송 자막']];
+/* 유튜브 가로에서만 더 고를 수 있는 틀. 세로에서는 기본으로 그려요 */
+const WIDE=[['punch','큰 한 줄'],['warn','경고 띠'],['search','검색창'],['check','체크리스트'],['phone','휴대폰'],['board','메뉴판'],['slant','사선']];
 /* 천원아파트(skin won) 틀 4개. 저장되는 이름은 위의 틀과 같이 쓰고, 여기 없는 이름은 WMAP으로 바꿔 그려요 */
 const WSTS=[['base','간판'],['white','가격표'],['full','반반'],['grad','아파트']],WMAP={base:'base',white:'white',paper:'white',grad:'grad',full:'full',bubble:'full',cast:'base'};
-const wst=st=>WMAP[st]||'base',stsOf=o=>o.skin==='won'?WSTS:STS;
+const wst=st=>WMAP[st]||'base',stsOf=o=>o.skin==='won'?WSTS:o.fmt==='wide'?[...STS,...WIDE]:STS;
 const ARTS=['empty','grid','ask','list','change','chat','fill'];
 function draw(cv,o){
   /* fmt: 없으면 9:16 · 'card' 4:5 카드(1080×1350) · 'reel' 인스타 칸에서 안 잘리게 조금 줄인 9:16 · 'wide' 유튜브 가로 */
@@ -62,6 +64,44 @@ function draw(cv,o){
     if(st==='cast'){full('#0E1B3D');c.strokeStyle='rgba(110,150,255,.16)';c.lineWidth=3;for(let i=-3;i<=3;i++){c.beginPath();c.ellipse(1010,360,Math.abs(i)*130+1,420,0,0,7);c.stroke();c.beginPath();c.moveTo(0,360+i*115);c.lineTo(VW,360+i*115);c.stroke()}
       head(74,'#fff');const f=Math.min(size(no?200:150,no?1080:650),520/(LN.length*1.32)),h=f*1.3,g2=12,top=680-(h+g2)*LN.length;pic(806,150,418,430);
       LN.forEach((t,i)=>{const y=top+i*(h+g2);font(f);const w=c.measureText(t).width+96;box(-40,y,w+40,h,[0,12,12,0],i===HL?grd(0,0,w,0):'#fff');if(i!==HL){c.fillStyle=BLUE;c.fillRect(0,y,18,h)}text(t,56,y+h/2,f,i===HL?'#fff':INK,{al:'left',max:9999})});return}
+    /* 줄마다 자리 폭을 채워 키워요 */
+    const fill=(L,x,y,w,h,cap,al,col,on)=>{const fs=L.map(t=>fit(t,cap,w)),k=Math.min(1,h/fs.reduce((p,f)=>p+f*1.16,0));let yy=y+(h-fs.reduce((p,f)=>p+f*1.16,0)*k)/2;
+      L.forEach((t,i)=>{const f=fs[i]*k,lh=f*1.16;font(f);const tw=c.measureText(t).width,x0=al==='left'?x:x+(w-tw)/2;if(on)on(i,x0,yy,tw,lh);text(t,x0,yy+lh/2,f,col(i),{al:'left',max:9999});yy+=lh})};
+    /* 작은 줄이 많으면 앞에서부터 붙여 n줄로 줄여요 */
+    const pack=(L,n)=>{L=[...L];while(L.length>n){let j=0;for(let i=1;i<L.length-1;i++)if((L[i]+L[i+1]).length<(L[j]+L[j+1]).length)j=i;L.splice(j,2,L[j]+' '+L[j+1])}return L},row=L=>pack(L,L.join(' ').length>20?2:1);
+    const tick=(x,y,s,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(x-s*.5,y+s*.02);c.lineTo(x-s*.12,y+s*.38);c.lineTo(x+s*.52,y-s*.4);c.stroke();c.lineCap='butt';c.lineJoin='miter'};
+    if(st==='punch'){full('#fff');head(70,INK,'center');const up=row(LN.slice(0,HL)),dn=row(LN.slice(HL+1)),uh=up.length*(up.length>1?105:124),dh=dn.length*(dn.length>1?105:124),y0=122,bh=VH-y0-uh-dh-(dn.length?24:0);
+      if(up.length)fill(up,56,y0,1168,uh,108,'center',()=>INK);
+      const by=y0+uh+(up.length?10:0),hh=bh-(up.length?10:0);c.fillStyle=grd(0,by,VW,by+hh);c.fillRect(0,by,VW,hh);fill([LN[HL]],56,by,1168,hh,360,'center',()=>'#fff');
+      if(dn.length)fill(dn,150,by+hh+10,980,dh,108,'center',()=>INK);return}
+    if(st==='warn'){const K='#15171C',Y='#FFD21F';full(Y);const tape=y=>{c.save();c.beginPath();c.rect(0,y,VW,46);c.clip();c.fillStyle=K;c.fillRect(0,y,VW,46);c.fillStyle=Y;for(let x=-60;x<VW+60;x+=92){c.beginPath();c.moveTo(x,y+46);c.lineTo(x+46,y);c.lineTo(x+92,y);c.lineTo(x+46,y+46);c.fill()}c.restore()};tape(0);tape(VH-46);
+      head(98,K);
+      fill(LN,56,146,820,510,230,'left',i=>i===HL?Y:K,(i,x,y,w,h)=>{if(i===HL)box(x-22,y+4,w+44,h-8,14,K)});
+      /* 느낌표 세모 */
+      c.fillStyle=c.strokeStyle=K;c.lineWidth=44;c.lineJoin='round';c.beginPath();c.moveTo(1092,268);c.lineTo(1190,440);c.lineTo(994,440);c.closePath();c.stroke();c.fill();c.lineJoin='miter';box(1078,296,28,92,14,Y);c.fillStyle=Y;c.beginPath();c.arc(1092,422,17,0,7);c.fill();return}
+    if(st==='search'){full('#EAF7F0');head(74,INK,'center');const G='#0A9F4F',up=pack(LN.slice(0,HL),2),dn=pack(LN.slice(HL+1),2),nu=up.length,nd=dn.length,bh=176,sp=VH-130-bh-(nd?40:nu?72:0),uh=nu?sp*nu/(nu+nd):0,by=nu||nd?130+uh:290;
+      if(nu)fill(up,56,130,1168,uh-22,190,'center',()=>INK);if(nd)fill(dn,150,by+bh+16,980,sp-uh-16,190,'center',()=>INK);
+      box(72,by,1136,bh,88,G);box(84,by+12,1112,bh-24,76,'#fff');const f=fit(LN[HL],112,860);text(LN[HL],140,by+bh/2,f,INK,{al:'left',max:9999});font(f);const w=c.measureText(LN[HL]).width;c.fillStyle=G;c.fillRect(140+w+14,by+bh/2-f*.48,7,f*.96);
+      box(1052,by+22,132,bh-44,66,G);c.strokeStyle='#fff';c.lineWidth=13;c.lineCap='round';c.beginPath();c.arc(1111,by+bh/2-8,27,0,7);c.stroke();c.beginPath();c.moveTo(1131,by+bh/2+13);c.lineTo(1150,by+bh/2+33);c.stroke();c.lineCap='butt';return}
+    if(st==='check'){full('#DCE6FF');head(70,INK);box(56,122,1168,640,36,'#fff');const n=LN.length,rh=Math.min(180,540/n),f=Math.min(size(170,900),rh*.8),y0=136+(556-rh*n)/2,b=Math.min(108,rh*.66);
+      LN.forEach((t,i)=>{const y=y0+rh*i,m=y+rh/2,on=i===HL;if(i){c.fillStyle='#E3E8F2';c.fillRect(100,y-2,1080,4)}
+        if(on)box(100,m-b/2,b,b,24,'#D93A3A');else box(100,m-b/2,b,b,24,'#0A9F4F');
+        if(on){text('!',100+b/2,m,b*.82,'#fff',{ls:0})}else tick(100+b/2,m,b*.56,'#fff',b*.13);
+        text(t,100+b+38,m,f,on?'#D93A3A':INK,{al:'left',max:9999})});return}
+    if(st==='phone'){full('#fff');c.fillStyle=grd(760,0,VW,VH);c.beginPath();c.moveTo(830,0);c.lineTo(VW,0);c.lineTo(VW,VH);c.lineTo(690,VH);c.fill();
+      c.save();c.beginPath();c.rect(0,0,770,VH);c.clip();head(74,INK);c.restore();say(56,140,no?680:660,530,190,'left',i=>i===HL?BLUE:INK);
+      c.save();c.translate(1004,392);c.rotate(.07);box(-206,-330,412,900,58,'#10131C');box(-188,-312,376,900,42,'#F1F4F9');box(-58,-296,116,26,13,'#10131C');
+      box(-164,-246,72,72,36,'#C9D2E3');box(-78,-236,190,22,11,'#C9D2E3');box(-78,-200,120,18,9,'#DDE3EE');
+      if(no){for(let i=0;i<3;i++){box(-164,-146+i*140,328,120,20,'#fff');box(-144,-126+i*140,80,80,14,'#C9D2E3');box(-48,-116+i*140,180,20,10,'#C9D2E3');box(-48,-80+i*140,120,18,9,'#DDE3EE')}}
+      else{const u=y=>{box(-164,y,328,20,10,'#C9D2E3');box(-164,y+34,220,18,9,'#DDE3EE')};pic(-172,-146,344,250);u(134);u(210)}
+      c.restore();return}
+    if(st==='board'){const Y='#FFE27A';full('#8A5A34');box(26,26,VW-52,VH-52,14,'#6E4526');box(38,38,VW-76,VH-76,8,'#20352D');
+      c.save();c.translate(0,10);c.beginPath();c.rect(38,38,VW-76,VH-76);c.clip();head(92,'#F4F1E6','center');c.restore();c.strokeStyle='rgba(244,241,230,.55)';c.lineWidth=4;c.setLineDash([16,12]);c.beginPath();c.moveTo(90,152);c.lineTo(1190,152);c.stroke();c.setLineDash([]);
+      say(90,166,1100,490,200,'center',i=>i===HL?Y:'#F4F1E6',(x,y,w,h)=>{c.strokeStyle=Y;c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(x,y+h*.97);c.quadraticCurveTo(x+w*.5,y+h*.9,x+w,y+h*.96);c.stroke();c.lineCap='butt'});return}
+    if(st==='slant'){full('#fff');const one=LN.length<2,cut=one?0:HL===0?1:HL,A=pack(LN.slice(0,cut),2),B=LN.slice(cut),sp=one?150:140+Math.round(500*Math.min(.6,Math.max(.36,A.length/(A.length+B.length)*.9)));
+      c.fillStyle='#10131C';c.beginPath();c.moveTo(0,sp+46);c.lineTo(VW,sp-46);c.lineTo(VW,VH);c.lineTo(0,VH);c.fill();c.strokeStyle='#FF4B3E';c.lineWidth=16;c.beginPath();c.moveTo(-10,sp+46);c.lineTo(VW+10,sp-46);c.stroke();
+      head(66,INK);if(A.length)fill(A,56,108,1168,sp-108-50,200,'left',i=>i===HL?'#E0362A':INK);
+      fill(B,56,sp+56,1060,VH-sp-56-28,260,'left',i=>i+cut===HL?'#FFD84A':'#fff');return}
     full(INK);c.fillStyle='#E7FBF3';c.fillRect(0,0,VW,124);const g=c.createLinearGradient(0,0,VW,0);['#CBFC7F','#77FBAF','#56E0FD','#4A76F1'].forEach((x,i)=>g.addColorStop(i/3,x));c.fillStyle=g;c.fillRect(0,124,VW,12);head(62,INK);
     say(56,156,no?1168:720,530,no?230:176,no?'center':'left',()=>'#fff',(x,y,w,h)=>box(x,y+3,w,h-6,20,BLUE),24);pic(806,190,418,430);return}
   if(o.skin==='won'){won(c,{o,LN,HL,W,H,fit,font,text,box,bgR,fill:(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}});return}
@@ -149,11 +189,11 @@ function won(c,{o,LN,HL,W,H,wide,fit,font,text,box,bgR,fill}){
 const ready=()=>Promise.all([document.fonts.load("900 100px Pretendard",'가A'),document.fonts.load("700 60px Pretendard",'가A')]).catch(()=>{});
 const S=(x,n)=>String(x??'').replace(/[{}<>\n]/g,'').trim().slice(0,n);
 /* 틀 고르기 줄: el 안에 틀마다 작은 그림을 넣어요 */
-function styles(el,o,attr,off){const now=o.st||'base';const L=stsOf(o),cur=o.skin==='won'?wst(now):now;if(el.childElementCount!==L.length||el.dataset.sk!==(o.skin||''))el.dataset.sk=o.skin||'',el.innerHTML=L.map(([k,n])=>`<button type="button" ${attr} data-st="${k}" aria-label="${n}" title="${n}"><canvas></canvas></button>`).join('');
+function styles(el,o,attr,off){const L=stsOf(o),now=L.some(x=>x[0]===o.st)||o.skin==='won'?o.st||'base':'base';const cur=o.skin==='won'?wst(now):now;if(el.childElementCount!==L.length||el.dataset.sk!==(o.skin||''))el.dataset.sk=o.skin||'',el.innerHTML=L.map(([k,n])=>`<button type="button" ${attr} data-st="${k}" aria-label="${n}" title="${n}"><canvas></canvas></button>`).join('');
   [...el.children].forEach((b,i)=>{b.disabled=!!off;b.setAttribute('aria-pressed',L[i][0]===cur);draw(b.firstChild,{...o,st:L[i][0]})})}
 /* 문장 밑 그림에 들어가는 글 칸. [이름, 자리, 비었을 때 그려지는 글] */
 const FLD={grid:[['가운데 글','v','?']],ask:[['제목','t'],['큰 글','v','?']],list:[['첫째 줄','t'],['둘째 줄',0],['셋째 줄',1]],change:[['바뀌기 전','a'],['바뀐 뒤','b']],chat:[['묻는 말','q','?'],['답하는 말','a','…']],fill:[['제목','t','우리 가게'],['첫째 칸',0],['둘째 칸',1],['셋째 칸',2]]};
-const fldOf=o=>{const k=(o.art||{}).k;if(o.skin==='won')return k==='change'?FLD.change:[['문장 위 글','t']];return o.st==='full'||o.st==='bubble'?[]:FLD[k]||FLD.fill};
+const fldOf=o=>{const k=(o.art||{}).k;if(o.skin==='won')return k==='change'?FLD.change:[['문장 위 글','t']];return o.st==='full'||o.st==='bubble'||(o.fmt==='wide'&&o.st!=='phone'&&WIDE.some(x=>x[0]===o.st))?[]:FLD[k]||FLD.fill};
 function fields(el,o,off){const a=o.art||{},L=fldOf(o);el.hidden=!L.length;
   const nm=o.skin==='won'?'문장 위 글':'박스';
   el.innerHTML=`<label><input type="checkbox" data-af="off"${a.off?'':' checked'}${off?' disabled':''}>${nm}</label>`+(a.off?'':L.map(([n,k])=>`<input type="text" maxlength="20" data-af="${k}" aria-label="${n}" placeholder="${n}"${off?' disabled':''}>`).join(''));
