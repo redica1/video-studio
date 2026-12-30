@@ -76,7 +76,7 @@ function thText(){$('#ytThT').value=thSel()?thSel().lines.join('\n'):''}
 async function thMake(again){
   const n=++thN,pid=X.P().id;if(!again&&X.P().ytTh&&(X.P().ytTh.list||[]).length){th=JSON.parse(JSON.stringify(X.P().ytTh));await THUMB.ready();if(n===thN){thDraw();thText();draw()}return}
   thBusy=true;const old=th;th=null;thDraw();thText();draw('');let l=[],m='';
-  try{l=THUMB.vary((await X.thumbs()).map(THUMB.safe).filter(Boolean).slice(0,3),pid+Date.now())}catch(e){m=e&&e.message||'썸네일 문장을 쓰지 못했어요'}
+  try{l=THUMB.vary((await X.thumbs()).map(THUMB.safe).filter(Boolean).slice(0,3),pid+Date.now(),X.brand())}catch(e){m=e&&e.message||'썸네일 문장을 쓰지 못했어요'}
   await THUMB.ready();if(n!==thN||X.P().id!==pid)return;
   thBusy=false;th=l.length?{list:l,sel:0}:old||{list:[THUMB.title(X.P().title)],sel:0};if(l.length)X.keepTh(th);thDraw();thText();draw(m)}
 const LIM=5000,bytes=s=>new TextEncoder().encode(s).length;

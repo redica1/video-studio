@@ -201,8 +201,8 @@ function fields(el,o,off){const a=o.art||{},L=fldOf(o);el.hidden=!L.length;
 /* 칸에서 고친 글을 t에 넣어요. 지운 칸은 빈칸 하나로 둬서 기본 글이 다시 나오지 않게 해요 */
 function setArt(t,x){const k=x.dataset.af,v=x.value.trim(),a=t.art=t.art||{k:'empty'};if(k==='off')a.off=!x.checked;else if(/^\d$/.test(k)){const i=[0,1,2].map(n=>(a.i||[])[n]||'');i[+k]=v;a.i=i}else a[k]=v||' '}
 window.THUMB={draw,ready,STS,styles,fields,setArt,
-  /* 후보마다 다른 틀로: 영상마다 시작하는 틀이 달라요 */
-  vary(l,id){let n=0;for(const x of String(id||''))n=(n*31+x.charCodeAt(0))>>>0;l.forEach((t,i)=>{t.st=STS[(n+i*2)%STS.length][0]});return l},
+  /* 후보마다 다른 틀로: 영상마다 시작하는 틀이 달라요. 가로는 가로 전용 틀도 섞어요 */
+  vary(l,id,o={}){const wd=o.fmt==='wide'&&o.skin!=='won',T=wd?[...STS,...WIDE]:STS,k=wd?5:2;let n=0;for(const x of String(id||''))n=(n*31+x.charCodeAt(0))>>>0;l.forEach((t,i)=>{t.st=T[(n+i*k)%T.length][0]});return l},
   async jpg(o,fmt){await ready();const cv=document.createElement('canvas');draw(cv,{...o,fmt});return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no({message:'이미지를 만들지 못했어요'}),'image/jpeg',.93))},
   async blob(o){await ready();const cv=document.createElement('canvas');draw(cv,o);return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no({message:'썸네일 그림을 만들지 못했어요'}),'image/png'))},
   /* AI가 준 값을 그릴 수 있는 모양으로 정리해요 */
