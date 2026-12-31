@@ -427,6 +427,8 @@ header #newP{flex:none}
 .stage .q{font-size:108px;font-weight:900;line-height:1.2;letter-spacing:-.02em}
 .stage .qh{font-size:52px;color:var(--smute);margin-top:46px;font-weight:500}
 /* 세로 화면(1080×1920): 위 15%·아래 25%는 쇼츠 버튼·자막 자리라 비워 두고, 가로로 넓은 요소는 줄이거나 세로로 쌓아요 */
+/* 자막을 올린 가로 영상에서 그림이 자막에 닿는 장면(style.up): 그림을 조금 줄여 위로 */
+.stage:not(.v) .layer.up{padding:50px 150px 275px}.stage:not(.v) .layer.up>*{zoom:.86}.stage.rich.own:not(.v) .layer.up{padding:0;inset:0 134px 151px}
 .stage.v .layer{padding:300px 64px 560px}
 .stage.v .sub{bottom:400px;left:60px;right:60px}.stage.v .sub span{font-size:calc(66px * var(--subk,1));white-space:normal;word-break:keep-all}
 .stage .sub.mid{bottom:auto;top:58%}
@@ -1166,7 +1168,7 @@ const newsUI=()=>{if(frOn())return'';const n=newsSt(),on=newsOn();return `<label
 const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()};
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.toggleAttribute('data-gr',!!st.gr);stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
-  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
+  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer${st.up&&!VERT()?' up':''}">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
   const fr=frOn(),nw=newsOn();stageEl.classList.toggle('fr',fr);stageEl.classList.toggle('news',nw);stageEl.classList.toggle('won',!fr&&skinOf()==='won');stageEl.classList.toggle('nd',nw&&newsSt().dark);
   stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span></div>`
     :`${inner}${nw?newsHtml(s):''}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
