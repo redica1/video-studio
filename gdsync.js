@@ -69,8 +69,33 @@ let tok=null,exp=0;{const t=lj(LK.tok,null);if(t&&t.exp>Date.now()+60e3){tok=t.t
 const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)&&window.google?.accounts?.oauth2){ok();return}const e=document.createElement('script');e.src=src;e.async=true;e.onload=ok;e.onerror=()=>no({message:'구글 로그인 스크립트를 불러오지 못했어요'});document.head.appendChild(e)});
 const cid=()=>{const g=lj(GK,{})||{};return g.gdCid||CID_DEF};
 const live=()=>!!tok&&Date.now()<exp-60e3;
+/* ---------- 아이디 로그인: 렌토 서버가 확인하고 1시간짜리 구글 열쇠를 줘요 (팝업 없이 저절로 이어져요)
+   서버 준비가 안 됐으면(status.ready=false) 예전처럼 구글로 로그인해요 ---------- */
+const HUBAPI=window.HUB_API||'https://www.lentoart.com/api/hub/',HK={s:'vs.hub.session',r:'vs.hub.ready'};
+let hubOn=false,checking=false,hubP=null;
+const hubS=()=>hubOn?lj(HK.s,''):'';
+const can=()=>live()||!!hubS();
+async function hubCheck(){
+  let r=lj(HK.r,false);
+  try{const j=await (await fetch(HUBAPI+'status',{signal:AbortSignal.timeout(6000)})).json();r=!!j.ready;ls(HK.r,r)}catch{}
+  hubOn=r;if(!hubOn)return;
+  if(hubS())ls(LK.on,1);else{tok=null;exp=0;try{localStorage.removeItem(LK.tok)}catch{}}
+}
+async function hubPost(path,o){
+  let r;try{r=await fetch(HUBAPI+path,{method:'POST',signal:AbortSignal.timeout(20000),...o})}catch{throw {message:'서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'}}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:j.error||'서버에 연결하지 못했어요'};return j}
+const hubTok=()=>hubP||(hubP=(async()=>{
+  try{const j=await hubPost('google',{headers:{Authorization:'Bearer '+hubS()}});tok=j.token;exp=Date.now()+(+j.expiresIn||3600)*1000;ls(LK.tok,{tok,exp});return tok}
+  catch(e){if(e.status===401||e.status===403){try{localStorage.removeItem(HK.s)}catch{}gateMsg=e.message;need=true;throw {auth:true,message:e.message}}throw e}
+  finally{hubP=null}})());
+async function hubLogin(id,password){
+  const j=await hubPost('login',{headers:{'Content-Type':'application/json'},body:JSON.stringify({id,password})});
+  ls(HK.s,j.session);ls(LK.on,1);tok=null;exp=0;
+  for(const k of [LK.tok,LK.who,LK.dir,LK.med])try{localStorage.removeItem(k)}catch{} /* 드라이브 계정이 달라졌을 수 있어 폴더를 다시 찾아요 */
+  need=false;gateMsg='';dirOk=false;state='sync';gateDraw();sync()}
 async function token(interactive,renew){
-  if(live()&&!renew)return tok;
+  if(live()&&(!renew||hubOn))return tok;
+  if(hubOn){if(hubS())return hubTok();throw {auth:true,message:'다시 로그인해 주세요'}}
   if(!interactive)throw {auth:true,message:'드라이브 연결이 끊겼어요'};
   if(!window.google?.accounts?.oauth2)await loadJs(GSI);
   return new Promise((ok,no)=>{
@@ -84,7 +109,7 @@ async function token(interactive,renew){
 async function api(path,opt={}){
   const t=await token(false);
   const r=await fetch(/^https:/.test(path)?path:API+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
-  if(r.status===401){tok=null;exp=0;try{localStorage.removeItem(LK.tok)}catch{}throw {auth:true,message:'드라이브 연결이 끊겼어요'}}
+  if(r.status===401){tok=null;exp=0;try{localStorage.removeItem(LK.tok)}catch{}if(hubS()&&!opt.again)return api(path,{...opt,again:true});throw {auth:true,message:'드라이브 연결이 끊겼어요'}}
   if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch{}throw {status:r.status,message:`드라이브 오류 (${r.status}) ${m}`.trim()}}
   return r;
 }
@@ -182,7 +207,8 @@ const trash=fid=>api(`files/${fid}?supportsAllDrives=true`,{method:'PATCH',heade
 /* 목록에 안 보이는 파일이 정말 지워졌는지 확인해요 (방금 만든 파일은 목록에 늦게 나와요) */
 async function gone(fid){try{return !!(await aj(`files/${fid}?fields=trashed&supportsAllDrives=true`)).trashed}catch(e){if(e.status===404)return true;throw e}}
 async function sync(){
-  if(!on()||!live()){setState(on()?'need':'off');return}
+  if(checking)return;
+  if(!on()||!can()){setState(on()?'need':'off');return}
   if(busy){again=true;return}
   busy=true;setState('sync');errMsg='';
   try{
@@ -267,6 +293,7 @@ const CSS=`#gdsBtn{display:inline-flex;align-items:center;gap:6px}#gdsBtn i{widt
 dialog#gdsDlg{border:1px solid var(--line,#ddd);border-radius:14px;background:var(--panel,#fff);color:var(--ink,#111);width:min(720px,95vw);max-height:90vh;padding:20px}
 dialog#gdsGate{border:0;border-radius:14px;background:var(--panel,#fff);color:var(--ink,#111);width:min(360px,92vw);padding:28px 24px;text-align:center}#gdsGate h2{margin:0 0 16px;font-size:19px}#gdsGate p{margin:12px 0 0;font-size:14px}#gdsGate p:empty{display:none}
 dialog#gdsGate::backdrop{background:rgba(0,0,0,.6)}
+#gdsGate form{display:flex;flex-direction:column;gap:8px;text-align:left}#gdsGate [hidden]{display:none!important}#gdsGate label{font-size:14px;font-weight:700}#gdsGate input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1px solid var(--line,#ddd);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:16px}#gdsGate form .btn{min-height:50px;margin-top:8px;font-size:16px}
 dialog#gdsDlg::backdrop{background:rgba(0,0,0,.45)}
 #gdsDlg h2{margin:0 0 6px;font-size:19px}#gdsDlg h3{margin:16px 0 4px;font-size:15px}
 #gdsDlg .gr{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
@@ -281,15 +308,17 @@ function mountUi(){
   btn=document.createElement('button');btn.className='btn sm';btn.id='gdsBtn';btn.type='button';btn.innerHTML='<i></i><span></span>';
   const slot=document.querySelector('.hdr-r');if(slot)slot.insertBefore(btn,slot.firstChild);else{btn.style.cssText='position:fixed;right:12px;bottom:12px;z-index:50';document.body.appendChild(btn)}
   btn.onclick=()=>{if(state==='need'||state==='off')login();else openDlg()};
-  gt=document.createElement('dialog');gt.id='gdsGate';gt.innerHTML='<h2>구글 드라이브 로그인</h2><button class="btn pri" type="button">구글로 로그인</button><p role="status"></p>';document.body.appendChild(gt);
+  gt=document.createElement('dialog');gt.id='gdsGate';gt.innerHTML='<h2>구글 드라이브 로그인</h2><form hidden><label for="hubId">아이디</label><input id="hubId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required><label for="hubPw">비밀번호</label><input id="hubPw" type="password" autocomplete="current-password" required><button class="btn pri">로그인</button></form><button class="btn pri" type="button" id="gdsGo">구글로 로그인</button><p role="status"></p>';document.body.appendChild(gt);
   gt.addEventListener('cancel',e=>e.preventDefault());gt.addEventListener('close',()=>setTimeout(gateDraw,0));
-  gt.querySelector('button').onclick=()=>{if(live())sync();else login()};
+  gt.querySelector('#gdsGo').onclick=()=>{if(can())sync();else login()};
+  gt.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button'),pw=f.querySelector('#hubPw');b.disabled=true;gateMsg='';gateDraw();
+    try{await hubLogin(f.querySelector('#hubId').value.trim(),pw.value);pw.value=''}catch(x){gateMsg=x&&x.message||'로그인하지 못했어요';gateDraw();pw.select()}finally{b.disabled=false}};
   dlg=document.createElement('dialog');dlg.id='gdsDlg';dlg.setAttribute('aria-labelledby','gdsT');document.body.appendChild(dlg);
   dlg.addEventListener('click',onDlgClick);dlg.addEventListener('input',e=>{if(e.target.id==='gdsQ')fillList()});
   dlg.addEventListener('change',e=>{if(e.target.id==='gdsFile')importFile(e.target.files[0])});
 }
 let remCache=null,listQ='';
-async function openDlg(note){fillDlg(true,note);if(!dlg.open)dlg.showModal();if(live()){try{remCache=await remoteProjects(await dirs())}catch{}}fillList()}
+async function openDlg(note){fillDlg(true,note);if(!dlg.open)dlg.showModal();if(can()){try{remCache=await remoteProjects(await dirs())}catch{}}fillList()}
 function fillDlg(full,note){
   const d=lj(LK.dir,null),last=lj(LK.last,0),who=lj(LK.who,'');
   const stTxt=state==='err'?'오류: '+esc(errMsg):state==='sync'?esc(prog||'저장 중…'):state==='ok'?`저장됨 ${md(last)}`:'로그인이 필요해요';
@@ -317,9 +346,9 @@ async function onDlgClick(e){
   const o=e.target.closest('[data-open]');if(o){const [kind,id]=o.dataset.open.split(':');dlg.close();if(H.open)H.open(kind,id);return}
   const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;
   if(g==='close'){dlg.close();return}
-  if(g==='now'){if(!live()){dlg.close();login();return}await sync();try{remCache=await remoteProjects(await dirs())}catch{}fillList();return}
+  if(g==='now'){if(!can()){dlg.close();login();return}await sync();try{remCache=await remoteProjects(await dirs())}catch{}fillList();return}
   if(g==='off'){if(H.flush)H.flush();if(unsaved()&&!confirm('드라이브에 아직 저장하지 못한 내용이 있어요. 로그아웃하면 사라져요.'))return;
-    lock=true;for(const k of [LK.on,LK.tok,LK.dir,LK.med,LK.set,LK.who,LK.last])try{localStorage.removeItem(k)}catch{}location.reload();return}
+    lock=true;for(const k of [HK.s,LK.on,LK.tok,LK.dir,LK.med,LK.set,LK.who,LK.last])try{localStorage.removeItem(k)}catch{}location.reload();return}
   if(g==='exp'){const out={format:'video-studio-backup',v:1,at:Date.now(),lf:{},sh:{}};
     for(const kind of ['lf','sh']){const o=await KIND[kind].all();for(const id in o)if(real(o[id]))out[kind][id]=o[id]}
     const n=Object.keys(out.lf).length+Object.keys(out.sh).length,d=new Date(),z=x=>String(x).padStart(2,'0');
@@ -341,30 +370,32 @@ function gateDraw(){
   if(!gt)return;
   const show=need||!loaded;
   if(show){
-    const wait=live()&&state==='sync',err=live()&&state==='err';
-    gt.querySelector('h2').textContent=wait?'드라이브에서 불러오는 중':'구글 드라이브 로그인';
-    const b=gt.querySelector('button');b.hidden=wait;b.textContent=err?'다시 불러오기':'구글로 로그인';
-    gt.querySelector('p').textContent=wait?prog:err?errMsg:gateMsg;
+    const wait=checking||can()&&state==='sync',err=can()&&state==='err',ask=hubOn&&!wait&&!err;
+    gt.querySelector('h2').textContent=checking?'컨텐츠 허브':wait?'드라이브에서 불러오는 중':hubOn&&!err?'컨텐츠 허브 로그인':'구글 드라이브 로그인';
+    if(err)gt.querySelector('h2').textContent='드라이브에서 불러오지 못했어요';
+    gt.querySelector('form').hidden=!ask;const b=gt.querySelector('#gdsGo');b.hidden=wait||ask;b.textContent=err?'다시 불러오기':'구글로 로그인';
+    gt.querySelector('p').textContent=checking?'':wait?prog:err?errMsg:gateMsg;
     if(!gt.open){if(dlg&&dlg.open)dlg.close();gt.showModal()}
   }else if(gt.open)gt.close();
 }
 async function login(renew){
+  if(hubOn){if(hubS())sync();else{need=true;setState('need')}return}
   try{await token(true,renew);ls(LK.on,1);need=false;gateMsg='';dirOk=false;state='sync';gateDraw();sync()}
   catch(e){if(live())return;gateMsg=e&&e.message||'구글 로그인을 하지 못했어요';need=true;setState(on()?'need':'off')}
 }
 /* 로그인은 1시간마다 끝나요. 끝나기 5분 전부터 화면을 누르면 다시 이어요. 실패하면 로그인 창을 띄워요 */
 let asking=false,askT=0;
 document.addEventListener('pointerdown',e=>{
-  if(!loaded||!on()||asking||(live()&&Date.now()-askT<60e3)||exp-Date.now()>5*60e3||e.target.closest('#gdsBtn,#gdsDlg,#gdsGate')||!window.google?.accounts?.oauth2)return;
+  if(hubOn||!loaded||!on()||asking||(live()&&Date.now()-askT<60e3)||exp-Date.now()>5*60e3||e.target.closest('#gdsBtn,#gdsDlg,#gdsGate')||!window.google?.accounts?.oauth2)return;
   asking=true;askT=Date.now();login(true).finally(()=>asking=false)},true);
 window.addEventListener('beforeunload',e=>{if(lock)return;try{H.flush&&H.flush()}catch{}if(loaded&&unsaved()){sync();e.preventDefault();e.returnValue=''}});
 
 window.GDS={
   hook(o){Object.assign(H,o||{})},
-  start(){mountUi();setState(on()?(live()?'sync':'need'):'off');loadJs(GSI).catch(()=>{});
-    if(on()&&live())sync();
-    setInterval(()=>{if(on()&&live()&&!document.hidden)sync()},120e3);
-    document.addEventListener('visibilitychange',()=>{if(!on()||!live())return;if(document.hidden)try{H.flush&&H.flush()}catch{}sync()})},
+  start(){mountUi();checking=true;setState('off');
+    hubCheck().finally(()=>{checking=false;if(!hubOn)loadJs(GSI).catch(()=>{});setState(on()?(can()?'sync':'need'):'off');if(on()&&can())sync()});
+    setInterval(()=>{if(on()&&can()&&!document.hidden)sync()},120e3);
+    document.addEventListener('visibilitychange',()=>{if(checking||!on()||!can())return;if(document.hidden)try{H.flush&&H.flush()}catch{}sync()})},
   mem,boot,del,ready,full,
   poke,sync,open:()=>openDlg(),
   token:(interactive,renew)=>token(interactive,renew),

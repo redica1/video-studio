@@ -76,12 +76,12 @@ function add(b,o){if(DOCK){CAPS.add(b).then(i=>{if(!i)say('캡처를 저장하�
 /* 휴대폰에서 찍은 사진도 끌어다 놓거나 붙여넣으면 같은 목록에 들어가요 */
 const take=fs=>[...fs].filter(f=>/^image\//.test(f.type)).forEach(f=>add(f));
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();take(e.dataTransfer.files)});addEventListener('paste',e=>{if(e.clipboardData.files.length)take(e.clipboardData.files)});
-/* 열려 있는 영상 스튜디오의 장면 목록을 받아, 고른 장면에 넣어요 */
+/* 열려 있는 컨텐츠 허브의 장면 목록을 받아, 고른 장면에 넣어요 */
 const ch=new BroadcastChannel('vs.cap');let got=[],stu=null;const wait={};
 ch.onmessage=e=>{const m=e.data||{};if(m.t==='me')got.push(m);else if((m.t==='ok'||m.t==='no')&&wait[m.q]){wait[m.q](m.t==='ok');delete wait[m.q]}};
 async function who(){got=[];ch.postMessage({t:'who'});await new Promise(r=>setTimeout(r,250));const s=got.sort((a,b)=>b.seen-a.seen)[0]||null,o=$('to'),keep=stu&&s&&stu.me===s.me&&stu.sel===s.sel&&s.list.some(x=>x.id===o.value)?o.value:'';stu=s;
   o.hidden=!s;if(s){o.replaceChildren(...s.list.map(x=>new Option(x.n,x.id)));o.value=keep||(s.list[s.sel]||s.list[0]||{}).id||''}return s}
-async function send(blob,cap){const had=$('to').value;const s=await who();if(!s){say('영상 스튜디오를 열어 주세요');return false}
+async function send(blob,cap){const had=$('to').value;const s=await who();if(!s){say('컨텐츠 허브를 열어 주세요');return false}
   const id=s.list.some(x=>x.id===had)?had:$('to').value;$('to').value=id;const q=Math.random().toString(36).slice(2);
   const ok=await new Promise(r=>{wait[q]=r;ch.postMessage({t:'put',me:s.me,id,blob,cap,q});setTimeout(()=>{if(wait[q]){delete wait[q];r(false)}},15000)});say(ok?'':'넣지 못했어요');return ok}
 if(!DOCK){CAPS.all().then(a=>a.reverse().forEach(o=>add(o.blob,o)));

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>롱폼 영상 스튜디오</title>
+<title>컨텐츠 허브</title>
 <meta name="description" content="유튜브 롱폼 설명 영상을 만드는 웹 도구입니다. 질문 카드에 답하며 영상 형식과 대본 방향을 고르면 장면별 내레이션이 만들어지고, 장면마다 모션그래픽·AI 이미지·실사 캡처 중 표현 방식과 템플릿, 색, 글꼴, 등장 효과를 정합니다. 장면 목록에서 확인하고 확정한 뒤 영상 파일과 자막 SRT와 대본을 내려받습니다. 흰 배경에 파란 포인트, 아래 검은 자막 박스가 기본입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@400;700;900&display=swap">
@@ -467,7 +467,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </style></head>
 <body>
 <header>
-  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>롱폼 영상 스튜디오</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button><select id="prjSel" aria-label="프로젝트 선택"></select></div>
+  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>컨텐츠 허브</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button><select id="prjSel" aria-label="프로젝트 선택"></select></div>
   <div class="hgrid">
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
@@ -669,11 +669,12 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=9"></script>
-<script src="gdsync.js?v=8"></script>
+<script src="gdsync.js?v=9"></script>
 <script src="quick.js?v=4"></script>
-<script src="board.js?v=19"></script>
+<script src="hub.js?v=1"></script>
+<script src="board.js?v=20"></script>
 <script src="thumb.js?v=11"></script>
-<script src="yt.js?v=16"></script>
+<script src="yt.js?v=17"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -3313,7 +3314,7 @@ async function hookAsk(text){const o=await ask(`${writerOf()}\n\n[영상 제목]
   {"k":"empty","t":"이름"} 이름 아래 빈칸 3개(사라짐·비어 있음) · {"k":"fill","t":"이름","i":["","",""]} 이름 아래 새로 생긴 것 2~3개, 하나에 6자 이내(추가됨·늘어남) · {"k":"grid"} 테이블 배치도에 물음표 · {"k":"ask","t":"이름","v":"? : ??"} 큰 물음표나 짧은 값 · {"k":"list","t":"이름"} 목록에서 줄이 빠짐 · {"k":"change","a":"전","b":"후"} 바뀜 · {"k":"chat","q":"손님 질문","a":"짧은 대답"} 대화
 JSON 하나만 출력: {"thumbs":[{"lines":["",""],"hl":1,"art":{"k":"ask","t":"","v":""}}]}`);return Array.isArray(o.thumbs)?o.thumbs:[]}
 YTUP.init({pk:()=>prjOf(P),prjYt,setPrjYt:(k,y)=>{const v=chGet(k);if(v)chSave(k,{...v,yt:{id:y.id,name:y.name}})},P:()=>P,cid:()=>gGet().gdCid,done:y=>{const o=P.yt||{};P.yt={...y,first:o.first||o.at||y.at};touch()},keep:c=>{P.ytCap=c;touch()},keepTh:t=>{P.ytTh=JSON.parse(JSON.stringify(t));touch()},
-  head:()=>(chGet(P.chan)||{}).head||'',thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
+  head:()=>(chGet(P.chan)||{}).head||'',src:()=>window.HUB?HUB.src(P):'',thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
   thumbs:()=>hookAsk(P.scenes.map(narNorm).filter(Boolean).join('\n')),
   title:()=>{const n=newsOn()&&newsSt().name.replace(/^(네이버|지오래빗)\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
   caption:async()=>{const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${P.scenes.map(narNorm).filter(Boolean).join('\n')}\n[대본 끝]\n\n이 영상을 유튜브에 올릴 때 설명란에 넣을 캡션을 써.
@@ -4332,7 +4333,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
-BOARD.init({swapped:i=>{if(!P.scenes[i]||!ED())return;if(i===sel){renderInsp();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(P.scenes[i])}`},defs:k=>TPL[k].d,atList:()=>atList,goHome,newVideo:()=>tplChooser(prjK),prj:()=>prjK,prjs:()=>Object.keys(chAll()),prjSel:prjSelDraw,prjOf,prjName:k=>(chGet(k)||{n:'구분 없음'}).n,prjYt,prjOpen,prjBase:()=>prjBase(prjK),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
+BOARD.init({swapped:i=>{if(!P.scenes[i]||!ED())return;if(i===sel){renderInsp();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(P.scenes[i])}`},defs:k=>TPL[k].d,atList:()=>atList,goHome,newVideo:()=>tplChooser(prjK),newBlank:ar=>newBlank(ar,prjK),prj:()=>prjK,prjs:()=>Object.keys(chAll()),prjSel:prjSelDraw,prjOf,prjName:k=>(chGet(k)||{n:'구분 없음'}).n,prjYt,prjOpen,prjBase:()=>prjBase(prjK),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
   P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
   all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
   put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
