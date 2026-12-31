@@ -49,14 +49,15 @@ function table(){
 function box(el,v){
   V=null;if(!el||!SITE[v.pk])return;V=v;const S=SITE[v.pk];
   el.innerHTML=`<section><h2>무엇을 만들까요?</h2><div class="hbk">${KINDS.map(([k,n,p])=>S.in&&S.in[k]?`<button type="button" data-hin="${S.in[k]}">${ic(p)}<b>${n}</b></button>`:k==='blog'||k==='card'?`<a href="${S[k]}" target="_blank" rel="noopener">${ic(p)}<b>${n} ↗</b></a>`:`<button type="button" data-hnew="${k}">${ic(p)}<b>${n}</b></button>`).join('')}</div></section>
-  ${S.muse?`<section><h2>렌토 뮤즈로 소재 찾기</h2><form class="hbmu" id="hubMu"><textarea rows="2" aria-label="찾고 싶은 맥락" placeholder="찾고 싶은 맥락 (예: 붓꽃을 그린 화가와 그 꽃을 쓴 향수 이야기)">${esc((UI[v.pk]||{}).q||'')}</textarea><button class="btn pri">재료 모으기 ↗</button></form></section>`:''}
-  <section><h2>소재</h2><div id="hubT"></div></section>`;
+  ${S.muse?`<section><h2>렌토 뮤즈로 소재 찾기</h2><form class="hbmu" id="hubMu"><textarea rows="2" aria-label="찾고 싶은 맥락" placeholder="찾고 싶은 맥락 (예: 붓꽃을 그린 화가와 그 꽃을 쓴 향수 이야기)">${esc((UI[v.pk]||{}).q||'')}</textarea><button class="btn pri">재료 모으기 ↗</button></form></section>`:''}`;
+  /* 소재 표는 영상 목록 아래에 */
+  document.getElementById('hubSrc').innerHTML='<section><h2>소재</h2><div id="hubT"></div></section>';
   table();load(v.pk);
 }
 /* 이 영상의 바탕이 된 글 주소 (유튜브 설명에 넣으면 지오래빗 글에 저절로 붙어요) */
 const src=p=>{const w=p&&p.wiz||{},m=String(w.src==='link'&&w.url||'').match(SITE.geo_mkt.re);return m?SITE.geo_mkt.post(m[1]):''};
 document.addEventListener('click',e=>{
-  const h=e.target.closest('#hubBox');if(!h||!V)return;const u=UI[V.pk]||{},q=s=>e.target.closest(s);let b;
+  const h=e.target.closest('#hubBox,#hubSrc');if(!h||!V)return;const u=UI[V.pk]||{},q=s=>e.target.closest(s);let b;
   if(b=q('[data-hnew]'))V.blank(b.dataset.hnew==='reel'?'9:16':'16:9');
   else if(b=q('[data-hin]'))inside(b.dataset.hin);
   else if(b=q('[data-hopen]'))V.open(b.dataset.hopen);
@@ -65,7 +66,7 @@ document.addEventListener('click',e=>{
   else if(q('[data-hmore]')){u.n+=20;table()}
   else if(q('[data-hre]')){load(V.pk);table()}
 });
-document.addEventListener('change',e=>{if(V&&e.target.matches('#hubBox [data-hno]')){const u=UI[V.pk];u.no=e.target.checked;u.n=8;table();document.querySelector('#hubBox [data-hno]').focus()}});
+document.addEventListener('change',e=>{if(V&&e.target.matches('#hubSrc [data-hno]')){const u=UI[V.pk];u.no=e.target.checked;u.n=8;table();document.querySelector('#hubSrc [data-hno]').focus()}});
 document.addEventListener('input',e=>{if(V&&e.target.matches('#hubMu textarea'))(UI[V.pk]=UI[V.pk]||{tab:SITE[V.pk].tabs[0][0],no:false,n:8}).q=e.target.value});
 document.addEventListener('submit',e=>{if(e.target.id!=='hubMu'||!V)return;e.preventDefault();const t=e.target.querySelector('textarea'),q=t.value.trim();if(!q){t.focus();return}window.open(SITE[V.pk].muse+'?q='+encodeURIComponent(q),'_blank','noopener')});
 /* ---------- 허브 안에서 글쓰기 · 카드뉴스: 사이트의 관리자 화면을 안에 띄워요
