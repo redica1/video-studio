@@ -2,15 +2,15 @@
    - 글 목록은 각 사이트의 읽기 전용 주소에서 받아요. 이미 공개된 글의 제목·주소만 와요.
      지오래빗: zeorabbit.com/api/hub/posts (유튜브·인스타에 올라갔는지도) · 렌토: lentoart.com/api/hub/posts
    - 「만드는 중」은 이 허브의 영상 가운데 그 글 주소로 만든 것을 찾아요 (wiz.url)
-   - 지오래빗 글쓰기 · 카드뉴스와 렌토 뮤즈는 그 사이트 화면을 허브 안에 띄워요 (inside)
+   - 지오래빗 글쓰기 · 카드뉴스와 렌토 뮤즈 · 글쓰기는 그 사이트 화면을 허브 안에 띄워요 (inside)
    - 이 파일은 공개돼요. 열쇠·비밀번호를 넣지 마세요. */
 (()=>{
 const Z='https://zeorabbit.com',L='https://www.lentoart.com';
 const SITE={
   geo_mkt:{api:Z+'/api/hub/posts',post:s=>`${Z}/guide/${s}/`,re:/zeorabbit\.com\/guide\/([a-z0-9-]+)/,tabs:[['guide','플레이스 노트'],['news','플레이스 뉴스']],
     in:{name:'지오래빗',enter:Z+'/api/hub/enter',link:Z+'/api/hub/link',origin:Z,doc:['블로그 원고','지오래빗'],pages:[['note','플레이스 노트','/admin/note-write/'],['news','플레이스 뉴스','/admin/place-news/'],['card','카드뉴스','/admin/instagram/']],blog:'note',card:'card'}},
-  rento:{api:L+'/api/hub/posts',post:s=>`${L}/posts/${s}`,re:/lentoart\.com\/posts\/([a-z0-9-]+)/,tabs:[['','렌토 글']],blog:L+'/studio/write',card:L+'/studio',cardOf:s=>`${L}/studio/${s}`,
-    in:{name:'렌토',label:'렌토 뮤즈',enter:L+'/api/hub/enter',origin:L,pages:[['muse','렌토 뮤즈','/studio/muse']],muse:'muse'}}
+  rento:{api:L+'/api/hub/posts',post:s=>`${L}/posts/${s}`,re:/lentoart\.com\/posts\/([a-z0-9-]+)/,tabs:[['','렌토 글']],card:L+'/studio',cardOf:s=>`${L}/studio/${s}`,
+    in:{name:'렌토',enter:L+'/api/hub/enter',origin:L,pages:[['muse','렌토 뮤즈','/studio/muse'],['write','새 글','/studio/write'],['board','글쓰기 보드','/studio/writing']],muse:'muse',blog:'write'}}
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DATA={},UI={};let V=null; /* V: 지금 보는 프로젝트의 {pk,vids,done,make,open} */
@@ -77,14 +77,14 @@ function inside(page,q=''){
   const S=SITE[V.pk].in;
   if(ins&&ins.S!==S){ins.el.remove();ins=null}
   if(!ins){
-    const el=document.createElement('section');el.id='hubIn';el.setAttribute('aria-label',S.label||S.name+' 글쓰기');
-    el.innerHTML=`<div class="hibar"><button type="button" class="btn" data-hi="close">← ${S.name}</button><nav>${S.pages.length>1?S.pages.map(([k,n])=>`<button type="button" class="btn" data-hi="${k}">${n}</button>`).join(''):''}</nav><span role="status"></span></div><div class="hilink" hidden><p>처음 한 번만 ${S.name} 관리자 계정과 연결해요</p><button type="button" class="btn pri" data-hi="link">${S.name}과 연결</button><p role="alert"></p></div><iframe name="hubInF" title="${S.label||S.name+' 관리자 화면'}" allow="clipboard-write"></iframe>`;
+    const el=document.createElement('section');el.id='hubIn';el.setAttribute('aria-label',S.name+' 글쓰기');
+    el.innerHTML=`<div class="hibar"><button type="button" class="btn" data-hi="close">← ${S.name}</button><nav>${S.pages.length>1?S.pages.map(([k,n])=>`<button type="button" class="btn" data-hi="${k}">${n}</button>`).join(''):''}</nav><span role="status"></span></div><div class="hilink" hidden><p>처음 한 번만 ${S.name} 관리자 계정과 연결해요</p><button type="button" class="btn pri" data-hi="link">${S.name}과 연결</button><p role="alert"></p></div><iframe name="hubInF" title="${S.name} 관리자 화면" allow="clipboard-write"></iframe>`;
     document.body.appendChild(el);ins={S,page:'',el,docs:new Map(),t:0};
     el.addEventListener('click',e=>{const b=e.target.closest('[data-hi]');if(!b)return;const k=b.dataset.hi;if(k==='close')shut();else if(k==='link'){if(!window.open(S.link,'hubLink','width=480,height=600'))el.querySelector('[role=alert]').textContent='새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'}else go(k)});
   }
   ins.el.hidden=false;document.documentElement.classList.add('hubin');
   /* 같은 맥락을 다시 누르면 모아 둔 결과를 그대로 보여 줘요 */
-  if(ins.page!==page||!ins.ok||q!==(ins.q||'')){ins.q=q;go(page)}
+  if(ins.page!==page||!ins.ok||(q&&q!==ins.q)){if(q){ins.q=q;ins.run=true}go(page)}
 }
 function go(page,code){
   const ses=window.GDS&&GDS.session(),S=ins.S;
@@ -92,8 +92,8 @@ function go(page,code){
   ins.page=page;ins.ok=true;ins.el.querySelector('.hilink').hidden=true;ins.el.querySelector('iframe').hidden=false;
   ins.el.querySelectorAll('nav [data-hi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hi===page));
   const f=document.createElement('form');f.method='POST';f.action=S.enter;f.target='hubInF';f.hidden=true;
-  for(const [k,v] of Object.entries({session:ses,next:S.pages.find(p=>p[0]===page)[2]+(ins.q?'?go=1&q='+encodeURIComponent(ins.q):''),code:code||''})){const i=document.createElement('input');i.name=k;i.value=v;f.appendChild(i)}
-  document.body.appendChild(f);f.submit();f.remove();
+  for(const [k,v] of Object.entries({session:ses,next:S.pages.find(p=>p[0]===page)[2]+(page===S.muse&&ins.q?`?${ins.run?'go=1&':''}q=${encodeURIComponent(ins.q)}`:''),code:code||''})){const i=document.createElement('input');i.name=k;i.value=v;f.appendChild(i)}
+  ins.run=false;document.body.appendChild(f);f.submit();f.remove();
 }
 function shut(){ins.el.hidden=true;document.documentElement.classList.remove('hubin');docs();if(V){const d=DATA[V.pk];if(d)d.at=0;load(V.pk)}}
 addEventListener('message',e=>{
@@ -103,6 +103,8 @@ addEventListener('message',e=>{
   if(d.type==='zr:link'){ins.ok=false;ins.el.querySelector('iframe').hidden=true;ins.el.querySelector('.hilink').hidden=false}
   if(d.type==='hub:login'){ins.ok=false;shut();GDS.relogin('다시 로그인해 주세요')}
   if(d.type==='hub:error')ins.ok=false;
+  /* 렌토: 화면 안에서 넘어간 곳을 따라가요. 쓰던 글·단락·검토 화면은 새 글로 쳐서, 「블로그 글」을 다시 눌러도 그대로 나와요 */
+  if(d.type==='hub:page'){const p=ins.S.pages.find(x=>x[2]===d.path);ins.page=p?p[0]:ins.S.blog;ins.el.querySelectorAll('nav [data-hi]').forEach(b=>b.setAttribute('aria-pressed',!!p&&b.dataset.hi===p[0]))}
   if(d.type==='hub:doc'&&/^[a-z]+-\d+$/.test(d.key)){ins.docs.set(d.key,{title:String(d.title).slice(0,150),md:String(d.md).slice(0,200000)});clearTimeout(ins.t);ins.t=setTimeout(docs,15e3)}
 });
 /* 원고 사본을 드라이브에: 고치기를 멈추고 15초 뒤나 화면을 닫을 때 */
