@@ -264,7 +264,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 .pvc.fixing textarea{opacity:.5}.pvadd{min-height:44px!important;margin-top:10px}.pvend{justify-self:end;margin-top:14px}.pvend[hidden]{display:none}
 @container (max-width:860px){.pvc{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:'n p t t' 'n p q q' 'n p r b' '. w w w'!important}.pvc .pvq{margin-top:6px}}
 @container (max-width:520px){.pvc{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-areas:'n p p' '. t t' '. q q' '. w w' '. r b'!important}.pvc .pvr{flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:6px!important}.pvc .pvbt{margin-top:6px}}
-.pvc .box{grid-area:p;position:relative;width:224px;aspect-ratio:16/9;overflow:hidden;background:var(--bg);border-radius:8px;box-shadow:0 0 0 1px var(--line);align-self:start}body.vert .pvc .box{width:108px;aspect-ratio:9/16}.pvc .box .stage{pointer-events:none}.pvc .box{cursor:pointer}
+.pvc .box{grid-area:p;position:relative;width:224px;aspect-ratio:16/9;overflow:hidden;background:var(--bg);border-radius:8px;box-shadow:0 0 0 1px var(--line);align-self:start}body.vert .pvc .box{width:108px;aspect-ratio:9/16}.pvc .box .stage{pointer-events:none}.pvc .box{cursor:pointer}.pvc{scroll-margin:114px 0 12px}
 .pvc .plan{position:absolute;inset:0;background:#14161b;color:#e8eaf0;padding:10px;overflow:auto;font-size:12px;line-height:1.5;word-break:keep-all}.pvc .plan b{display:block;color:#8ab4ff}.pvc .plan p{margin:0}.pvc .pvmiss{grid-area:w;margin:0;font-size:13px;font-weight:700;color:light-dark(#b45309,#fbbf24)}
 .pvc.dropto,.pvc.src{outline:3px solid var(--ac);outline-offset:-3px}.pvgrid.pcp .pvc:not(.src) .box::after{content:'여기에 넣기';position:absolute;left:50%;top:8px;transform:translateX(-50%);background:var(--ac);color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:4px 10px;white-space:nowrap}
 .pvc.flash{background:color-mix(in srgb,var(--ac) 12%,transparent)}
@@ -1579,6 +1579,10 @@ $('pvGrid').addEventListener('focusin',e=>{if(!ONE()||e.target.tagName!=='TEXTAR
 $('subOpen').onclick=()=>{scnOpen(Math.min(sel,P.scenes.length-1));const c=insp.querySelector('[data-frs],[data-sublook]'),l=c&&c.closest('.chips').previousElementSibling;if(!l)return;
   if(insp.scrollHeight>insp.clientHeight+4)insp.scrollTop+=l.getBoundingClientRect().top-insp.getBoundingClientRect().top-12;else l.scrollIntoView({block:'center'})};
 $('pvGrid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('box')){e.preventDefault();e.target.click()}});
+/* 왼쪽 목록에서 그림을 누른 뒤 ↑ ↓ : 앞뒤 장면으로 */
+$('pvGrid').addEventListener('keydown',e=>{if((e.key!=='ArrowDown'&&e.key!=='ArrowUp')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!ONE()||phFrom||!e.target.classList.contains('box'))return;
+  e.preventDefault();const i=+e.target.closest('.pvc').dataset.i+(e.key==='ArrowDown'?1:-1);if(!P.scenes[i])return;
+  scnOpen(i);document.querySelector(`#pvGrid .pvc[data-i="${i}"] .box`)?.focus({preventScroll:true})});
 /* 대본을 장면 수에 맞게 나누기: 문장 단위로, 장면마다 글자 수가 비슷하게 순서대로 잘라 넣어요 (그림·화면 종류는 그대로) */
 function splitInto(text,N){
   let ss=text.replace(/\r/g,'').split(/\n+|(?<=[.?!…])\s+/).map(x=>x.trim()).filter(Boolean);
