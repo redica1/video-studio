@@ -1087,7 +1087,11 @@ TPLX.setup({said:s=>ttsOk(s)?ttsD(s):0,esc:x=>esc(x),lines,br,hl:hlText,num:pars
 const SUB_BG=[['auto','자동'],['#000000','검정'],['#ffffff','흰색'],['#facc15','노랑'],['acc','포인트 색'],['none','없음 (그림자)']];
 const SUB_FG=[['#ffffff','흰색'],['#111318','검정'],['#facc15','노랑'],['acc','포인트 색']];
 /* bg:'auto' = 장면 바탕에 맞춰 자막 배경·글자 색을 정해요. 색을 고른 적 없는 영상의 기본이에요 */
-const subSt=()=>({bg:P&&P.subSt?'#000000':'auto',op:.86,fg:'#ffffff',look:'box',k:1,pos:'low',...(P&&P.subSt||{})});
+/* 새 영상(P.subUp): 가로 화면 자막은 유튜브 재생 막대 바로 위(위로 90)에서 시작해요. 세로·가운데·틀 화면은 그대로 */
+const SUBY=-90,subY0=q=>{const x=q?{...q}:undefined;if(x)delete x.y;return x};
+const subSt=()=>{const up=!!(P&&P.subUp),q={bg:P&&P.subSt?'#000000':'auto',op:.86,fg:'#ffffff',look:'box',k:1,pos:'low',...(up?{y:SUBY}:{}),...(P&&P.subSt||{})};if(up&&q.y===SUBY&&(VERT()||q.pos==='mid'||frOn()))q.y=0;return q};
+/* 올린 자막에 닿는 화면은 그림을 줄여 위로 */
+const subLift=s=>!VERT()&&!!((s.style||{}).up||(P&&P.subUp&&subSt().y<=-60&&modeOf(s)==='tpl'&&(['shot','search','donut'].includes(s.tpl)||(s.tpl==='bars'&&String((s.f||{}).items||'').split('\n').filter(x=>x.trim()).length>3))));
 const mixHex=(a,b,k)=>{const f=h=>{h=String(h).replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const n=parseInt(h,16)||0;return [n>>16&255,n>>8&255,n&255]},x=f(a),y=f(b);return '#'+x.map((v,i)=>Math.round(v*k+y[i]*(1-k)).toString(16).padStart(2,'0')).join('')};
 const subAuto=s=>{const st={...DSTYLE,...(s&&s.style||{})},ink=mixHex(st.ac,'#101413',.14);
   if(!s||hasCuts(s)||modeOf(s)==='video'||modeOf(s)==='photo'&&!['card','phone'].includes(s.imgFit)||s.bgImg)return {bg:'#101413',fg:'#ffffff',op:.78}; /* 사진·영상 위 */
@@ -1168,7 +1172,7 @@ const newsUI=()=>{if(frOn())return'';const n=newsSt(),on=newsOn();return `<label
 const richCtx={esc:x=>esc(x),lines:x=>lines(x),subs:x=>subs(x),ic:x=>icSvg(x),icItem:x=>icItem(x),vert:()=>VERT()};
 function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richOn(s);if(ri)RICH.setup(richCtx);stageEl.classList.toggle('rich',ri);stageEl.classList.toggle('own',richOwn(s));if(!ri)stageEl.classList.remove('ac');stageEl.classList.toggle('v',VERT());stageEl.toggleAttribute('data-gr',!!st.gr);stageEl.setAttribute('style',(stageEl.dataset.base||'')+vars(s));footStop(stageEl);stageEl.classList.toggle('onfoot',ft);
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
-  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer${st.up&&!VERT()?' up':''}">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
+  const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer${subLift(s)?' up':''}">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
   const fr=frOn(),nw=newsOn();stageEl.classList.toggle('fr',fr);stageEl.classList.toggle('news',nw);stageEl.classList.toggle('won',!fr&&skinOf()==='won');stageEl.classList.toggle('nd',nw&&newsSt().dark);
   stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}><div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div><div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span></div>`
     :`${inner}${nw?newsHtml(s):''}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
@@ -1941,7 +1945,7 @@ insp.addEventListener('click',e=>{
   if(b.dataset.frt||b.dataset.frs||b.dataset.frc){const f=frSt();if(b.dataset.frt)f.tpos=b.dataset.frt;if(b.dataset.frs)f.spos=b.dataset.frs;if(b.dataset.frc)f.card=b.dataset.frc==='1';P.frame=f;changed(true);renderThumbs();return}
   if(b.dataset.fron){const f=frSt();f.on=b.dataset.fron==='1';if(f.on&&!f.title)f.title=P.title||'';P.frame=f;changed(true);renderThumbs();return}
   if(b.dataset.subfx){P.subSt={...subSt(),fx:b.dataset.subfx};changed(true);renderThumbs();t=0;playing=true;return}
-  if(b.dataset.sublook||b.dataset.subpos){P.subSt={...subSt(),...(b.dataset.sublook?{look:b.dataset.sublook}:{pos:b.dataset.subpos})};changed(true);renderThumbs();return}
+  if(b.dataset.sublook||b.dataset.subpos){P.subSt={...subSt(),...(b.dataset.sublook?{look:b.dataset.sublook}:{pos:b.dataset.subpos})};if(b.dataset.subpos&&P.subUp)P.subSt=subY0(P.subSt);changed(true);renderThumbs();return}
   if(b.dataset.subbg||b.dataset.subfg){P.subSt={...subSt(),...(b.dataset.subbg?{bg:b.dataset.subbg,...(subSt().bg==='auto'&&['#ffffff','#facc15'].includes(b.dataset.subbg)?{fg:'#111318'}:{})}:{fg:b.dataset.subfg})};changed(true);renderThumbs();return}
   if(b.dataset.i2vp!=null){const x=I2V_PRE[+b.dataset.i2vp];s.i2v=x[1];$('i2vTx').value=x[1];insp.querySelectorAll('[data-i2vp]').forEach(c=>c.setAttribute('aria-pressed',c===b));touch();return}
   if(b.id==='i2vGo'){i2vMake(b);return}
@@ -4156,7 +4160,7 @@ $('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.tu){const t=tplList().find(x=>x.id===b.dataset.tu);if(!t)return;$('tplDlg').close();
     projects=projects.filter(x=>x.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
     const cat=CATS[t.cat]?t.cat:'explain',scenes=t.scenes.map(x=>({...blankScene(),...JSON.parse(JSON.stringify(x)),id:uid(),narration:'',dur:null,style:{...DSTYLE,...x.style}}));
-    openProject({cat,chan:t.chan||'',preset:t.preset||0,rules:t.rules||CATS[cat].rules.join('\n'),wiz:{stage:'src',dt0:newsDt()},id:uid(),title:'새 영상 ('+t.name+')',topic:'',ar:t.ar,subSt:t.subSt,subMax:t.subMax,frame:t.frame?{...t.frame,title:''}:undefined,news:t.news?{...t.news,dt:newsDt()}:undefined,audio:t.audio?JSON.parse(JSON.stringify(t.audio)):undefined,fromTpl:t.id,updatedAt:Date.now(),scenes});
+    openProject({cat,chan:t.chan||'',preset:t.preset||0,rules:t.rules||CATS[cat].rules.join('\n'),wiz:{stage:'src',dt0:newsDt()},id:uid(),title:'새 영상 ('+t.name+')',topic:'',ar:t.ar,subUp:1,subSt:subY0(t.subSt),subMax:t.subMax,frame:t.frame?{...t.frame,title:''}:undefined,news:t.news?{...t.news,dt:newsDt()}:undefined,audio:t.audio?JSON.parse(JSON.stringify(t.audio)):undefined,fromTpl:t.id,updatedAt:Date.now(),scenes});
     step=1;setStep(1);touch();toast(`「${t.name}」 모양으로 시작했어요. 대본을 만들면 첫 장면의 색·글꼴·자막·목소리 설정이 그대로 이어져요`)}});
 /* 롱폼 → 쇼츠: AI가 핵심만 골라 세로 새 프로젝트를 만들고, 장면마다 원래 장면의 사진·영상·화면을 다시 써요 */
 const toShPick=id=>{const b=$(id).querySelector('[aria-pressed="true"]');return b?+b.dataset.v:0};
@@ -4186,7 +4190,7 @@ ${memo?'원하는 방향: '+memo:''}
       const scenes=x.scenes.map(y=>{const from=src.scenes[Math.max(0,Math.min(src.scenes.length-1,(+y.from||1)-1))];const c=JSON.parse(JSON.stringify(from));
         c.id=uid();c.narration=String(y.narration||'');c.dur=null;delete c.tts;delete c.req;delete c.was;delete c.pre;c.style={...c.style,trans:'dissolve'};
         (c.cuts||[]).forEach(q=>{q.id=uid();delete q.len});return c});
-      const np={...JSON.parse(JSON.stringify({cat:src.cat,chan:src.chan||'',preset:src.preset||0,rules:src.rules,audio:src.audio,subSt:src.subSt,subMax:src.subMax})),wiz:{stage:'done'},id:uid(),title:String(x.title||`${src.title||'영상'} · 쇼츠 ${k+1}`),topic:src.topic||'',ar:'9:16',fromLong:src.id,updatedAt:Date.now(),scenes};
+      const np={...JSON.parse(JSON.stringify({cat:src.cat,chan:src.chan||'',preset:src.preset||0,rules:src.rules,audio:src.audio,subSt:subY0(src.subSt),subMax:src.subMax})),wiz:{stage:'done'},id:uid(),title:String(x.title||`${src.title||'영상'} · 쇼츠 ${k+1}`),topic:src.topic||'',ar:'9:16',fromLong:src.id,updatedAt:Date.now(),scenes};
       projects=projects.filter(q=>q.id!==P.id);if(!P.isSample)projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
       openProject(np);touch();await saveNow();made.push(np.title)}
     $('toShDlg').close();setStep(3);toast(`쇼츠 ${made.length}개를 새 세로 프로젝트로 만들었어요: ${made.join(', ')}. 원래 영상은 그대로예요 (위 목록에서 고를 수 있어요)`);
@@ -4277,7 +4281,7 @@ $('newP').onclick=()=>tplChooser(prjOf(P));
 async function newBlank(ar,k){
   if(dirty)await saveNow();
   projects=projects.filter(x=>x.id!==P.id); if(!P.isSample) projects.push({id:P.id,title:P.title,updatedAt:P.updatedAt,ar:P.ar});
-  const cat=prjBase(k).cat;openProject({cat,chan:prjBase(k).chan,preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},flow:{},ar:ar||'16:9',id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});if(P.chan)applyChan(P.chan);step=1;setStep(1);touch();
+  const cat=prjBase(k).cat;openProject({cat,chan:prjBase(k).chan,preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'chan'},flow:{},subUp:1,ar:ar||'16:9',id:uid(),title:(()=>{const ts=new Set([...projects.map(x=>x.title),P.title]);if(!ts.has('새 영상'))return '새 영상';let k=2;while(ts.has('새 영상 '+k))k++;return '새 영상 '+k})(),topic:'',updatedAt:Date.now(),scenes:[{...blankScene(),style:{...DSTYLE,...CATS[cat].presets[0].style}}]});if(P.chan)applyChan(P.chan);step=1;setStep(1);touch();
 }
 $('plist').onchange=e=>switchTo(e.target.value);
 $('plist2').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b&&b.dataset.pid!==P.id)switchTo(b.dataset.pid)});
@@ -4343,7 +4347,7 @@ BOARD.init({swapped:i=>{if(!P.scenes[i]||!ED())return;if(i===sel){renderInsp();t
   P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
   all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
   put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
-  blank:x=>{const cat=P.cat||'explain';return {cat,chan:P.isSample?'':P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),id:uid(),updatedAt:Date.now(),scenes:[],...x}},
+  blank:x=>{const cat=P.cat||'explain';return {cat,chan:P.isSample?'':P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),subUp:1,id:uid(),updatedAt:Date.now(),scenes:[],...x}},
   voiced:p=>withP(p,()=>P.scenes.every(s=>!narNorm(s)||ttsOk(s))),
   total:p=>withP(p,()=>P.scenes.filter(narNorm).reduce((a,s)=>a+D(s),0)),
   thumb:(el,p,s,w)=>withP(p,()=>{const k=Math.min(w/SW(),w*9/16/SH());el.dataset.base=`transform:scale(${k});left:${(w-SW()*k)/2}px;`;mount(el,{...s,style:{...DSTYLE,...s.style}});anim(el,s,D(s),false)}),
