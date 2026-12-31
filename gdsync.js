@@ -406,6 +406,14 @@ window.GDS={
   /* 완성된 파일을 「동영상프로젝트」 안의 폴더에 새 파일로 저장해요 (있던 파일은 덮어쓰지 않아요) */
   async save(name,blob,sub){let par=ROOT;try{const f=await aj(`files/${ROOT}?fields=trashed,capabilities(canAddChildren)&supportsAllDrives=true`);if(f.trashed||f.capabilities?.canAddChildren===false)throw 0}catch(e){if(e&&e.auth)throw e;par=(await dirs()).p}
     return upload(null,{name,parents:[await folder(sub,par)]},blob)},
+  /* 원고 사본: 「동영상프로젝트」 › sub 폴더에 구글 문서로 저장해요. 같은 key 는 같은 문서를 고쳐 써요 */
+  async doc(key,name,md,sub){let par=ROOT;try{const f=await aj(`files/${ROOT}?fields=trashed,capabilities(canAddChildren)&supportsAllDrives=true`);if(f.trashed||f.capabilities?.canAddChildren===false)throw 0}catch(e){if(e&&e.auth)throw e;par=(await dirs()).p}
+    for(const n of sub)par=await folder(n,par);
+    const r=await aj(`files?fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true&q=${qs(`'${par}' in parents and trashed=false and appProperties has { key='vsDoc' and value='${key}' }`)}`),fid=r.files&&r.files[0]&&r.files[0].id;
+    return upload(fid||null,{name,mimeType:'application/vnd.google-apps.document',appProperties:{vsDoc:key},...(fid?{}:{parents:[par]})},new Blob([md],{type:'text/markdown'}))},
+  /* 허브 로그인 표 (허브 안에 여는 화면에 건네요) · 다시 로그인받기 */
+  session:()=>hubS(),
+  relogin(msg){try{localStorage.removeItem(HK.s)}catch{}gateMsg=msg||'';need=true;setState('need')},
   get on(){return on()}
 };
 })();
