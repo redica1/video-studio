@@ -160,7 +160,7 @@ async function aiFind(q,fid){const ws=wAll(),P=pool(fid),list=P.map(([f,i,s],n)=
   return ((o&&o.ids)||[]).map(Number).filter(n=>P[n]).map(n=>[P[n][0],P[n][1]])}
 
 /* 4) 장면에 넣기: 그 구간을 재생하며 녹화해 소리 없는 작은 컷으로 */
-async function clip(F,i){const url=await fUrl(F.id);if(!url)throw {message:'이 컴퓨터에 영상 원본이 없어요. DB에서 불러와 주세요'};
+async function clip(F,i){const url=await fUrl(F.id);if(!url)throw {message:'이 컴퓨터에 영상 원본이 없어요. 소재 보관함에서 불러와 주세요'};
   const [t0,t1]=F.shots[i],len=Math.min(FMAX,Math.max(1,t1-t0));const v=await vOpen(url);await seek(v,t0);
   const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));if(!mt)throw {message:'이 브라우저는 영상 잘라 내기를 못 해요 (크롬을 써 주세요)'};
   const st=v.captureStream?v.captureStream():v.mozCaptureStream();await v.play();
