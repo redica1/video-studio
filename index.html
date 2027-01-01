@@ -1818,7 +1818,7 @@ function renderInsp(){bgmSels();if(step!==2&&!ONE())return;inspS=cur();
   <label class="f">사진 넣는 법</label><div class="chips"><button class="chip" data-media="real" aria-pressed="${media==='real'}">직접 올리기</button><button class="chip" data-media="ai" aria-pressed="${media==='ai'}">AI로 그리기</button></div>
   <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="imgDrive">드라이브에서 찾기</button>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
-  ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div><label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
+  ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${imgSrc(s)?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div>${imgSrc(s)?`<label class="f" for="fld-ie">이 그림에서 고치기</label><div class="row"><input type="text" id="fld-ie" class="grow" value="${esc(s.imgAsk||'')}" placeholder="예: 얼굴만 조금 젊게"><button class="btn sm pri" id="illEd">고치기 · 약 100원</button></div>`:''}${s.imgPrev&&s.imgPrev.k?'<div class="row" style="margin-top:6px"><button class="btn sm" id="illBack">앞 그림으로 되돌리기</button></div>':''}<label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${phFlat(s)?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="phF1">말에 맞춰 움직이기</button><button class="btn sm grow" id="phFA">모든 사진에</button></div>`:''}
   ${imgSrc(s)?`<label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-ifit="cover" aria-pressed="${!['card','phone'].includes(s.imgFit)}">꽉 채우기</button><button class="chip" data-ifit="card" aria-pressed="${s.imgFit==='card'}">여백 두고 전체 보이기</button><button class="chip" data-ifit="phone" aria-pressed="${s.imgFit==='phone'}">휴대폰 틀</button></div>
   ${s.imgFit!=='card'?`<label class="f" for="fld-py">사진 위치 · 위아래</label><div class="mvz"><span>↑ 위</span><input type="range" id="fld-py" min="0" max="100" step="1" value="${s.imgPos?s.imgPos.y:50}"><span>아래 ↓</span></div>
@@ -1917,6 +1917,7 @@ insp.addEventListener('input',e=>{
   else if(el.id==='fld-nar'){s.narration=el.value;const pv=$('subPv');if(pv)pv.innerHTML=chunks(s.narration).map(c=>`<span>${esc(c)}</span>`).join('');{const ta=ONE()&&document.querySelector(`#pvGrid .pvc[data-i="${sel}"] textarea`);if(ta){ta.value=el.value;pvFit(ta)}}changed()}
   else if(el.id==='fld-dur'){const v=parseFloat(el.value);s.dur=v>0?v:null;changed()}
   else if(el.id==='fld-ip'){s.imgPrompt=el.value;touch()}
+  else if(el.id==='fld-ie'){s.imgAsk=el.value;touch()}
   else if(el.id==='subK'){const q=subSt();q.k=+el.value;P.subSt=q;const lb=el.previousElementSibling;if(lb)lb.textContent=`자막 크기 ${Math.round(q.k*100)}%`;mountMain();drawThumb(sel);touch()}
   else if(el.id==='subRd'){const q=subSt();q.rd=+el.value;P.subSt=q;const lb=$('subRdV');if(lb)lb.textContent=q.rd||'없음';mountMain();clearTimeout(frT);frT=setTimeout(()=>{renderThumbs&&renderThumbs()},400);touch()}
   else if(el.id==='subOp'||el.id==='subBgC'||el.id==='subFgC'){const q=subSt();if(el.id==='subOp')q.op=+el.value;else if(el.id==='subBgC')q.bg=el.value;else q.fg=el.value;P.subSt=q;const lb=el.id==='subOp'&&el.previousElementSibling;if(lb)lb.textContent=`자막 배경 진하기 ${Math.round(q.op*100)}%`;mountMain();drawThumb(sel);touch()}
@@ -1980,6 +1981,8 @@ insp.addEventListener('click',e=>{
   else if(b.dataset.ifit){s.imgFit=['card','phone'].includes(b.dataset.ifit)?b.dataset.ifit:'cover';changed(true);t=0;playing=true}
   else if(b.dataset.mvp!=null){const v={...MV_PRE[+b.dataset.mvp][1]};mvSet(b.dataset.mvk,v,true)}
   else if(b.id==='ill1'){makeIlls([s],b)}
+  else if(b.id==='illEd'){editIll(s,b)}
+  else if(b.id==='illBack'){illBack(s)}
   else if(b.id==='ipCopy'){navigator.clipboard.writeText(s.imgPrompt||'').then(()=>toast('프롬프트를 복사했어요'),()=>toast('복사가 막혀 있어요. 글자를 직접 선택해 복사해 주세요'))}
   else if(b.dataset.news!=null){const v=b.dataset.news;P.news={...newsSt(),on:!!v,...(v?{dark:v==='d'}:{})};renderThumbs();renderInsp();mountMain();touch()}
   else if(b.id==='lookAll'){const v=$('fld-look').value;P.scenes.forEach(x=>setLook(x,v));renderThumbs();renderInsp();mountMain();touch();toast('화면 꾸미기를 모든 장면에 적용했어요')}
@@ -2588,12 +2591,31 @@ async function makeIlls(list,btn){
       const desc=(sc.imgPrompt||'').trim()||sc.narration;
       const prompt=`Create one 16:9 illustration for a YouTube explainer video scene. Style: ${st[2].replace('ACC',(sc.style&&sc.style.ac)||'#03C75A')}. Keep the same style as the other scenes of this video. Scene: ${desc}. Do not draw any text, letters, numbers, logos or watermarks. Leave calm empty space so captions can sit at the bottom.`;
       const blob=await shrink(await illFetch(prompt,w=>say(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중… (${n}/${list.length})`)));
-      const k='img:'+uid();await idbPut(k,{blob});const old=sc.img&&sc.img.k;IMGURL[k]=URL.createObjectURL(blob);sc.img={k};
+      const k='img:'+uid();await idbPut(k,{blob});const old=sc.img&&sc.img.k;IMGURL[k]=URL.createObjectURL(blob);if(old)sc.imgPrev={k:old};sc.img={k};
       n++;touch();if(sc===cur()){mountMain();if(ED()){renderInsp();drawThumb(sel)}}else if(ED())renderThumbs();
     }
     say('');toast(`그림 ${n}장을 만들었어요`);
   }catch(e){toast((e&&e.message||'그림을 만들지 못했어요')+(n?` (${n}장은 만들었어요)`:''));say('')}
   finally{illBusy=false;if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}if(step===1)renderWiz();if(ED())renderInsp();if(step===3)renderList()}
+}
+/* 지금 그림을 AI에 보여 주고 적은 것만 고쳐요. 앞 그림은 imgPrev 에 남겨서 되돌릴 수 있어요 */
+async function editIll(s,btn){
+  const ask=(s.imgAsk||'').trim();if(illBusy)return;if(!ask){toast('고칠 점을 적어 주세요');return}
+  illBusy=true;const lbl=btn.innerHTML,old=s.img.k,id=P.id;btn.disabled=true;btn.textContent='고치는 중…';
+  try{
+    const r=await idbGet(old);if(!r||!r.blob)throw {message:'지금 그림을 찾지 못했어요'};
+    const u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result));f.onerror=no;f.readAsDataURL(r.blob)}),m=u.match(/^data:([^;]+);base64,(.*)$/);
+    const blob=await shrink(await illFetch(`Edit the attached illustration. Change only this: ${ask}. Keep everything else exactly as it is: the same character and identity, pose, clothes, objects, composition, background, lighting, colors, outlines and painting style. Do not add any text, letters, numbers, logos or watermarks.`,w=>{btn.textContent=`${Math.round(w)}초 기다리는 중…`},{parts:[{inlineData:{mimeType:m[1],data:m[2]}}]}));
+    if(P.id!==id||!P.scenes.includes(s))throw {message:'다른 영상으로 옮겨서 고친 그림을 넣지 못했어요'};
+    const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);s.imgPrev={k:old};s.img={...s.img,k};s.imgAsk='';touch();
+    if(s===cur())mountMain();if(ED())renderThumbs();toast('그림을 고쳤어요');
+  }catch(e){toast(e&&e.message||'그림을 고치지 못했어요')}
+  finally{illBusy=false;if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}if(ED())renderInsp();if(step===3)renderList()}
+}
+async function illBack(s){
+  const k=s.imgPrev&&s.imgPrev.k;if(illBusy||!k)return;
+  if(!IMGURL[k]){const r=await idbGet(k);if(!r||!r.blob){toast('앞 그림을 찾지 못했어요');return}IMGURL[k]=URL.createObjectURL(r.blob)}
+  const now=s.img&&s.img.k;s.img={...(s.img||{}),k};s.imgPrev=now?{k:now}:null;touch();if(s===cur()){mountMain();renderInsp()}renderThumbs();if(step===3)renderList()
 }
 /* ---------- 소리: TTS 목소리 · 배경음 · 효과음 ---------- */
 const NAR_OFF=0.3, NAR_TAIL=0.4, SR=44100;
