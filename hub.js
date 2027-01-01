@@ -17,7 +17,7 @@ const SITE={
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DATA={},UI={};let V=null; /* V: 지금 보는 프로젝트의 {pk,vids,done,make,open} */
 const ic=p=>`<svg aria-hidden="true" width="28" height="28" viewBox="0 0 30 30" fill="none" stroke="var(--ac)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const KINDS=[['blog','블로그 글','<path d="M6 3h18v24H6z"/><path d="M10.5 9h9M10.5 14h9M10.5 19h5"/>'],['card','카드뉴스','<path d="M3 8h15v19H3z"/><path d="M8 3h15v19M22 7h5v11"/>'],['yt','유튜브 영상','<path d="M2 6h26v18H2z"/><path d="M12.5 11v8l6.5-4z"/>'],['reel','릴스 영상','<path d="M8 2h14v26H8z"/><path d="M13 11v8l6-4z"/>']];
+const KINDS=[['blog','블로그 글','<path d="M6 3h18v24H6z"/><path d="M10.5 9h9M10.5 14h9M10.5 19h5"/>'],['reel','숏츠 영상','<path d="M8 2h14v26H8z"/><path d="M13 11v8l6-4z"/>'],['yt','롱폼 영상','<path d="M2 6h26v18H2z"/><path d="M12.5 11v8l6.5-4z"/>'],['card','카드뉴스','<path d="M3 8h15v19H3z"/><path d="M8 3h15v19M22 7h5v11"/>']];
 async function load(pk){
   const d=DATA[pk];if(d&&(d.run||d.items&&Date.now()-d.at<60e3))return;
   const n=DATA[pk]={...(d||{}),run:true,err:false};
@@ -40,14 +40,14 @@ function cells(x,by){
   return {blog:{k:'done',url:SITE[V.pk].post(x.slug)},card:card?{k:'done',url:card==='#'?'':card}:cards()[V.pk+'/'+x.slug]?{k:'done',open:1}:{k:'none'},long:yv&&talks(yv)?yv.id:'',yt:vid(x.yt&&`https://youtu.be/${x.yt}`,yv),reel:vid(x.reel||(ig('reel')!=='#'&&ig('reel')),rv)};
 }
 function cell(c,kind,title){
-  const n={blog:'블로그',card:'카드뉴스',yt:'유튜브',reel:'릴스'}[kind],lab=t=>` aria-label="${esc(title)} ${n} ${t}"`;
+  const n={blog:'블로그',card:'카드뉴스',yt:'롱폼 영상',reel:'숏츠 영상'}[kind],lab=t=>` aria-label="${esc(title)} ${n} ${t}"`;
   if(c.open)return `<button type="button" class="hbok" data-hmake="${kind}"${lab('열기')}>✓ 만듦</button>`;
   if(c.k==='done')return c.url?`<a class="hbok" href="${esc(c.url)}" target="_blank" rel="noopener"${lab('보기')}>✓ 올라감</a>`:c.id?`<button type="button" class="hbok" data-hopen="${esc(c.id)}"${lab('보기')}>✓ 완성</button>`:'<span class="hbok">✓ 올라감</span>';
   if(c.k==='ing')return `<button type="button" class="hbing" data-hopen="${esc(c.id)}"${lab('이어서 만들기')}>만드는 중</button>`;
   return `<button type="button" class="btn" data-hmake="${kind}"${lab('만들기')}>만들기</button>`;
 }
 /* 이어 만들기: 글의 다음 순서 */
-const STEP=[['card','카드뉴스'],['yt','유튜브 영상'],['reel','릴스 영상']];
+const STEP=[['card','카드뉴스'],['yt','롱폼 영상'],['reel','숏츠 영상']];
 const nextOf=(c,after)=>STEP.find(([k])=>k!==after&&c[k].k!=='done');
 function run(k,slug,btn){
   const x=(DATA[V.pk].items||[]).find(i=>i.slug===slug);if(!x)return;const I=SITE[V.pk].in,c=cells(x,byPost());
@@ -63,8 +63,8 @@ function table(){
   if(!d.items){box.innerHTML=d.err?'<p class="bdemp">글 목록을 불러오지 못했어요. <button type="button" class="btn sm" data-hre>다시 불러오기</button></p>':'<p class="bdemp">글 목록을 불러오는 중이에요…</p>';return}
   const by=byPost();
   const inTab=d.items.filter(x=>!u.tab||x.kind===u.tab).map(x=>[x,cells(x,by)]),list=u.no?inTab.filter(([,c])=>c.yt.k!=='done'):inTab,show=list.slice(0,u.n);
-  box.innerHTML=`<div class="hbtop">${S.tabs.length>1?S.tabs.map(([k,n])=>`<button type="button" class="btn" data-htab="${k}" aria-pressed="${u.tab===k}">${n} ${d.items.filter(x=>x.kind===k).length}</button>`).join(''):''}<label><input type="checkbox" data-hno${u.no?' checked':''}> 유튜브 없는 글만</label></div>
-  ${show.length?`<div class="hbtw"><table class="hbt"><thead><tr><th scope="col">글</th><th scope="col">블로그</th><th scope="col">카드뉴스</th><th scope="col">유튜브</th><th scope="col">릴스</th></tr></thead><tbody>${show.map(([x,c])=>`<tr data-slug="${esc(x.slug)}"><th scope="row">${esc(x.title)}${(n=>n?`<button type="button" class="hbnx" data-hnext="${n[0]}" aria-label="${esc(x.title)} 이어 만들기, 다음은 ${n[1]}">다음: ${n[1]} →</button>`:'')(nextOf(c))}</th>${['blog','card','yt','reel'].map(k=>`<td>${cell(c[k],k,x.title)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="bdemp">모두 만들었어요.</p>'}
+  box.innerHTML=`<div class="hbtop">${S.tabs.length>1?S.tabs.map(([k,n])=>`<button type="button" class="btn" data-htab="${k}" aria-pressed="${u.tab===k}">${n} ${d.items.filter(x=>x.kind===k).length}</button>`).join(''):''}<label><input type="checkbox" data-hno${u.no?' checked':''}> 롱폼 없는 글만</label></div>
+  ${show.length?`<div class="hbtw"><table class="hbt"><thead><tr><th scope="col">글</th><th scope="col">블로그</th><th scope="col">카드뉴스</th><th scope="col">롱폼 영상</th><th scope="col">숏츠 영상</th></tr></thead><tbody>${show.map(([x,c])=>`<tr data-slug="${esc(x.slug)}"><th scope="row">${esc(x.title)}${(n=>n?`<button type="button" class="hbnx" data-hnext="${n[0]}" aria-label="${esc(x.title)} 이어 만들기, 다음은 ${n[1]}">다음: ${n[1]} →</button>`:'')(nextOf(c))}</th>${['blog','card','yt','reel'].map(k=>`<td>${cell(c[k],k,x.title)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="bdemp">모두 만들었어요.</p>'}
   ${list.length>show.length?`<button type="button" class="btn hbmore" data-hmore>더 보기 ${list.length-show.length}</button>`:''}`;
 }
 function box(el,v){
@@ -122,9 +122,13 @@ function go(page,code,path=''){
   if(!ses){shut();GDS.relogin('아이디로 로그인해 주세요');return}
   ins.page=page;ins.path=path;ins.ok=true;navG();ins.el.querySelector('.hilink').hidden=true;ins.el.querySelector('iframe').hidden=false;
   ins.el.querySelectorAll('nav [data-hi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hi===page));
-  const f=document.createElement('form');f.method='POST';f.action=S.enter;f.target='hubInF';f.hidden=true;
-  for(const [k,v] of Object.entries({session:ses,next:(path||S.pages.find(p=>p[0]===page)[2])+(page===S.muse&&ins.q?`?${ins.run?'go=1&':''}q=${encodeURIComponent(ins.q)}`:''),code:code||''})){const i=document.createElement('input');i.name=k;i.value=v;f.appendChild(i)}
-  ins.run=false;document.body.appendChild(f);f.submit();f.remove();
+  const next=(path||S.pages.find(p=>p[0]===page)[2])+(page===S.muse&&ins.q?`?${ins.run?'go=1&':''}q=${encodeURIComponent(ins.q)}`:'');
+  ins.run=false;enter(S,'hubInF',ses,next,code);
+}
+function enter(S,target,session,next,code=''){
+  const f=document.createElement('form');f.method='POST';f.action=S.enter;f.target=target;f.hidden=true;
+  for(const [k,v] of Object.entries({session,next,code})){const i=document.createElement('input');i.name=k;i.value=v;f.appendChild(i)}
+  document.body.appendChild(f);f.submit();f.remove();
 }
 function shut(){ins.el.hidden=true;document.documentElement.classList.remove('hubin');docs();if(V){const d=DATA[V.pk];if(d)d.at=0;table();load(V.pk)}}
 addEventListener('message',e=>{
@@ -153,5 +157,7 @@ const st=document.createElement('style');st.textContent=`.hbk{display:grid;grid-
 .hbtw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}.hbt{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}.hbt th,.hbt td{padding:12px 10px;border-top:1px solid var(--line);text-align:center;font-size:15px}.hbt thead th{border-top:0;font-size:14px;color:var(--mute)}.hbt th:first-child{width:42%;padding-left:20px;text-align:left}.hbt tbody th{line-height:1.45;word-break:keep-all}
 .hbt a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.hbok,.hbing{display:inline-flex;align-items:center;min-height:40px;border:0;background:none;padding:0 6px;font:inherit;font-weight:700;text-decoration:none;color:light-dark(#15713f,#5fd38d)}a.hbok:hover,button.hbok:hover,.hbing:hover{text-decoration:underline}button.hbok,.hbing{cursor:pointer}.hbing{color:light-dark(#9a5200,#fbbf24)}.hbnx{display:block;margin:4px 0 0;padding:6px 0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ac);cursor:pointer;text-align:left}.hbnx:hover{text-decoration:underline}.hbnx:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.hibar [data-hi=next]{margin-left:0}.hibar a.btn,.bdht a.btn{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.hbmore{margin:12px auto 0;display:block}`;
 document.head.appendChild(st);
-window.HUB={box,src,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k)};
+window.HUB={box,src,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k),
+  /* 안 보이는 틀(name)에 그 프로젝트 사이트의 관리자 화면을 로그인된 채로 열어요. 그 사이트 주소를 돌려줘요 */
+  frame(pk,name,next){const S=(SITE[pk]||{}).in,ses=window.GDS&&GDS.session();if(!S||!ses)return '';enter(S,name,ses,next);return S.origin}};
 })();

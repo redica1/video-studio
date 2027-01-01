@@ -534,9 +534,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
     <h2 style="margin-top:18px">올리기</h2>
     <div class="exp">
       <button class="btn" id="ytSee">썸네일 보기</button>
-      <button class="btn" id="ytUp">유튜브 올리기</button>
+      <button class="btn" id="ytUp">영상 올리기</button>
       <button class="btn" id="igCard">인스타 카드뉴스</button>
-      <button class="btn" id="igReel">인스타 릴스</button>
     </div>
     <div class="aubox" id="auBox"></div>
     <div class="exp">
@@ -673,10 +672,10 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=9"></script>
 <script src="gdsync.js?v=11"></script>
 <script src="quick.js?v=4"></script>
-<script src="hub.js?v=9"></script>
-<script src="board.js?v=24"></script>
+<script src="hub.js?v=10"></script>
+<script src="board.js?v=25"></script>
 <script src="thumb.js?v=11"></script>
-<script src="yt.js?v=17"></script>
+<script src="yt.js?v=18"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -3033,7 +3032,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 let vidBusy=false,lastVid=null,ytWant='';
 const vidSig=()=>P.id+'|'+hsh(JSON.stringify([P.scenes,AUD(),P.news,P.subSt,P.frame,P.title,P.ar]))+'|'+$('vidQ').value+$('vidSub').checked;
 /* 만든 영상 건네기: 유튜브로 보낼 때는 올리기 창을, 아니면 파일로 */
-function vidGive(blob,name){lastVid={sig:vidSig(),blob};if(ytWant){const m=ytWant;ytWant='';YTUP.open(blob,m==='reel'?m:'');return false}dlBlob(blob,name);return true}
+function vidGive(blob,name){lastVid={sig:vidSig(),blob};if(ytWant){ytWant='';YTUP.open(blob);return false}dlBlob(blob,name);return true}
 /* 빠른 만들기: 화면을 녹화하지 않고 한 장씩 그려서 바로 MP4로 (사진·영상 장면). 소리도 스피커로 틀지 않고 파일에 바로 섞어요 */
 const vxCut=c=>c.kind==='image'||c.kind==='video';
 function vxOk(){return !!(window.VideoEncoder&&window.AudioEncoder&&window.OffscreenCanvas)&&!frOn()&&!newsOn()&&['none',undefined,''].includes(subSt().fx)&&P.scenes.every(s=>{
@@ -3294,6 +3293,8 @@ async function exportVideo(rec0){
 /* ---------- 내보내기 ---------- */
 const ts=x=>{const ms=Math.round(x*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`};
 function srt(){let off=0,n=0,out=[];for(const s of P.scenes){for(const c of subs(s))out.push(`${++n}\n${ts(off+c.s)} --> ${ts(off+c.e)}\n${c.text}\n`);off+=D(s)}return out.join('\n')}
+/* 숏츠를 올릴 때 미리 체크해 둘 곳 (미디어 설정) */
+const destOf=k=>{const d=(chGet(k)||{}).dest;return Array.isArray(d)?d:['yt','ig']};
 const safeName=()=>(P.title||'영상').replace(/[\\/:*?"<>|]/g,'').slice(0,40)||'영상';
 async function give(filename,data){
   try{const dl=await claude.use('downloads');if(dl){await dl.save({filename,data});toast(`${filename} 저장을 요청했어요`);return}}catch(e){}
@@ -3303,12 +3304,12 @@ async function give(filename,data){
 $('mkVid').onclick=()=>{ytWant='';exportVideo()};
 /* 유튜브에 올리기: 방금 만든 영상이 있으면 그대로, 없거나 고쳤으면 새로 만들어서 올려요 */
 $('ytSee').onclick=()=>YTUP.open(null,'look');
-const upVid=async m=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob,m==='reel'?m:'');return}ytWant=m;try{await exportVideo()}finally{if(!vidBusy)ytWant=''}};
-$('ytUp').onclick=()=>upVid('yt');$('igReel').onclick=()=>upVid('reel');
+const upVid=async m=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=m;try{await exportVideo()}finally{if(!vidBusy)ytWant=''}};
+$('ytUp').onclick=()=>upVid('yt');
 $('igCard').onclick=()=>{if(!vidBusy&&!auBusy)YTUP.open(null,'carousel')}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 */
 /* 가로는 언제나, 세로는 플레이스 뉴스일 때 썸네일을 만들어요 */
 const thOn=()=>!VERT()||newsOn(),thBrand=()=>({skin:skinOf(),...(VERT()?{name:newsSt().name,dt:newsSt().dt}:{fmt:'wide',news:newsOn(),name:newsOn()?newsSt().name:(chGet(P.chan)||{}).n||'',dt:newsSt().dt})});
-function upBtns(){$('ytSee').hidden=!thOn();$('igCard').hidden=$('igReel').hidden=!(VERT()&&newsOn()&&(chGet(P.chan)||{}).insta)}
+function upBtns(){$('ytSee').hidden=!thOn();$('igCard').hidden=!(VERT()&&newsOn()&&(chGet(P.chan)||{}).insta)}
 /* 썸네일 문장 후보 3개. text: 시나리오나 장면 내레이션 */
 async function hookAsk(text){const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${text}\n[대본 끝]\n\n이 ${VERT()?'쇼츠':'유튜브 가로 영상'}의 썸네일 후보 3개를 만들어. 시청자가 목록에서 보고 멈춰서 누를 문장이어야 해.
 - 문장은 2~3줄, 한 줄은 공백 포함 ${VERT()?7:9}자 이내. 줄은 말이 끊기는 자리에서 나눠.
@@ -3320,7 +3321,7 @@ async function hookAsk(text){const o=await ask(`${writerOf()}\n\n[영상 제목]
   {"k":"empty","t":"이름"} 이름 아래 빈칸 3개(사라짐·비어 있음) · {"k":"fill","t":"이름","i":["","",""]} 이름 아래 새로 생긴 것 2~3개, 하나에 6자 이내(추가됨·늘어남) · {"k":"grid"} 테이블 배치도에 물음표 · {"k":"ask","t":"이름","v":"? : ??"} 큰 물음표나 짧은 값 · {"k":"list","t":"이름"} 목록에서 줄이 빠짐 · {"k":"change","a":"전","b":"후"} 바뀜 · {"k":"chat","q":"손님 질문","a":"짧은 대답"} 대화
 JSON 하나만 출력: {"thumbs":[{"lines":["",""],"hl":1,"art":{"k":"ask","t":"","v":""}}]}`);return Array.isArray(o.thumbs)?o.thumbs:[]}
 YTUP.init({pk:()=>prjOf(P),prjYt,setPrjYt:(k,y)=>{const v=chGet(k);if(v)chSave(k,{...v,yt:{id:y.id,name:y.name}})},P:()=>P,cid:()=>gGet().gdCid,done:y=>{const o=P.yt||{};P.yt={...y,first:o.first||o.at||y.at};touch()},keep:c=>{P.ytCap=c;touch()},keepTh:t=>{P.ytTh=JSON.parse(JSON.stringify(t));touch()},
-  head:()=>(chGet(P.chan)||{}).head||'',src:()=>window.HUB?HUB.src(P):'',thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
+  head:()=>(chGet(P.chan)||{}).head||'',src:()=>window.HUB?HUB.src(P):'',thumbOn:thOn,brand:thBrand,insta:()=>(chGet(P.chan)||{}).insta||null,vert:VERT,dest:()=>destOf(P.chan),keepIg:c=>{P.igCap=c;touch()},secs:()=>Math.round(P.scenes.reduce((a,s)=>a+D(s),0)*10)/10+.4,doneIg:(k,v)=>{P.ig={...P.ig,[k]:v};touch()},cards:instaCards,
   thumbs:()=>hookAsk(P.scenes.map(narNorm).filter(Boolean).join('\n')),
   title:()=>{const n=newsOn()&&newsSt().name.replace(/^(네이버|지오래빗)\s*/,'').trim();return ((n?`[${n}]`:'')+String(P.title||'').trim()).slice(0,100)},
   caption:async()=>{const o=await ask(`${writerOf()}\n\n[영상 제목]\n${P.title}\n\n[영상 대본]\n${P.scenes.map(narNorm).filter(Boolean).join('\n')}\n[대본 끝]\n\n이 영상을 유튜브에 올릴 때 설명란에 넣을 캡션을 써.
@@ -4339,7 +4340,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
-BOARD.init({toSh:()=>toShOpen(),swapped:i=>{if(!P.scenes[i]||!ED())return;if(i===sel){renderInsp();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(P.scenes[i])}`},defs:k=>TPL[k].d,atList:()=>atList,goHome,newVideo:()=>tplChooser(prjK),newBlank:ar=>newBlank(ar,prjK),prj:()=>prjK,prjs:()=>Object.keys(chAll()),prjSel:prjSelDraw,prjOf,prjName:k=>(chGet(k)||{n:'구분 없음'}).n,prjYt,prjInsta:k=>(chGet(k)||{}).insta||null,prjSum:k=>chSum(chGet(k)||{}),prjDesc:k=>(chGet(k)||{}).desc||'',prjOpen,prjBase:()=>prjBase(prjK),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
+BOARD.init({toSh:()=>toShOpen(),swapped:i=>{if(!P.scenes[i]||!ED())return;if(i===sel){renderInsp();t=0;playing=true}thLabel();drawThumb(i);const l=document.querySelector(`#thumbs .th[data-i="${i}"] > span`);if(l)l.textContent=`${i+1}. ${label(P.scenes[i])}`},defs:k=>TPL[k].d,atList:()=>atList,goHome,newVideo:()=>tplChooser(prjK),newBlank:ar=>newBlank(ar,prjK),prj:()=>prjK,prjs:()=>Object.keys(chAll()),prjSel:prjSelDraw,prjOf,prjName:k=>(chGet(k)||{n:'구분 없음'}).n,prjYt,dest:destOf,setDest:(k,d)=>{const v=chGet(k);if(v)chSave(k,{...v,dest:d})},prjInsta:k=>(chGet(k)||{}).insta||null,prjSum:k=>chSum(chGet(k)||{}),prjDesc:k=>(chGet(k)||{}).desc||'',prjOpen,prjBase:()=>prjBase(prjK),esc,uid,toast,touch,setStep,switchTo,idbGet,idbPut,ttsOk,D,modeOf,makeAllVoices,hasAi:()=>{const g=gGet();return !!(g.provider==='claude'?g.ckey:g.key)},
   P:()=>P,step:()=>step,sel:()=>sel,safeName:()=>safeName(),note:()=>auBusy&&auBase?`${auBase} · ${Math.round((Date.now()-auT0)/1000)}초`:'',
   all:async()=>{const a=(await listProjects()).filter(x=>x.id!==P.id&&!x.isSample&&Array.isArray(x.scenes));if(!P.isSample)a.push(P);return a.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))},
   put:async p=>{const c=projCol();if(c)await c.doc(p.id).set(JSON.parse(JSON.stringify(p)));else{const o=lsGet();o[p.id]=p;lsSet(o);window.GDS&&GDS.poke()}projects=projects.filter(x=>x.id!==p.id);if(p.id!==P.id)projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist()},
