@@ -1990,6 +1990,7 @@ insp.addEventListener('change',e=>{
   if(el.id==='fld-img'){putImage(el.files[0]);el.value=''}
   if(el.id==='fld-bgimg'){putImage(el.files[0],'bgImg');el.value=''}
   else if(el.id==='t2vSec'){s.t2vSec=+el.value;const b=$('t2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.t2vSec)}`;touch()}
+  else if(el.id==='i2vTx'){s.i2v=el.value;touch()}
   else if(el.id==='i2vSec'){s.i2vSec=+el.value;const b=$('i2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.i2vSec)}`;touch()}
   else if(el.id==='imgFrom'&&el.value!==''){const src=P.scenes[+el.value];if(src&&src.img){s.img=JSON.parse(JSON.stringify(src.img));if(s.imgFit==null&&src.imgFit)s.imgFit=src.imgFit;changed(true);thLabel();t=0;playing=true;toast(`${+el.value+1}번 장면 사진을 가져왔어요. 움직임은 이 장면에서 따로 정해요`)}}
   else if(el.id==='fld-font'){s.style.font=el.value;changed()}
