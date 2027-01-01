@@ -58,7 +58,9 @@ function run(k,slug,btn){
   if(k==='reel'&&c.long){V.short(c.long);return}
   make(k,x,btn);
 }
-function make(k,x,btn){if(btn)btn.disabled=true;V.make({url:SITE[V.pk].post(x.slug),title:x.title,ar:k==='reel'?'9:16':'16:9'})}
+function make(k,x,btn){
+  if(k==='reel'&&window.SHNEW){const v=V,pk=V.pk;SHNEW.open({pk,url:SITE[pk].post(x.slug),title:x.title,plain:()=>v.make({url:SITE[pk].post(x.slug),title:x.title,ar:'9:16'})});return}
+  if(btn)btn.disabled=true;V.make({url:SITE[V.pk].post(x.slug),title:x.title,ar:k==='reel'?'9:16':'16:9'})}
 function table(){
   const box=document.getElementById('hubT');if(!box||!V)return;
   const S=SITE[V.pk],d=DATA[V.pk]||{},u=UI[V.pk]=UI[V.pk]||{tab:S.tabs[0][0],no:false,n:8};
@@ -81,7 +83,7 @@ function box(el,v){
 const src=p=>{const w=p&&p.wiz||{},m=String(w.src==='link'&&w.url||'').match(SITE.geo_mkt.re);return m?SITE.geo_mkt.post(m[1]):''};
 document.addEventListener('click',e=>{
   const h=e.target.closest('#hubBox,#hubSrc');if(!h||!V)return;const u=UI[V.pk]||{},q=s=>e.target.closest(s);let b;
-  if(b=q('[data-hnew]'))V.blank(b.dataset.hnew==='reel'?'9:16':'16:9');
+  if(b=q('[data-hnew]')){const v=V;if(b.dataset.hnew==='reel'&&window.SHNEW)SHNEW.open({pk:V.pk,plain:()=>v.blank('9:16')});else V.blank(b.dataset.hnew==='reel'?'9:16':'16:9')}
   else if(b=q('[data-hin]'))inside(b.dataset.hin);
   else if(b=q('[data-hopen]'))V.open(b.dataset.hopen);
   else if(b=q('[data-hnext]'))run(b.dataset.hnext,b.closest('tr').dataset.slug,b);

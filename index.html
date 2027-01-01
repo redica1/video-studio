@@ -672,13 +672,14 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=9"></script>
 <script src="gdsync.js?v=13"></script>
 <script src="quick.js?v=4"></script>
-<script src="hub.js?v=12"></script>
+<script src="hub.js?v=13"></script>
 <script src="board.js?v=29"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=1"></script>
+<script src="shnew.js?v=1"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -2108,7 +2109,7 @@ async function importShorts(pid){
     if(x.tts&&x.tts.k){const r=await shGet(x.tts.k);if(r&&r.pcm){await idbPut(x.tts.k,r);sc.tts={k:x.tts.k,d:x.tts.d}}}
     if(x.sfx)sc.sfx=x.sfx;scenes.push(sc)}
   if(!scenes.length){toast('이 쇼츠에 장면이 없어요');return false}
-  openProject({cat,chan:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'done'},id:uid(),title:(sp.title||'쇼츠')+' (세로)',topic:'',ar:'9:16',audio:sp.audio?JSON.parse(JSON.stringify(sp.audio)):undefined,updatedAt:Date.now(),scenes});
+  openProject({cat,chan:sp.pk&&chGet(sp.pk)?sp.pk:P.chan||'',preset:0,rules:CATS[cat].rules.join('\n'),wiz:{stage:'done',...(sp.src==='url'&&sp.url?{src:'link',has:true,url:sp.url}:{})},id:uid(),title:(sp.title||'쇼츠')+' (세로)',topic:'',ar:'9:16',audio:sp.audio?JSON.parse(JSON.stringify(sp.audio)):undefined,updatedAt:Date.now(),scenes});
   touch();setStep(3);toast(`쇼츠 「${sp.title||''}」를 세로 영상 프로젝트로 가져왔어요 · 클립 ${n}개`);return true}
 $('shList').addEventListener('mouseover',e=>{const v=e.target.closest('video');if(v&&v.paused)v.play().catch(()=>{})});
 $('shList').addEventListener('mouseout',e=>{const v=e.target.closest('video');if(v)v.pause()});
@@ -4153,10 +4154,11 @@ $('tplSave').onclick=()=>{
 const tplPrj=t=>t.chan&&chGet(t.chan)?t.chan:'-';
 let tplK='-';
 function tplChooser(k){tplK=k||'-';const a=tplList().filter(t=>tplPrj(t)===tplK),md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`};
-  $('tplList').innerHTML=`<div class="tpli"><div class="grow"><b>빈 영상</b></div><button class="btn sm pri" data-tb="16:9">가로</button><button class="btn sm pri" data-tb="9:16">세로</button></div>`+a.map(t=>`<div class="tpli"><div class="grow"><b>${esc(t.name)}</b><small>${t.ar==='9:16'?'세로':'가로'} · 장면 ${t.scenes.length}개 · ${(CATS[t.cat]||{}).n||''} · ${md(t.at)} 저장</small></div><button class="btn sm pri" data-tu="${esc(t.id)}">이 모양으로 시작</button><button class="btn sm ghost" data-td="${esc(t.id)}" aria-label="템플릿 지우기">지우기</button></div>`).join('');
+  $('tplList').innerHTML=`<div class="tpli"><div class="grow"><b>빈 영상</b></div><button class="btn sm pri" data-tb="16:9">가로</button><button class="btn sm pri" data-tb="9:16">세로</button></div><div class="tpli"><div class="grow"><b>AI 영상 숏츠</b><small>건축 구조 해부 · 지어지는 타임랩스 · 명화 속으로</small></div><button class="btn sm" data-tb="ai">고르기</button></div>`+a.map(t=>`<div class="tpli"><div class="grow"><b>${esc(t.name)}</b><small>${t.ar==='9:16'?'세로':'가로'} · 장면 ${t.scenes.length}개 · ${(CATS[t.cat]||{}).n||''} · ${md(t.at)} 저장</small></div><button class="btn sm pri" data-tu="${esc(t.id)}">이 모양으로 시작</button><button class="btn sm ghost" data-td="${esc(t.id)}" aria-label="템플릿 지우기">지우기</button></div>`).join('');
   $('tplDlg').showModal()}
 $('tplClose').onclick=()=>$('tplDlg').close();
 $('tplList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tb==='ai'){const k=tplK;$('tplDlg').close();SHNEW.open({pk:k==='-'?'':k,plain:()=>newBlank('9:16',k)});return}
   if(b.dataset.tb){$('tplDlg').close();newBlank(b.dataset.tb,tplK);return}
   if(b.dataset.td){const t=tplList().find(x=>x.id===b.dataset.td);if(t&&confirm(`「${t.name}」 템플릿을 지울까요?`)){tplSet(tplList().filter(x=>x.id!==t.id));$('tplDlg').close();tplChooser(tplK)}return}
   if(b.dataset.tu){const t=tplList().find(x=>x.id===b.dataset.tu);if(!t)return;$('tplDlg').close();
@@ -4345,6 +4347,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
+SHNEW.init({esc,leave:async()=>{if(dirty)await saveNow();if(GDU)await Promise.race([GDS.sync(),sleep(8000)])}});
 NBLOG.init({esc,ask,ban:k=>(chGet(k)||{}).ban||[],tone:k=>(chGet(k)||{}).tone||'',done:()=>HUB.redraw()});
 LAB.init({esc,toast,ask,get:p=>GDS.yt(p).catch(e=>{if(e&&e.scope)return YTUP.get(prjK,p);throw e})});
 COM.init({prj:()=>prjK,prjYt,prjDesc:k=>(chGet(k)||{}).desc||'',cid:()=>gGet().gdCid,esc,toast,vidTitle:id=>BOARD.vidTitle(id),
