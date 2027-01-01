@@ -670,13 +670,14 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=9"></script>
-<script src="gdsync.js?v=11"></script>
+<script src="gdsync.js?v=12"></script>
 <script src="quick.js?v=4"></script>
 <script src="hub.js?v=11"></script>
-<script src="board.js?v=27"></script>
+<script src="board.js?v=28"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>
+<script src="lab.js?v=1"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -3703,7 +3704,9 @@ ${newsOn()?'- 영상 맨 앞에 날짜 인사와 제목을 말하는 장면이 �
 - 같은 말을 되풀이하지 마. 「이번 영상에서는」, 「알아보겠습니다」, 「정리하면」 같은 빈말은 쓰지 마.
 - 첫 문장은 시청자가 겪는 일이나 뜻밖의 사실로 시작해. 끝은 오늘 해 볼 한 가지나 기억할 한 가지로 맺어.
 - 말투: ${v?`${v.t.replace(/[.\s]+$/,'')}.${v.yo?' ~요, ~죠, ~거든요를 섞어 옆에서 이야기하듯 써.':' ~습니다로 끝맺고 ~요 체는 쓰지 마.'}`:'지금 글의 말투와 끝맺음을 그대로 이어 가.'} 같은 끝맺음이 세 번 넘게 이어지지 않게 해.${VERT()?'\n- 세로 쇼츠야. 첫 문장에서 바로 붙잡고, 한 가지 이야기만 짧고 빠르게 끝내.':''}
-- 제목, 소제목, 번호, 괄호 설명, 화면 지시, 마크다운은 쓰지 마. 말할 문장만 문단으로 써.`};
+- 제목, 소제목, 번호, 괄호 설명, 화면 지시, 마크다운은 쓰지 마. 말할 문장만 문단으로 써.${labRule(VERT(),P.chan)}`};
+/* 숏츠 분석에서 찾은 구조: 세로 영상에만 */
+const labRule=(vert,k)=>vert&&window.LAB?LAB.rule(k||'-'):'';
 /* 프로젝트에서 금지한 말(ban)이 든 문장은 AI가 써도 빼요 */
 const banCut=t=>{const b=(chGet(P&&P.chan)||{}).ban||[];return b.length?String(t||'').split('\n').map(l=>b.some(x=>l.includes(x))?sentencesRaw(l).filter(x=>!b.some(y=>x.includes(y))).join(' '):l).join('\n').replace(/\n{3,}/g,'\n\n').trim():t};
 const sentencesRaw=l=>l.split(/(?<=[.?!…][”’"'」』)]*)\s+/).filter(Boolean);
@@ -3732,7 +3735,7 @@ async function writeStory(){
 - 말투(tone)도 내용과 시청자를 보고 네가 정해. 예: 사연과 감상은 차분하고 여운 있게, 따라 하는 방법은 옆에서 알려 주듯, 소식은 또렷하게. ending은 문장 끝맺음으로 「습니다」나 「요」 중 하나.${(c=>c&&c.tone?`\n- 이 프로젝트의 기본 말투는 「${c.tone}」야. 끝맺음은 여기에 맞추고 분위기만 내용에 맞게 조절해.`:'')(chGet(P.chan))}
 - 주어진 내용에 원하는 길이나 말투를 따로 적어 두었으면 그것을 먼저 따라.
 - 대목은 정한 길이에 맞게 ${VERT()?'3~8':'5~14'}개. 대목마다 앞 대목에서 왜 이 말이 나오는지 이유가 있어야 해. 이유를 못 대면 빼거나 순서를 바꿔.
-- ${truth}
+- ${truth}${labRule(VERT(),P.chan)}
 JSON 하나만 출력: {${newsOn()?'"date":"원문 공지가 올라온 날짜 YYYY.MM.DD. 시행일이나 행사일이 아니라 게시일이야. 원문에 없으면 빈칸",':''}"title":"30자 이내 영상 제목${newsOn()?'. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고 네이버 플레이스 이야기면 「플레이스」 넣기':''}","seconds":0,"tone":"말투를 한 문장으로","ending":"습니다","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
   samePrj(id);if(!Array.isArray(plan.steps)||!plan.steps.length)throw {message:'이야기 순서를 받지 못했어요. 다시 눌러 주세요.'};
   const sec=planSec(plan.seconds),goal=Math.round(sec*CPS()*.95/10)*10;
@@ -4179,7 +4182,7 @@ ${memo?'원하는 방향: '+memo:''}
 - 첫 장면은 1~2초 안에 궁금하게 만드는 훅(질문·반전·놀라운 사실). 마지막은 짧은 정리나 "전체 이야기는 롱폼에서" 같은 한마디.
 - ${cnt>1?'쇼츠마다 다른 주제·포인트를 골라 겹치지 않게.':'가장 흥미로운 핵심만.'}
 - 장면마다 화면으로 다시 쓸 롱폼 장면 번호 from 을 하나 골라(내용이 가장 맞는 장면). 롱폼에 없는 사실을 지어내지 마.
-- 말투는 롱폼과 같게, 한국어.
+- 말투는 롱폼과 같게, 한국어.${labRule(true,src.chan)}
 출력: {"shorts":[{"title":"쇼츠 제목","scenes":[{"from":3,"narration":"..."}]}]}`;
     btn.textContent='AI가 쇼츠를 고르는 중…';const o=await ask(prompt,n=>{if(btn.isConnected)btn.textContent=`AI가 쇼츠를 고르는 중… ${n}자`});
     const list=(Array.isArray(o.shorts)?o.shorts:[]).slice(0,cnt).filter(x=>Array.isArray(x.scenes)&&x.scenes.length);if(!list.length)throw {message:'쇼츠 대본을 받지 못했어요. 다시 눌러 주세요.'};
@@ -4341,6 +4344,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
+LAB.init({esc,toast,ask,get:p=>GDS.yt(p).catch(e=>{if(e&&e.scope)return YTUP.get(prjK,p);throw e})});
 COM.init({prj:()=>prjK,prjYt,prjDesc:k=>(chGet(k)||{}).desc||'',cid:()=>gGet().gdCid,esc,toast,vidTitle:id=>BOARD.vidTitle(id),
   reply:async o=>{const r=await ask(`너는 유튜브 채널 「${o.name}」의 운영자야.${o.desc?` 채널 설명: ${o.desc}`:''}\n아래 댓글에 달 답글 초안을 한국어로 써.\n\n[영상 제목]\n${o.title}\n\n[댓글]\n${o.tx}\n${o.talk?`\n[이어진 답글]\n${o.talk}\n`:''}[끝]\n
 - 1~3문장, 150자 안팎. 댓글이 말한 내용에 바로 답해. 존댓말.
