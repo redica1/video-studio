@@ -469,7 +469,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </style></head>
 <body>
 <header>
-  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>컨텐츠 허브</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button><select id="prjSel" aria-label="프로젝트 선택"></select></div>
+  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>컨텐츠 허브</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button><select id="prjSel" aria-label="프로젝트 선택"></select><nav id="gnb" aria-label="주 메뉴" hidden></nav></div>
   <div class="hgrid">
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
@@ -484,6 +484,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
       <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 영상</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button><button class="btn sm danger" id="delP" role="menuitem">이 영상 삭제</button></div></div>
   </div>
   </div>
+  <nav id="gnb2" aria-label="콘텐츠 종류" hidden></nav>
 </header>
 
 <main>
@@ -672,8 +673,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=9"></script>
 <script src="gdsync.js?v=14"></script>
 <script src="quick.js?v=4"></script>
-<script src="hub.js?v=14"></script>
-<script src="board.js?v=30"></script>
+<script src="hub.js?v=15"></script>
+<script src="board.js?v=31"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>

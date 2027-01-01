@@ -16,13 +16,11 @@ const SITE={
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DATA={},UI={};let V=null; /* V: 지금 보는 프로젝트의 {pk,vids,done,make,open} */
-const ic=p=>`<svg aria-hidden="true" width="28" height="28" viewBox="0 0 30 30" fill="none" stroke="var(--ac)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const KINDS=[['blog','블로그 글','<path d="M6 3h18v24H6z"/><path d="M10.5 9h9M10.5 14h9M10.5 19h5"/>'],['reel','숏츠 영상','<path d="M8 2h14v26H8z"/><path d="M13 11v8l6-4z"/>'],['yt','롱폼 영상','<path d="M2 6h26v18H2z"/><path d="M12.5 11v8l6.5-4z"/>'],['card','카드뉴스','<path d="M3 8h15v19H3z"/><path d="M8 3h15v19M22 7h5v11"/>']];
 async function load(pk){
   const d=DATA[pk];if(d&&(d.run||d.items&&Date.now()-d.at<60e3))return;
   const n=DATA[pk]={...(d||{}),run:true,err:false};
-  try{const r=await fetch(SITE[pk].api,{signal:AbortSignal.timeout(15000)}),j=await r.json();if(!r.ok||!j.ok)throw 0;n.items=j.items;n.at=Date.now()}catch{n.err=true}
-  n.run=false;if(V&&V.pk===pk)table();
+  try{const r=await fetch(SITE[pk].api,{signal:AbortSignal.timeout(15000)}),j=await r.json();if(!r.ok||!j.ok)throw 0;n.items=j.items;n.at=Date.now()}catch{n.err=true;n.at2=Date.now()}
+  n.run=false;if(V&&V.pk===pk)table();document.dispatchEvent(new Event('hubposts'));
 }
 const slugOf=(pk,p)=>{const w=p.wiz||{},m=String(w.src==='link'&&w.url||'').match(SITE[pk].re);if(m)return m[1];
   const l=p.fromLong&&V&&V.vids.find(x=>x.id===p.fromLong);return l&&l!==p&&!l.fromLong?slugOf(pk,l):''}; /* 롱폼에서 뽑은 쇼츠는 그 롱폼의 글 */
@@ -73,19 +71,16 @@ function table(){
 }
 function box(el,v){
   V=null;if(!el||!SITE[v.pk])return;V=v;const S=SITE[v.pk];
-  el.innerHTML=`<section><h2>무엇을 만들까요?</h2><div class="hbk">${KINDS.map(([k,n,p])=>S.in[k]?`<button type="button" data-hin="${S.in[k]}">${ic(p)}<b>${n}</b></button>`:`<button type="button" data-hnew="${k}">${ic(p)}<b>${n}</b></button>`).join('')}</div></section>
-  ${S.in.muse?`<section><h2>렌토 뮤즈로 소재 찾기</h2><form class="hbmu" id="hubMu"><textarea rows="2" maxlength="1000" aria-label="찾고 싶은 맥락" placeholder="찾고 싶은 맥락 (예: 붓꽃을 그린 화가와 그 꽃을 쓴 향수 이야기)">${esc((UI[v.pk]||{}).q||'')}</textarea><button class="btn pri">재료 모으기</button></form></section>`:''}`;
+  el.innerHTML=`${S.in.muse&&(!v.kind||v.kind==='b')?`<section><h2>렌토 뮤즈로 소재 찾기</h2><form class="hbmu" id="hubMu"><textarea rows="2" maxlength="1000" aria-label="찾고 싶은 맥락" placeholder="찾고 싶은 맥락 (예: 붓꽃을 그린 화가와 그 꽃을 쓴 향수 이야기)">${esc((UI[v.pk]||{}).q||'')}</textarea><button class="btn pri">재료 모으기</button></form></section>`:''}`;
   /* 소재 표는 영상 목록 아래에 */
-  document.getElementById('hubSrc').innerHTML='<section><h2>소재</h2><div id="hubT"></div></section>';
+  document.getElementById('hubSrc').innerHTML=`<section><h2>${v.kind==='b'?'올린 글':'소재'}</h2><div id="hubT"></div></section>`;
   table();load(v.pk);
 }
 /* 이 영상의 바탕이 된 글 주소 (유튜브 설명에 넣으면 지오래빗 글에 저절로 붙어요) */
 const src=p=>{const w=p&&p.wiz||{},m=String(w.src==='link'&&w.url||'').match(SITE.geo_mkt.re);return m?SITE.geo_mkt.post(m[1]):''};
 document.addEventListener('click',e=>{
   const h=e.target.closest('#hubBox,#hubSrc');if(!h||!V)return;const u=UI[V.pk]||{},q=s=>e.target.closest(s);let b;
-  if(b=q('[data-hnew]')){const v=V;if(b.dataset.hnew==='reel'&&window.SHNEW)SHNEW.open({pk:V.pk,plain:()=>v.blank('9:16')});else V.blank(b.dataset.hnew==='reel'?'9:16':'16:9')}
-  else if(b=q('[data-hin]'))inside(b.dataset.hin);
-  else if(b=q('[data-hopen]'))V.open(b.dataset.hopen);
+  if(b=q('[data-hopen]'))V.open(b.dataset.hopen);
   else if(b=q('[data-hnext]'))run(b.dataset.hnext,b.closest('tr').dataset.slug,b);
   else if(b=q('[data-hnb]')){const s=b.closest('tr').dataset.slug;NBLOG.open(V.pk,s,DATA[V.pk].items.find(i=>i.slug===s).title)}
   else if(b=q('[data-hmake]')){const s=b.closest('tr').dataset.slug;if(b.dataset.hmake==='card')run('card',s);else make(b.dataset.hmake,DATA[V.pk].items.find(i=>i.slug===s),b)}
@@ -168,15 +163,18 @@ function nums(pk,go){
     catch(e){o.err=typeof e==='string'?e:'server';o.at=0}
     o.run=null})();
   return o}
-const st=document.createElement('style');st.textContent=`.hbk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.hbk>*{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;text-decoration:none;text-align:left;cursor:pointer}.hbk>*:hover{border-color:var(--ac)}.hbk b{font-size:17px}
-.hbk>*:focus-visible,.hbok:focus-visible,.hbing:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+const st=document.createElement('style');st.textContent=`
+.hbok:focus-visible,.hbing:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .hbmu{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}.hbmu textarea{flex:1 1 320px;min-width:0;font-size:16px;line-height:1.6}
 #hubIn{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--panel);color:var(--ink)}#hubIn[hidden],#hubIn [hidden]{display:none!important}.hubin body{overflow:hidden}.hibar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}.hibar nav{display:flex;flex-wrap:wrap;gap:8px}.hibar .btn[aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.hibar span{margin-left:auto;font-size:14px;color:var(--mute)}#hubIn iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}.hilink{margin:auto;text-align:center;font-size:17px}.hilink .btn{min-height:50px;font-size:16px}
 .hbtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.hbtop .btn[aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.hbtop label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:15px;cursor:pointer}.hbtop input{width:18px;height:18px}
 .hbtw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}.hbt{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}.hbt th,.hbt td{padding:12px 10px;border-top:1px solid var(--line);text-align:center;font-size:15px}.hbt.nb{min-width:880px}.hbt.nb th:first-child{width:36%}.hbt thead th{border-top:0;font-size:14px;color:var(--mute)}.hbt th:first-child{width:42%;padding-left:20px;text-align:left}.hbt tbody th{line-height:1.45;word-break:keep-all}
 .hbt a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.hbok,.hbing{display:inline-flex;align-items:center;min-height:40px;border:0;background:none;padding:0 6px;font:inherit;font-weight:700;text-decoration:none;color:light-dark(#15713f,#5fd38d)}a.hbok:hover,button.hbok:hover,.hbing:hover{text-decoration:underline}button.hbok,.hbing{cursor:pointer}.hbing{color:light-dark(#9a5200,#fbbf24)}.hbnx{display:block;margin:4px 0 0;padding:6px 0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ac);cursor:pointer;text-align:left}.hbnx:hover{text-decoration:underline}.hbnx:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.hibar [data-hi=next]{margin-left:0}.hibar a.btn,.bdht a.btn{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.hbmore{margin:12px auto 0;display:block}`;
 document.head.appendChild(st);
-window.HUB={box,src,redraw:()=>table(),naver:k=>!!(SITE[k]||{}).naver,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k),
+window.HUB={box,src,make:k=>{const S=(SITE[k]||{}).in||{};return {blog:S.blog,card:S.card}},
+  /* 사이트 글 목록 (통계). 아직이면 null 을 주고 받아 와서 hubposts 로 알려요 */
+  posts:k=>{if(!SITE[k])return [];if(!(DATA[k]&&DATA[k].err&&Date.now()-DATA[k].at2<60e3))load(k);const d=DATA[k];return d&&d.items?d.items.map(x=>({...x,url:SITE[k].post(x.slug)})):null},
+  redraw:()=>table(),naver:k=>!!(SITE[k]||{}).naver,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k),
   /* 안 보이는 틀(name)에 그 프로젝트 사이트의 관리자 화면을 로그인된 채로 열어요. 그 사이트 주소를 돌려줘요 */
   /* 인스타 게시물 숫자와 태그(픽셀) 연결 여부. 10분 동안은 받아 둔 것을 써요 (실패는 기억하지 않아요). 없는 프로젝트는 null.
      go 없이 부르면 지금 가진 것만 돌려줘요 · 'go' 오래됐으면 받기 · 'force' 지금 받기 */
