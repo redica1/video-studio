@@ -448,8 +448,8 @@ header #newP{flex:none}
 .stage.news .sub{left:0!important;right:0!important}.stage.news .sub span:not(:empty){display:block;position:relative;border-radius:0;padding:26px 60px;background:#10131c;color:#fff;-webkit-text-stroke:0;text-shadow:none;font-weight:800}.stage.news.nd .sub span:not(:empty){background:#fff;color:#10131c}
 .stage.news .sub span:not(:empty)::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:var(--ngr)}
 /* 만화 한 컷: 종이 바탕 · 위 브랜드와 제목 · 번진 그림 · 아래 손글씨 느낌 자막 (쇼츠 틀 위에 얹어요) */
-.stage.fr.toon{isolation:isolate;background:linear-gradient(#03b853 320px,#dff6e6 640px)}
-.stage.toon .frmid{background:transparent;-webkit-mask-image:linear-gradient(transparent,#000 4%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);mask-image:linear-gradient(transparent,#000 4%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+.stage.fr.toon{isolation:isolate;background:linear-gradient(#03b853 300px,#dff6e6 300px)}
+.stage.toon .frmid{background:transparent;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
 .stage.toon .frin.crop{left:0;top:0;transform-origin:0 0;transform:translate(var(--tnx,0px),var(--tny,0px)) scale(var(--tnz,1))}
 .stage.toon .frmid .imgw,.stage.toon .frmid .foot{background:transparent}
 .stage.toon .frtop{flex-direction:column;justify-content:flex-start;background:transparent;padding:0 40px}
@@ -3307,7 +3307,7 @@ async function vxUnder(g,o,t){
   let a=1;for(let x=el;x&&x!==o.e;x=x.parentElement)a*=+getComputedStyle(x).opacity;
   const im=o.cat?await vxCatIm(o.cat,o.s,t):null;if(!q.width||a<=0)return;
   if(m&&toonOn()){const z=m.getBoundingClientRect(),c=new OffscreenCanvas(SW(),SH()),x=c.getContext('2d'),y0=z.top-b.top;x.save();x.beginPath();x.rect(0,y0,SW(),z.height);x.clip();x.translate(q.left-b.left,q.top-b.top);x.scale(q.width/SW(),q.height/SH());await vxCutDraw(x,o,t);x.restore();
-    x.globalCompositeOperation='destination-in';for(const [l,a1,a2] of [[x.createLinearGradient(0,y0,0,y0+z.height),.04,.9],[x.createLinearGradient(0,0,SW(),0),.035,.965]]){l.addColorStop(0,'rgba(0,0,0,0)');l.addColorStop(a1,'#000');l.addColorStop(a2,'#000');l.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=l;x.fillRect(0,0,SW(),SH())}g.save();g.globalAlpha=a;g.drawImage(c,0,0);g.restore();return}
+    x.globalCompositeOperation='destination-in';const l=x.createLinearGradient(0,y0,0,y0+z.height);l.addColorStop(0,'#000');l.addColorStop(.88,'#000');l.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=l;x.fillRect(0,0,SW(),SH());g.save();g.globalAlpha=a;g.drawImage(c,0,0);g.restore();return}
   g.save();if(m){const z=m.getBoundingClientRect();g.beginPath();g.roundRect(z.left-b.left,z.top-b.top,z.width,z.height,parseFloat(getComputedStyle(m).borderTopLeftRadius)||0);g.clip()}
   g.translate(q.left-b.left,q.top-b.top);g.scale(q.width/SW(),q.height/SH());g.beginPath();g.rect(0,0,SW(),SH());g.clip();
   if(im){g.globalAlpha=a;g.drawImage(im,0,0,SW(),SH(),0,0,SW(),SH())}else{g.fillStyle='#000';g.fillRect(0,0,SW(),SH());await vxCutDraw(g,o,t)}
