@@ -58,16 +58,23 @@ const ytN=t=>String(t||'').normalize('NFC').replace(/^\s*\[[^\]]*\]/,'').replace
 const ytIdOf=p=>p.yt&&p.yt.id||YS.byT[ytN(p.title)]||'';
 /* 유튜브에 올라가 있으면 완성으로 쳐요. 지워져서 볼 수 없는 영상은 빼요 */
 const upOf=p=>{const id=ytIdOf(p);return !!id&&!(YS.ok&&!YS.v[id]&&(p.yt&&p.yt.priv)!=='private'&&YS.ids.has(id))};
-const isDone=p=>stageOf(p)>=4||upOf(p);
+const isDone=p=>stageOf(p)>=4||upOf(p)||!!(p.ig&&p.ig.reel);
 const ytLink=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|video)\/)([\w-]{11})(?![\w-])/)||[])[1]||'';
 const thCan=p=>p.ar!=='9:16'||!!(p.news&&p.news.on);
 const thBtn=p=>thCan(p)&&said(p).length?'<button type="button" data-b="ytsee">썸네일 보기</button>':'';
-function ytLine(p){
+/* 예약: 아직 오지 않은 공개 시각 */
+const at=t=>{const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const pubOf=(p,v)=>{const t=Date.parse((v?v.pub:p&&p.yt&&p.yt.pub)||'');return t>Date.now()?at(t):''};
+function igLine(p){const g=p.ig&&p.ig.reel;if(!g)return '';
+  if(/^https:\/\/www\.instagram\.com\//.test(g.link||''))return `<a href="${esc(g.link)}" target="_blank" rel="noopener">인스타 릴스 올라감</a>`;
+  return `<span>인스타 릴스 ${g.sched?esc(at(Date.parse(g.sched+':00+09:00')))+' 예약':'올라감'}</span>`}
+const ytLine=p=>ytLine0(p)+igLine(p);
+function ytLine0(p){
   const id=ytIdOf(p);
   if(!id)return YS.ok?(X.prjYt(YS.k)?'<span>업로드 안 됨</span>':'')+'<button type="button" data-b="ytadd">링크 넣기</button>'+thBtn(p):thBtn(p);
   const v=YS.v[id],pr=v?v.priv:p.yt&&p.yt.priv,n=(k,x)=>x==null?'':`${k} ${(+x).toLocaleString('ko-KR')}`;
   if(YS.ok&&!v&&pr!=='private'&&YS.ids.has(id))return '<span>유튜브에서 볼 수 없음</span><button type="button" data-b="ytadd">링크 넣기</button>'+thBtn(p);
-  return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>${thCan(p)?'<button type="button" data-b="ytth">썸네일 바꾸기</button>':''}`;
+  return `<a href="https://youtu.be/${esc(id)}" target="_blank" rel="noopener">${[pubOf(p,v)?`${pubOf(p,v)} 공개 예약`:pr==='private'?'업로드됨(비공개)':pr==='unlisted'?'업로드됨(일부 공개)':'업로드됨',...(v?[n('조회수',v.view),n('좋아요',v.like),n('댓글',v.com)]:[])].filter(Boolean).join(' · ')}</a>${thCan(p)?'<button type="button" data-b="ytth">썸네일 바꾸기</button>':''}`;
 }
 function ytDraw(){
   const el=$('v0');if(!el||el.dataset.on!=='list')return;
@@ -85,7 +92,7 @@ async function ytLoad(force){
         pt=r.nextPageToken}while(pt)}}
     const a=[...ids];
     for(let i=0;i<a.length;i+=50){const r=await ytGet(S.k,`videos?part=statistics,status&maxResults=50&id=${a.slice(i,i+50).join(',')}`);
-      for(const x of r.items||[]){const s=x.statistics||{};v[x.id]={priv:x.status&&x.status.privacyStatus,view:s.viewCount,like:s.likeCount,com:s.commentCount}}}
+      for(const x of r.items||[]){const s=x.statistics||{};v[x.id]={priv:x.status&&x.status.privacyStatus,pub:x.status&&x.status.publishAt||'',view:s.viewCount,like:s.likeCount,com:s.commentCount}}}
     Object.assign(S,{v,byT,ids,t:tt,ok:true,need:false,err:false,at:Date.now()});
   }catch(e){if(e&&e.scope)S.need=true;else{S.err=true;console.warn('유튜브 읽기 실패',e)}}
   finally{S.run=false}
@@ -104,7 +111,7 @@ const day=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}월 $
 const len=p=>{const f=finalOf(p);if(f&&!f.d)return '';const s=f?f.d:X.total(p);return s?`${Math.floor(s/60)}분 ${Math.round(s%60)}초`:''};
 const bar=st=>`<ol class="bdst" aria-label="진행 단계">${STAGES.map((n,i)=>{const k=st>=4||i<(st===3?3:st)?'done':i===Math.min(st,3)?'now':'';return `<li class="${k}"${k==='now'?' aria-current="step"':''}>${n}</li>`}).join('')}</ol>`;
 function row(p,no){
-  const up=upOf(p)&&stageOf(p)<4,st=up?4:stageOf(p),n=memos(p),[tx,bt]=up?[n?`고칠 점 ${n}개를 남겨 두었어요`:'','장면 보기']:todo(p);
+  const up=(upOf(p)||!!(p.ig&&p.ig.reel))&&stageOf(p)<4,st=up?4:stageOf(p),n=memos(p),[tx,bt]=up?[n?`고칠 점 ${n}개를 남겨 두었어요`:'','장면 보기']:todo(p);
   return `<li class="bdrow" data-id="${esc(p.id)}"><button class="bdth" data-b="open" aria-label="${esc(p.title||'제목 없음')} 열기"><span class="stage"></span></button>
   <div class="bdtx"><h3>${no?`<span class="bdn">${no}</span>`:''}${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[p.ar==='9:16'?'세로':'',said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p></div>
   <div class="bddo"><p class="${n||st<4?'hot':''}">${tx}</p><div class="row"><button class="btn${st<4||n?' pri':''}" data-b="go">${bt}</button><button class="btn ghost sm" data-b="hide" title="목록 아래 「숨긴 영상」으로 옮겨요. 지워지지 않아요">숨기기</button></div></div></li>`;
@@ -115,7 +122,7 @@ function topicRow(p,i,n){
   <div class="row"><button class="btn sm ghost" data-b="up" aria-label="위로"${i?'':' disabled'}>↑</button><button class="btn sm ghost" data-b="down" aria-label="아래로"${i<n-1?'':' disabled'}>↓</button><button class="btn sm ghost" data-b="rm">빼기</button><button class="btn sm pri" data-b="go">${w.story?'시나리오 보기':'시나리오 쓰기'}</button></div></li>`;
 }
 const topics=()=>mine().filter(p=>flow(p).topic&&!said(p).length&&!flow(p).hide).sort((a,b)=>(flow(a).ord||0)-(flow(b).ord||0));
-/* 롱폼(가로) · 숏폼(세로) 탭: 고른 탭은 이 브라우저에 기억해요 */
+/* 롱폼(가로) · 숏츠(세로) 탭: 고른 탭은 이 브라우저에 기억해요 */
 /* 프로젝트 화면의 세 묶음. 모든 프로젝트가 같고, 안에 들어가는 것만 프로젝트마다 달라요 (hub.js SITE) */
 const TABS=[['make','컨텐츠 제작'],['media','미디어 설정'],['stat','통계']];
 let tab='make';try{const t=sessionStorage.getItem('vs.hub.tab');if(TABS.some(x=>x[0]===t))tab=t}catch{}
@@ -128,6 +135,12 @@ function media(pk,yt){
   ${setRow('유튜브',yt?`<a href="https://www.youtube.com/channel/${esc(yt.id)}" target="_blank" rel="noopener">${esc(yt.name)} ↗</a>`:'연결 안 됨',`<button class="btn" type="button" data-yton>${yt&&!YS.need?'바꾸기':'유튜브 연결'}</button>`)}
   ${ig?setRow('인스타그램',`<a href="https://www.instagram.com/${esc(ig.n.replace(/^@/,''))}/" target="_blank" rel="noopener">${esc(ig.n)} ↗</a>`,go.insta?`<button class="btn" type="button" data-hgo="${go.insta}">연결 상태 보기</button>`:''):''}
   </ul></section>
+  <section><h2>콘텐츠마다 올릴 곳</h2><ul class="bdset">
+  ${site?setRow('블로그 글',esc(dom),''):''}
+  ${setRow('숏츠 영상',ig?'올릴 때 미리 체크해 둘 곳이에요':'유튜브 쇼츠',ig?[['yt','유튜브 쇼츠'],['ig','인스타 릴스']].map(([k,n])=>`<label class="bdck"><input type="checkbox" data-dest="${k}"${X.dest(pk).includes(k)?' checked':''}> ${n}</label>`).join(''):'')}
+  ${setRow('롱폼 영상','유튜브','')}
+  ${go.insta||site?setRow('카드뉴스','인스타그램',''):''}
+  </ul></section>
   <section><h2>만들 때 쓰는 기본값</h2><ul class="bdset">${setRow('말투 · 목소리 · 영상 종류',esc(X.prjSum(pk)||'아직 정하지 않았어요'),'<button class="btn" type="button" data-pset>고치기</button>',esc(X.prjDesc(pk)))}</ul></section>`;
 }
 let stN=10;
@@ -139,13 +152,13 @@ function stat(pk){
   else{
     const own=Object.fromEntries(mine().map(p=>[ytIdOf(p),p.title]).filter(x=>x[0])),l=Object.entries(S.v).map(([id,v])=>({id,...v,t:S.t[id]||own[id]||'제목 없음'})).sort((a,b)=>(+b.view||0)-(+a.view||0)),sum=k=>l.reduce((a,v)=>a+(+v[k]||0),0);
     y=l.length?`<dl class="bdnum">${[['영상',l.length+'편'],['조회수',num(sum('view'))],['좋아요',num(sum('like'))],['댓글',num(sum('com'))]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <div class="bdtw"><table class="bdtb"><thead><tr><th scope="col">영상</th><th scope="col">조회수</th><th scope="col">좋아요</th><th scope="col">댓글</th></tr></thead><tbody>${l.slice(0,stN).map(v=>`<tr><th scope="row"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a>${v.priv&&v.priv!=='public'?` <small>${v.priv==='private'?'비공개':'일부 공개'}</small>`:''}</th><td>${v.view==null?'–':num(v.view)}</td><td>${v.like==null?'–':num(v.like)}</td><td>${v.com==null?'–':num(v.com)}</td></tr>`).join('')}</tbody></table></div>${l.length>stN?`<button class="btn bdmore" type="button" data-stmore>더 보기 ${l.length-stN}</button>`:''}`:'<p class="bdemp">아직 유튜브에 올린 영상이 없어요.</p>';
+    <div class="bdtw"><table class="bdtb"><thead><tr><th scope="col">영상</th><th scope="col">조회수</th><th scope="col">좋아요</th><th scope="col">댓글</th></tr></thead><tbody>${l.slice(0,stN).map(v=>`<tr><th scope="row"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a>${v.priv&&v.priv!=='public'?` <small>${pubOf(null,v)?pubOf(null,v)+' 공개 예약':v.priv==='private'?'비공개':'일부 공개'}</small>`:''}</th><td>${v.view==null?'–':num(v.view)}</td><td>${v.like==null?'–':num(v.like)}</td><td>${v.com==null?'–':num(v.com)}</td></tr>`).join('')}</tbody></table></div>${l.length>stN?`<button class="btn bdmore" type="button" data-stmore>더 보기 ${l.length-stN}</button>`:''}`:'<p class="bdemp">아직 유튜브에 올린 영상이 없어요.</p>';
   }
   return `<section><h2>유튜브 <small>지금까지 쌓인 숫자</small></h2>${y}</section>
   ${site?`<section><h2>사이트</h2>${go.stat?`<ul class="bdset">${setRow('방문 · 검색','방문자, 유입 경로, 많이 본 글, 구글·네이버 검색',`<button class="btn" type="button" data-hgo="${go.stat}">사이트 통계 보기</button>`)}</ul>`:'<p class="bdemp">이 사이트에는 아직 방문 통계가 없어요.</p>'}</section>`:''}`;
 }
 function statDraw(){const b=$('bdStat');if(b)b.innerHTML=stat(X.prj())}
-const ARS=[['','전체'],['l','롱폼'],['s','숏폼']],arOf=p=>p.ar==='9:16'?'s':'l';
+const ARS=[['','전체'],['l','롱폼'],['s','숏츠']],arOf=p=>p.ar==='9:16'?'s':'l';
 let arTab='';try{arTab=localStorage.getItem('vs.listAr')||''}catch{}
 async function home(){
   const el=$('v0');if(!el)return;
@@ -207,7 +220,7 @@ async function open(p,go){
 }
 function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
-  el.addEventListener('change',e=>{if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
+  el.addEventListener('change',e=>{if(e.target.dataset.dest){X.setDest(X.prj(),[...el.querySelectorAll('[data-dest]:checked')].map(b=>b.dataset.dest));return}if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
     put(p,q=>{const w=q.wiz||{};if(w.src==='topic'&&(!w.topic||w.topic===q.title))w.topic=v;q.title=v})});
   el.addEventListener('click',e=>{const t=e.target.closest('[data-ar]');if(t){arTab=t.dataset.ar;try{localStorage.setItem('vs.listAr',arTab)}catch{}t.blur();home().then(()=>{const b=el.querySelector(`[data-ar="${arTab}"]`);b&&b.focus({preventScroll:true})});return}{const g=e.target.closest('[data-tab]');if(g){tab=g.dataset.tab;stN=10;try{sessionStorage.setItem('vs.hub.tab',tab)}catch{}g.blur();home().then(()=>{const b=el.querySelector(`[data-tab="${tab}"]`);b&&b.focus({preventScroll:true})});return}}
     {const g=e.target.closest('[data-hgo]');if(g){HUB.inside(g.dataset.hgo);return}}if(e.target.closest('[data-stmore]')){stN+=20;statDraw();return}if(e.target.closest('[data-ystat]')){YS.err=false;statDraw();ytLoad(true);return}if(e.target.closest('[data-new]'))X.newVideo();if(e.target.closest('[data-pset]'))X.prjOpen(X.prj());if(e.target.closest('[data-pnew]'))X.prjOpen('+new');const b=e.target.closest('[data-prj]');if(b)X.goHome(true,b.dataset.prj);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
@@ -352,7 +365,7 @@ const css=`
 .bdpj{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}.bdpj button{display:block;width:100%;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.bdpj button:hover{border-color:var(--ac)}.bdpj button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.bdpj button>b{display:block;margin-top:12px;font-size:19px}.bdpj button>small{display:block;margin-top:2px;font-size:14px;color:var(--mute)}
 .bdtabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid var(--line);overflow-x:auto}.bdtabs button{flex:none;min-height:48px;padding:0 18px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font:inherit;font-size:17px;font-weight:700;cursor:pointer}.bdtabs button:hover{color:var(--ink)}.bdtabs button[aria-current]{border-color:var(--ac);color:var(--ink)}.bdtabs button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;border-radius:8px}
 .bdsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 24px}.bdsum p{margin:0;font-size:16px;color:var(--mute)}.bdsum b{color:var(--ink)}.bdsum b.hot{color:light-dark(#b45309,#fbbf24)}
-.bdset{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}.bdset li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:16px 20px}.bdset li+li{border-top:1px solid var(--line)}.bdset li>div:first-child{flex:1 1 260px}.bdset h3{margin:0;font-size:16px}.bdset p{margin:2px 0 0;font-size:15px;color:var(--mute);word-break:keep-all}.bdset p a{color:var(--ink);font-weight:700}.bdset small{display:block;margin-top:2px;font-size:14px;color:var(--mute)}.bdset a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+.bdset{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}.bdset li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:16px 20px}.bdset li+li{border-top:1px solid var(--line)}.bdset li>div:first-child{flex:1 1 260px}.bdset h3{margin:0;font-size:16px}.bdset p{margin:2px 0 0;font-size:15px;color:var(--mute);word-break:keep-all}.bdset p a{color:var(--ink);font-weight:700}.bdset small{display:block;margin-top:2px;font-size:14px;color:var(--mute)}.bdck{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}.bdck input{width:20px;height:20px;accent-color:var(--ac)}.bdset a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
 #v0 h2 small{font-size:14px;font-weight:400;color:var(--mute);margin-left:6px}.bdnum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:0 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}.bdnum div{padding:16px 20px}.bdnum dt{font-size:14px;color:var(--mute)}.bdnum dd{margin:2px 0 0;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .bdtw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}.bdtb{width:100%;min-width:560px;border-collapse:collapse;font-size:15px}.bdtb th,.bdtb td{padding:12px 16px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bdtb thead th{border-top:0;font-size:14px;color:var(--mute)}.bdtb th:first-child{text-align:left;white-space:normal;word-break:keep-all;font-weight:600}.bdtb a{color:var(--ink);text-decoration:none}.bdtb a:hover{text-decoration:underline}.bdtb small{color:var(--mute);font-weight:400}.bdmore{display:block;margin:12px auto 0}
 .bdback{margin:0 0 4px}
