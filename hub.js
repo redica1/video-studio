@@ -10,7 +10,7 @@
 const Z='https://zeorabbit.com',L='https://www.lentoart.com';
 const SITE={
   geo_mkt:{api:Z+'/api/hub/posts',post:s=>`${Z}/guide/${s}/`,re:/zeorabbit\.com\/guide\/([a-z0-9-]+)/,tabs:[['guide','플레이스 노트'],['news','플레이스 뉴스']],
-    site:Z,in:{name:'지오래빗',enter:Z+'/api/hub/enter',link:Z+'/api/hub/link',insta:Z+'/api/hub/insta',origin:Z,doc:['블로그 원고','지오래빗'],pages:[['note','플레이스 노트','/admin/note-write/'],['news','플레이스 뉴스','/admin/place-news/'],['card','카드뉴스','/admin/instagram/'],['insta','인스타 연결','/admin/instagram/','media'],['stat','사이트 통계','/admin/site-stats/','stat']],blog:'note',card:'card',set:{insta:'insta',stat:'stat'}}},
+    site:Z,naver:1,in:{name:'지오래빗',enter:Z+'/api/hub/enter',link:Z+'/api/hub/link',insta:Z+'/api/hub/insta',origin:Z,doc:['블로그 원고','지오래빗'],pages:[['note','플레이스 노트','/admin/note-write/'],['news','플레이스 뉴스','/admin/place-news/'],['card','카드뉴스','/admin/instagram/'],['insta','인스타 연결','/admin/instagram/','media'],['stat','사이트 통계','/admin/site-stats/','stat']],blog:'note',card:'card',set:{insta:'insta',stat:'stat'}}},
   rento:{api:L+'/api/hub/posts',post:s=>`${L}/posts/${s}`,re:/lentoart\.com\/posts\/([a-z0-9-]+)/,tabs:[['','렌토 글']],
     site:L,in:{name:'렌토',enter:L+'/api/hub/enter',origin:L,pages:[['muse','렌토 뮤즈','/studio/muse'],['write','새 글','/studio/write'],['board','글쓰기 보드','/studio/writing'],['card','카드뉴스','/studio'],['site','사이트 설정','/studio/site','media'],['users','관리자 계정','/studio/users','media']],set:{site:'site'},muse:'muse',blog:'write',card:'card',cardOf:s=>'/studio/'+s}}
 };
@@ -46,6 +46,8 @@ function cell(c,kind,title){
   if(c.k==='ing')return `<button type="button" class="hbing" data-hopen="${esc(c.id)}"${lab('이어서 만들기')}>만드는 중</button>`;
   return `<button type="button" class="btn" data-hmake="${kind}"${lab('만들기')}>만들기</button>`;
 }
+/* 네이버 블로그용 (nblog.js): 올린 뒤에도 다시 열어 볼 수 있게 누르면 창이 열려요 */
+function nbCell(x){const k=NBLOG.state(V.pk,x.slug).k,[c,t]={done:['hbok','✓ 올라감'],ing:['hbing','만드는 중'],none:['btn','만들기']}[k];return `<button type="button" class="${c}" data-hnb aria-label="${esc(x.title)} 네이버 블로그 ${t}">${t}</button>`}
 /* 이어 만들기: 글의 다음 순서 */
 const STEP=[['card','카드뉴스'],['yt','롱폼 영상'],['reel','숏츠 영상']];
 const nextOf=(c,after)=>STEP.find(([k])=>k!==after&&c[k].k!=='done');
@@ -61,10 +63,10 @@ function table(){
   const box=document.getElementById('hubT');if(!box||!V)return;
   const S=SITE[V.pk],d=DATA[V.pk]||{},u=UI[V.pk]=UI[V.pk]||{tab:S.tabs[0][0],no:false,n:8};
   if(!d.items){box.innerHTML=d.err?'<p class="bdemp">글 목록을 불러오지 못했어요. <button type="button" class="btn sm" data-hre>다시 불러오기</button></p>':'<p class="bdemp">글 목록을 불러오는 중이에요…</p>';return}
-  const by=byPost();
+  const by=byPost(),nb=S.naver&&window.NBLOG;
   const inTab=d.items.filter(x=>!u.tab||x.kind===u.tab).map(x=>[x,cells(x,by)]),list=u.no?inTab.filter(([,c])=>c.yt.k!=='done'):inTab,show=list.slice(0,u.n);
   box.innerHTML=`<div class="hbtop">${S.tabs.length>1?S.tabs.map(([k,n])=>`<button type="button" class="btn" data-htab="${k}" aria-pressed="${u.tab===k}">${n} ${d.items.filter(x=>x.kind===k).length}</button>`).join(''):''}<label><input type="checkbox" data-hno${u.no?' checked':''}> 롱폼 없는 글만</label></div>
-  ${show.length?`<div class="hbtw"><table class="hbt"><thead><tr><th scope="col">글</th><th scope="col">블로그</th><th scope="col">카드뉴스</th><th scope="col">롱폼 영상</th><th scope="col">숏츠 영상</th></tr></thead><tbody>${show.map(([x,c])=>`<tr data-slug="${esc(x.slug)}"><th scope="row">${esc(x.title)}${(n=>n?`<button type="button" class="hbnx" data-hnext="${n[0]}" aria-label="${esc(x.title)} 이어 만들기, 다음은 ${n[1]}">다음: ${n[1]} →</button>`:'')(nextOf(c))}</th>${['blog','card','yt','reel'].map(k=>`<td>${cell(c[k],k,x.title)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="bdemp">모두 만들었어요.</p>'}
+  ${show.length?`<div class="hbtw"><table class="hbt${nb?' nb':''}"><thead><tr><th scope="col">글</th><th scope="col">블로그</th>${nb?'<th scope="col">네이버 블로그</th>':''}<th scope="col">카드뉴스</th><th scope="col">롱폼 영상</th><th scope="col">숏츠 영상</th></tr></thead><tbody>${show.map(([x,c])=>`<tr data-slug="${esc(x.slug)}"><th scope="row">${esc(x.title)}${(n=>n?`<button type="button" class="hbnx" data-hnext="${n[0]}" aria-label="${esc(x.title)} 이어 만들기, 다음은 ${n[1]}">다음: ${n[1]} →</button>`:'')(nextOf(c))}</th>${['blog',...(nb?['naver']:[]),'card','yt','reel'].map(k=>`<td>${k==='naver'?nbCell(x):cell(c[k],k,x.title)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="bdemp">모두 만들었어요.</p>'}
   ${list.length>show.length?`<button type="button" class="btn hbmore" data-hmore>더 보기 ${list.length-show.length}</button>`:''}`;
 }
 function box(el,v){
@@ -83,6 +85,7 @@ document.addEventListener('click',e=>{
   else if(b=q('[data-hin]'))inside(b.dataset.hin);
   else if(b=q('[data-hopen]'))V.open(b.dataset.hopen);
   else if(b=q('[data-hnext]'))run(b.dataset.hnext,b.closest('tr').dataset.slug,b);
+  else if(b=q('[data-hnb]')){const s=b.closest('tr').dataset.slug;NBLOG.open(V.pk,s,DATA[V.pk].items.find(i=>i.slug===s).title)}
   else if(b=q('[data-hmake]')){const s=b.closest('tr').dataset.slug;if(b.dataset.hmake==='card')run('card',s);else make(b.dataset.hmake,DATA[V.pk].items.find(i=>i.slug===s),b)}
   else if(b=q('[data-htab]')){u.tab=b.dataset.htab;u.n=8;table();h.querySelector(`[data-htab="${u.tab}"]`).focus()}
   else if(q('[data-hmore]')){u.n+=20;table()}
@@ -168,10 +171,10 @@ const st=document.createElement('style');st.textContent=`.hbk{display:grid;grid-
 .hbmu{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}.hbmu textarea{flex:1 1 320px;min-width:0;font-size:16px;line-height:1.6}
 #hubIn{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--panel);color:var(--ink)}#hubIn[hidden],#hubIn [hidden]{display:none!important}.hubin body{overflow:hidden}.hibar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}.hibar nav{display:flex;flex-wrap:wrap;gap:8px}.hibar .btn[aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.hibar span{margin-left:auto;font-size:14px;color:var(--mute)}#hubIn iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}.hilink{margin:auto;text-align:center;font-size:17px}.hilink .btn{min-height:50px;font-size:16px}
 .hbtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.hbtop .btn[aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.hbtop label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:15px;cursor:pointer}.hbtop input{width:18px;height:18px}
-.hbtw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}.hbt{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}.hbt th,.hbt td{padding:12px 10px;border-top:1px solid var(--line);text-align:center;font-size:15px}.hbt thead th{border-top:0;font-size:14px;color:var(--mute)}.hbt th:first-child{width:42%;padding-left:20px;text-align:left}.hbt tbody th{line-height:1.45;word-break:keep-all}
+.hbtw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}.hbt{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}.hbt th,.hbt td{padding:12px 10px;border-top:1px solid var(--line);text-align:center;font-size:15px}.hbt.nb{min-width:880px}.hbt.nb th:first-child{width:36%}.hbt thead th{border-top:0;font-size:14px;color:var(--mute)}.hbt th:first-child{width:42%;padding-left:20px;text-align:left}.hbt tbody th{line-height:1.45;word-break:keep-all}
 .hbt a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.hbok,.hbing{display:inline-flex;align-items:center;min-height:40px;border:0;background:none;padding:0 6px;font:inherit;font-weight:700;text-decoration:none;color:light-dark(#15713f,#5fd38d)}a.hbok:hover,button.hbok:hover,.hbing:hover{text-decoration:underline}button.hbok,.hbing{cursor:pointer}.hbing{color:light-dark(#9a5200,#fbbf24)}.hbnx{display:block;margin:4px 0 0;padding:6px 0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ac);cursor:pointer;text-align:left}.hbnx:hover{text-decoration:underline}.hbnx:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.hibar [data-hi=next]{margin-left:0}.hibar a.btn,.bdht a.btn{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.hbmore{margin:12px auto 0;display:block}`;
 document.head.appendChild(st);
-window.HUB={box,src,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k),
+window.HUB={box,src,redraw:()=>table(),naver:k=>!!(SITE[k]||{}).naver,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k),
   /* 안 보이는 틀(name)에 그 프로젝트 사이트의 관리자 화면을 로그인된 채로 열어요. 그 사이트 주소를 돌려줘요 */
   /* 인스타 게시물 숫자와 태그(픽셀) 연결 여부. 10분 동안은 받아 둔 것을 써요 (실패는 기억하지 않아요). 없는 프로젝트는 null.
      go 없이 부르면 지금 가진 것만 돌려줘요 · 'go' 오래됐으면 받기 · 'force' 지금 받기 */
