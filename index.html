@@ -448,7 +448,7 @@ header #newP{flex:none}
 .stage.news .sub{left:0!important;right:0!important}.stage.news .sub span:not(:empty){display:block;position:relative;border-radius:0;padding:26px 60px;background:#10131c;color:#fff;-webkit-text-stroke:0;text-shadow:none;font-weight:800}.stage.news.nd .sub span:not(:empty){background:#fff;color:#10131c}
 .stage.news .sub span:not(:empty)::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:var(--ngr)}
 /* 만화 한 컷: 종이 바탕 · 위 브랜드와 제목 · 번진 그림 · 아래 손글씨 느낌 자막 (쇼츠 틀 위에 얹어요) */
-.stage.fr.toon{isolation:isolate;background:linear-gradient(#03b853 300px,#dff6e6 300px)}
+.stage.fr.toon{isolation:isolate;background:linear-gradient(#03b853 400px,#dff6e6 400px)}
 .stage.toon .frmid{background:transparent;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
 .stage.toon .frin.crop{left:0;top:0;transform-origin:0 0;transform:translate(var(--tnx,0px),var(--tny,0px)) scale(var(--tnz,1))}
 .stage.toon .frmid .imgw,.stage.toon .frmid .foot{background:transparent}
@@ -528,7 +528,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <!-- 2. 장면: 한눈에 보기 -->
 <section class="view" id="v3">
   <div class="card sumcard"><div class="pvhd">
-    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn pri" id="illGo" hidden></button><button class="btn" id="clipGo" hidden></button><button class="btn" id="d3Go" hidden>3D 만들기</button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
+    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn pri" id="illGo" hidden></button><button class="btn pri" id="endAll" hidden></button><button class="btn" id="clipGo" hidden></button><button class="btn" id="d3Go" hidden>3D 만들기</button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
       <details class="pvm" hidden style="display:none"><summary class="btn">더보기</summary><div class="pvmenu"><button id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">목소리 톤 맞춰 다시 만들기</button><button id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button id="pvUnok" hidden>콘티 확정 풀기</button></div></details></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvset"><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><div class="pvrate"><span>배경음</span><select class="bgms" id="pvBgm" aria-label="배경음"></select><input type="range" id="pvBgmV" min="0" max="1" step="0.05" aria-label="배경음 크기"><b id="pvBgmVV"></b></div></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p></div>
     <div class="pvls"><div id="aiRev"></div>
@@ -1125,7 +1125,7 @@ const frOn=()=>VERT()&&!!(P&&P.frame&&P.frame.on);
 const frSt=()=>({on:false,tpos:'band',spos:'band',card:false,title:'',bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',k:1,hl1:true,...(P&&P.frame||{}),...(P&&P.frame&&P.frame.toon?{bg:'#dff6e6',fg:'#0b6b36',hl:'#0a8f45',sf:'#12331f'}:{})});
 const FR_T=500,FR_M=1040;
 const TOON={on:true,toon:1,tpos:'band',spos:'band',card:false,brand:'지오래빗 사장님 이야기',end:'지오래빗 플레이스 마케팅',bg:'#dff6e6',fg:'#0b6b36',hl:'#0a8f45',sf:'#12331f',hl1:false,k:1,sy:0},PLAINFR={toon:0,bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',hl1:true,k:1,sy:0};
-const toonOn=()=>frOn()&&!!P.frame.toon,TN_T=300,TN_M=1050;
+const toonOn=()=>frOn()&&!!P.frame.toon,TN_T=400,TN_M=950; /* 유튜브·인스타 목록은 위아래를 150~240px 잘라서 제목을 그 아래에 */
 /* 그린맨: 원본 그림에서 오려 만든 자세. 사진 위에 얹어요 */
 const GMP=[['','없음'],['stand','서 있기'],['phone','전화기'],['idea','전구'],['cheer','만세']],gmUrl=k=>new URL(`gm/${k}.png`,location.href).href;
 const gmHtml=s=>{const g=s.gm;if(!g||!GMP.some(x=>x[0]&&x[0]===g.p))return '';const rt=g.side==='r';return `<div class="gmn${rt?' r':''}${(g.p==='phone')!==rt?' f':''}"><img src="${esc(gmUrl(g.p))}" alt=""></div>`};
@@ -1154,7 +1154,7 @@ function toonKb(c,k,p){const s=toonOn()&&k!=='none'&&k!=='custom'&&P.scenes.find
   const u=Math.min(1,p/.7),g=u*u*(3-2*u),T=at(z,px,py,mx,cy);return [1+(z-1)*g,T[1]*g,T[2]*g]}
 const FR_TP=[['band','위 띠'],['overlay','화면 위에 겹치기'],['bottom','아래 띠'],['none','없음']],FR_SP=[['band','아래 띠'],['overlay','화면 위에 겹치기'],['mid','가운데'],['none','없음']];
 const frHtml=t=>esc(t||'').replace(/\{([^}]*)\}/g,'<em>$1</em>');
-function frGeo(){if(toonOn()){const f=frSt(),n=[...String(f.title||P.title||'').replace(/[{}]/g,'')].length;return `;--frt:${TN_T}px;--frm:${TN_M}px;--frb:${1920-TN_T-TN_M}px;--frmt:${TN_T}px;--frmh:${TN_M}px;--frml:0px;--frmr:0px;--frs:${(TN_M/1920).toFixed(4)};--frtt:46px;--frth:230px;--frst:${1338+(+f.sy||0)}px;--frsh:232px;--frtk:${Math.min(1,9/Math.max(1,n)).toFixed(3)}`}
+function frGeo(){if(toonOn()){const f=frSt(),n=[...String(f.title||P.title||'').replace(/[{}]/g,'')].length;return `;--frt:${TN_T}px;--frm:${TN_M}px;--frb:${1920-TN_T-TN_M}px;--frmt:${TN_T}px;--frmh:${TN_M}px;--frml:0px;--frmr:0px;--frs:${(TN_M/1920).toFixed(4)};--frtt:160px;--frth:230px;--frst:${1338+(+f.sy||0)}px;--frsh:232px;--frtk:${Math.min(1,9/Math.max(1,n)).toFixed(3)}`}
   const f=frSt(),tp=f.tpos||'band',sp=f.spos||'band',T=tp==='band'?500:0,SB=sp==='band'?380:0,TB=tp==='bottom'?420:0,B=SB+TB,M=1920-T-B,pad=f.card?44:0,mh=M-pad*2,mt=T+pad;
   const sh='0 4px 14px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.9)';
   const g={'--frt':T,'--frm':M,'--frb':B,'--frmt':mt,'--frmh':mh,'--frml':pad,'--frmr':f.card?40:0,'--frs':(mh/1920).toFixed(4)};
@@ -1669,7 +1669,7 @@ function renderList(){
   if(step!==3)return;const y0=scrollY;if(ONE()&&!playing&&inspS&&P.scenes.includes(inspS))sel=P.scenes.indexOf(inspS);
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
-  illGoUI();clipGoUI();renderPv();if(typeof capDraw==='function')try{capDraw()}catch{}sideDraw();oneSync();if(scrollY!==y0)scrollTo(0,y0);
+  illGoUI();endGoUI();clipGoUI();renderPv();if(typeof capDraw==='function')try{capDraw()}catch{}sideDraw();oneSync();if(scrollY!==y0)scrollTo(0,y0);
   $('sumLong').innerHTML=long.length?`<span class="warnt">${LONG}초 넘는 긴 장면 ${long.length}개 · ${long.map(x=>`${x[0]+1}번(${x[1].toFixed(0)}초)`).join(', ')}</span>`:'';$('sumLong').hidden=!long.length;
 }
 
@@ -1804,16 +1804,22 @@ async function i2vImg(s){const u=imgSrc(s);let m=u.match(/^data:(image\/[\w+.-]+
 const endSec=s=>Math.max(3,Math.min(10,Math.ceil(D(s)-.15)));
 const blobB64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>{const m=String(f.result).match(/^data:([^;]+);base64,(.*)$/);m?ok({mime:m[1],data:m[2]}):no({message:'그림을 읽지 못했어요'})};f.onerror=no;f.readAsDataURL(b)});
 async function endUrl(s){const k=s.imgEnd&&s.imgEnd.k;if(!k)return '';if(!IMGURL[k]){const r=await idbGet(k);if(r&&r.blob)IMGURL[k]=URL.createObjectURL(r.blob)}return IMGURL[k]||''}
-async function endMake(s,btn){
-  const ask=(s.endAsk||'').trim();if(illBusy||!s.img||!s.img.k)return;if(!ask){toast('끝 모습을 적어 주세요');return}
-  illBusy=true;const lbl=btn.innerHTML,id=P.id,k0=s.img.k;btn.disabled=true;btn.textContent='그리는 중…';
-  try{const r=await idbGet(k0);if(!r||!r.blob)throw {message:'지금 그림을 찾지 못했어요'};const d=await blobB64(r.blob);
-    const blob=await shrink(await illFetch(`The attached illustration is one frame of a hand-drawn animated shot. Draw another frame of the SAME shot, a few seconds apart, where: ${ask}. Change the facial expression and body pose clearly and naturally to match. Keep the same camera angle, framing, character identity, hairstyle, clothes, props, background, lighting, colors, outlines, paper margins and watercolor painting style. Do not add any text, letters, numbers, logos or watermarks.`,w=>{btn.textContent=`${Math.round(w)}초 기다리는 중…`},{parts:[{inlineData:{mimeType:d.mime,data:d.data}}]}));
-    if(P.id!==id)throw {message:'다른 영상으로 옮겨서 끝 그림을 넣지 못했어요'};const t=P.scenes.find(x=>x.id===s.id);if(!t)return;
-    const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);t.imgEnd={k};touch();toast('끝 그림을 만들었어요')
-  }catch(e){toast(e&&e.message||'끝 그림을 만들지 못했어요')}
-  finally{illBusy=false;if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}if(ED())renderInsp()}
+async function endDraw(s,say){
+  const id=P.id,ask=(s.endAsk||'').trim(),r=await idbGet(s.img.k);if(!r||!r.blob)throw {message:'지금 그림을 찾지 못했어요'};const d=await blobB64(r.blob);
+  const blob=await shrink(await illFetch(`The attached illustration is one frame of a hand-drawn animated shot. Draw another frame of the SAME shot, a few seconds apart, where: ${ask}. Change the facial expression and body pose clearly and naturally to match. Keep the same camera angle, framing, character identity, hairstyle, clothes, props, background, lighting, colors, outlines, paper margins and watercolor painting style. Do not add any text, letters, numbers, logos or watermarks.`,w=>say(`${Math.round(w)}초 기다리는 중…`),{parts:[{inlineData:{mimeType:d.mime,data:d.data}}]}));
+  if(P.id!==id)throw {message:'다른 영상을 열어서 끝 그림 만들기를 멈췄어요'};const t=P.scenes.find(x=>x.id===s.id);if(!t)return;
+  const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);t.imgEnd={k};touch();if(t===cur()&&ED())renderInsp()
 }
+const endLeft=()=>P.scenes.filter(x=>x.media==='ai'&&modeOf(x)==='photo'&&x.img&&x.img.k&&!(x.imgEnd&&x.imgEnd.k)&&(x.endAsk||'').trim());
+function endGoUI(){const b=$('endAll');if(!b||illBusy)return;const n=endLeft().length;b.hidden=!n||illLeft().length>0;b.textContent=`남은 끝 그림 ${n}장 만들기 · 약 ${(n*100).toLocaleString()}원`}
+async function endRun(list,btn,many){
+  if(illBusy||!list.length)return;illBusy=true;const lbl=btn.innerHTML,pid=P.id;let n=0;btn.disabled=true;
+  try{for(const s0 of list){if(P.id!==pid)throw {message:'다른 영상을 열어서 끝 그림 만들기를 멈췄어요'};const s=P.scenes.find(x=>x.id===s0.id);if(!s||!s.img)continue;const say=m=>{if(btn.isConnected)btn.textContent=m};say(many?`끝 그림 만드는 중… ${n+1} / ${list.length}`:'그리는 중…');await endDraw(s,say);n++}
+    toast(many?`끝 그림 ${n}장을 만들었어요`:'끝 그림을 만들었어요')
+  }catch(e){toast((e&&e.message||'끝 그림을 만들지 못했어요')+(many&&n?` (${n}장은 만들었어요)`:''))}
+  finally{illBusy=false;if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}if(ED())renderInsp();if(step===3)renderList()}
+}
+function endMake(s,btn){if(!s.img||!s.img.k)return;if(!(s.endAsk||'').trim()){toast('끝 모습을 적어 주세요');return}return endRun([s],btn)}
 /* 새 AI 영상을 넣을 때 앞서 만든 AI 영상은 clipKeep 에 남기고 바꿔요 (한 장면에 둘이 이어지지 않게) */
 function clipPut(s,c){setMode(s,'video');const old=(s.cuts||[]).filter(x=>x.from==='ai');if(old.length)s.clipKeep=[...old,...(s.clipKeep||[])].slice(0,6);s.cuts=(s.cuts||[]).filter(x=>x.from!=='ai');s.cuts.push(c);s.footOnly=true}
 /* 사진(또는 설명)으로 영상 하나를 받아 와요 */
@@ -1850,7 +1856,7 @@ async function i2vMake(btn,textOnly){
 let clipRun=null;
 const clipLeft=()=>P.scenes.filter(x=>x.media==='ai'&&modeOf(x)==='photo'&&imgSrc(x)&&!hasCuts(x));
 const clipSec=s=>s.imgEnd?endSec(s):+s.i2vSec||[4,6,8].find(n=>n>=D(s))||8;
-function clipGoUI(){const b=$('clipGo');if(!b||clipRun)return;const l=clipLeft();b.hidden=!l.length||illLeft().length>0;b.textContent=`남은 영상 ${l.length}개 만들기 · ${won(l.reduce((a,x)=>a+I2V_RATE*clipSec(x),0))}`}
+function clipGoUI(){const b=$('clipGo');if(!b||clipRun)return;const l=clipLeft();b.hidden=!l.length||illLeft().length>0||endLeft().length>0;b.textContent=`남은 영상 ${l.length}개 만들기 · ${won(l.reduce((a,x)=>a+I2V_RATE*clipSec(x),0))}`}
 async function clipAll(){
   const b=$('clipGo');if(clipRun){clipRun.stop=true;b.textContent='지금 것까지만 만들고 멈춰요…';return}
   const g=gGet();if(!g.key){openAiDlg();toast('영상은 제미나이 키로 만들어요. AI 설정에 넣어 주세요');return}
@@ -2707,13 +2713,15 @@ async function makeIlls(list,btn){
   illBusy=true;const lbl=btn&&btn.innerHTML,pid=P.id;if(btn)btn.disabled=true;let n=0;
   const st=ILLS.find(x=>x[0]===(P.ill||'line'))||ILLS[0];
   const say=m=>{if(btn)btn.textContent=m;const e=$('aiProg');if(e&&step===1)e.textContent=m};
-  try{let ref=null;if(P.ref&&P.ref.k){const r=await idbGet(P.ref.k);if(!r||!r.blob)throw {message:'기준 인물 그림을 찾지 못했어요'};const m=(await b64(r.blob)).match(/^data:([^;]+);base64,(.*)$/);ref=[{inlineData:{mimeType:m[1],data:m[2]}}]}
+  /* 기준 그림: 보통은 P.ref. 장면의 refOf 가 'none' 이면 그림 느낌만, 다른 장면 id 면 그 장면 그림의 인물 */
+  const refGet=async k=>{const r=await idbGet(k);if(!r||!r.blob)throw {message:'기준 인물 그림을 찾지 못했어요'};const m=(await b64(r.blob)).match(/^data:([^;]+);base64,(.*)$/);return [{inlineData:{mimeType:m[1],data:m[2]}}]};
+  try{const ref0=P.ref&&P.ref.k?await refGet(P.ref.k):null;
     for(const sc0 of list){
       if(P.id!==pid)throw {message:'다른 영상을 열어서 그림 만들기를 멈췄어요'};
       let sc=P.scenes.find(x=>x.id===sc0.id);if(!sc)continue; /* 그 사이 지운 장면 */
       say(`그림 만드는 중… ${n+1} / ${list.length}`);
-      const desc=(sc.imgPrompt||'').trim()||sc.narration;
-      const prompt=`${ref?`The attached image is the character and style reference. Draw a completely new scene with the same main character: identical face, age, hairstyle, body build and clothes, and the same painting style, line weight, colors and paper texture, with the painting fading into blank paper margins at the top and bottom in the same way and at the same size. Do not copy the pose or the composition of the reference. `:''}Create one ${ref?'9:16 vertical':'16:9'} illustration for a YouTube explainer video scene. Style: ${st[2].replace('ACC',(sc.style&&sc.style.ac)||'#03C75A')}. Keep the same style as the other scenes of this video. Scene: ${desc}. Do not draw any text, letters, numbers, logos or watermarks. Leave calm empty space so captions can sit at the bottom.`;
+      const desc=(sc.imgPrompt||'').trim()||sc.narration,ro=ref0&&sc.refOf,rs=ro&&ro!=='none'&&P.scenes.find(x=>x.id===ro),ref=rs&&rs.img&&rs.img.k?await refGet(rs.img.k):ref0,only=ro==='none'||ro&&ref===ref0;
+      const prompt=`${ref?`${only?'The attached image is a style reference only. Draw a completely new scene and do not include the people, clothes or objects shown in it. Use the same painting style,':'The attached image is the character and style reference. Draw a completely new scene with the same person or people shown in it: identical faces, ages, hairstyles, body builds and clothes, and the same painting style,'} line weight, colors and paper texture, with the painting fading into blank paper margins at the top and bottom in the same way and at the same size. Do not copy the pose or the composition of the reference. `:''}Create one ${ref?'9:16 vertical':'16:9'} illustration for a YouTube explainer video scene. Style: ${st[2].replace('ACC',(sc.style&&sc.style.ac)||'#03C75A')}. Keep the same style as the other scenes of this video. Scene: ${desc}. Do not draw any text, letters, numbers, logos or watermarks. Leave calm empty space so captions can sit at the bottom.`;
       const blob=await shrink(await illFetch(prompt,w=>say(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중… (${n}/${list.length})`),ref?{parts:ref}:{}));
       if(P.id!==pid)throw {message:'다른 영상을 열어서 그림 만들기를 멈췄어요'};sc=P.scenes.find(x=>x.id===sc0.id);if(!sc)continue;
       const k='img:'+uid();await idbPut(k,{blob});const old=sc.img&&sc.img.k;IMGURL[k]=URL.createObjectURL(blob);if(old)sc.imgPrev={k:old};sc.img={k};
@@ -4532,7 +4540,7 @@ document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
 $('d3Go').onclick=()=>D3.open(P);
-$('clipGo').onclick=clipAll;
+$('clipGo').onclick=clipAll;$('endAll').onclick=e=>{if(illBusy){toast('지금 그리는 그림이 끝나면 다시 눌러 주세요');return}endRun(endLeft(),e.currentTarget,true)};
 $('illGo').onclick=e=>{if(illBusy){toast('지금 그리는 그림이 끝나면 다시 눌러 주세요');return}makeIlls(illLeft(),e.currentTarget)};
 SHNEW.init({esc,cur:()=>P.id,mark3:()=>{P.m3=1;touch()},blank3:k=>newBlank('9:16',k||prjK),to3:id=>{const p=P.id===id?P:lsGet()[id];if(p)D3.open(p)},
   shorts:async k=>(await listProjects()).filter(p=>p.ar==='9:16'&&prjOf(p)===(k||'-')&&!p.d3&&!p.m3&&!(p.flow||{}).hide&&(p.scenes||[]).some(s=>String(s.narration||'').trim())).sort((a,b)=>b.updatedAt-a.updatedAt),leave:async()=>{if(dirty)await saveNow();if(GDU)await Promise.race([GDS.sync(),sleep(8000)])}});
