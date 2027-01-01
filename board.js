@@ -153,7 +153,9 @@ async function home(){
 function hub(){if(!window.HUB)return;
   HUB.box($('hubBox'),{pk:X.prj(),vids:mine().filter(p=>!flow(p).hide),done:isDone,blank:ar=>X.newBlank(ar),
     open:id=>{const p=LIST.find(x=>x.id===id);if(p)open(p)},
-    make:async({url,title,ar})=>{const p=X.blank({...X.prjBase(),title,topic:url,ar,flow:{},wiz:{src:'link',has:true,url,stage:'link',autoTitle:title}});await X.put(p);LIST=await X.all();await open(LIST.find(x=>x.id===p.id)||p)}})}
+    make:async({url,title,ar})=>{const p=X.blank({...X.prjBase(),title,topic:url,ar,flow:{},wiz:{src:'link',has:true,url,stage:'link',autoTitle:title}});await X.put(p);LIST=await X.all();await open(LIST.find(x=>x.id===p.id)||p)},
+    /* 그 글의 유튜브 영상에서 릴스 뽑기 */
+    short:async id=>{const p=LIST.find(x=>x.id===id);if(!p)return;await open(p);if(X.P().id===id)X.toSh()}})}
 async function put(p,fn){ /* 열려 있지 않은 영상도 고쳐요 */
   if(p.id===X.P().id){fn(X.P());X.touch()}
   else{fn(p);p.updatedAt=Date.now();await X.put(p)}
