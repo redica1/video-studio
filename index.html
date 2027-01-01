@@ -469,7 +469,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 </style></head>
 <body>
 <header>
-  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>컨텐츠 허브</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button><select id="prjSel" aria-label="프로젝트 선택"></select></div>
+  <div class="hbrand"><a class="brand" href="#home" id="homeLink" title="첫 화면으로"><i></i>컨텐츠 허브</a><button class="btn sm" id="toHome" type="button">← 영상 목록</button><select id="prjSel" aria-label="프로젝트 선택"></select><nav id="gnb" aria-label="주 메뉴" hidden></nav></div>
   <div class="hgrid">
   <nav class="steps" aria-label="단계">
     <button data-step="1"><b>1</b>시나리오</button>
@@ -478,12 +478,13 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
   </nav>
   <input id="ptitle" type="text" aria-label="영상 제목" title="영상 제목" placeholder="영상 제목을 적어 주세요" autocomplete="off">
   <div class="artabs" id="arTabs" role="tablist" aria-label="화면 비율"><button role="tab" data-ar="16:9" aria-selected="true">▭ 가로 16:9</button><button role="tab" data-ar="9:16" aria-selected="false">▯ 세로 9:16</button></div><button class="btn" id="newP">+ 새 영상</button>
-  <div class="hdr-r"><a class="btn sm" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">모바일 캡처</a><a class="btn sm" href="db.html" target="_blank" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">DB</a>
+  <div class="hdr-r"><a class="btn sm" id="capLink" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">모바일 캡처</a>
     <span id="saveState"></span>
     <div class="setm"><button class="gear" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="dot" hidden></i></button>
-      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 영상</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button><button class="btn sm danger" id="delP" role="menuitem">이 영상 삭제</button></div></div>
+      <div class="setmenu" id="setMenu" role="menu" hidden><div class="pmhead">내 영상</div><div class="plist2" id="plist2"></div><select id="plist" aria-label="내 프로젝트 목록" hidden></select><hr><button class="btn sm" id="aiSet" role="menuitem">AI 설정</button><button class="btn sm" id="gdsOpen" role="menuitem" >드라이브 · 프로젝트 찾기</button><a class="btn sm" href="db.html" target="_blank" role="menuitem" style="text-decoration:none;color:inherit;display:flex;align-items:center">소재 보관함</a><button class="btn sm" id="vOpen" role="menuitem">목소리</button><button class="btn sm" id="tplSave" role="menuitem" title="지금 영상의 화면 종류·색·글꼴·자막·목소리·배경음 구성을 저장해 다음 영상에 써요">이 영상을 템플릿으로 저장</button><button class="btn sm" id="shImp" role="menuitem" title="쇼츠 스튜디오에서 만든 쇼츠를 세로 영상 프로젝트로 가져와요">쇼츠 가져오기</button><button class="btn sm danger" id="delP" role="menuitem">이 영상 삭제</button></div></div>
   </div>
   </div>
+  <nav id="gnb2" aria-label="콘텐츠 종류" hidden></nav>
 </header>
 
 <main>
@@ -672,8 +673,8 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=9"></script>
 <script src="gdsync.js?v=14"></script>
 <script src="quick.js?v=4"></script>
-<script src="hub.js?v=14"></script>
-<script src="board.js?v=30"></script>
+<script src="hub.js?v=15"></script>
+<script src="board.js?v=31"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>
@@ -682,7 +683,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="shnew.js?v=1"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
-<script src="filmdb.js?v=1"></script>
+<script src="filmdb.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1399,7 +1400,7 @@ function setStep(n){
   const from=step;if(n!==3){phFrom=null;pvStopAll()}
   if(step===5&&n!==5)BOARD.leave();
   if(n>0&&P&&!P.isSample)setPrj(prjOf(P));
-  step=n; playing=false;setTimeout(pushRoute,0);document.body.classList.toggle('athome',n===0);scnLay();
+  step=n; playing=false;setTimeout(pushRoute,0);$('capLink').style.display=n===2||n===3?'inline-flex':'none';document.body.classList.toggle('athome',n===0);scnLay();
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===({2:3,5:4}[n]||n)));
   ['v0','v1','v2','v3','v4','v5'].forEach((v,i)=>$(v).classList.toggle('on',i===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
   $('exTabs').hidden=n!==4&&n!==5;$('exTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ex===n));
@@ -1794,7 +1795,7 @@ function renderInsp(){bgmSels();if(step!==2&&!ONE())return;inspS=cur();
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
   <label class="f" for="vbTx">바이브로 고치기</label><textarea id="vbTx" rows="2" placeholder="예: 검색창을 보여 주고 배경은 흰색으로">${esc(s.req||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn pri grow" id="vbGo"${pvBusy.has(s)||!String(s.req||'').trim()?' disabled':''}>${pvBusy.has(s)?'고치는 중…':'고치기'}</button>${s.pre?'<button class="btn" id="vbUn">되돌리기</button>':''}</div>${setUI(s)}
-  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">DB에서 가져오기</button><a class="btn sm grow" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center">모바일 캡처</a></div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">소재 보관함에서 가져오기</button><a class="btn sm grow" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center">모바일 캡처</a></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
   <label class="f">배경 사진</label><div class="row"><label class="btn sm" for="fld-bgimg" style="cursor:pointer">${s.bgImg?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-bgimg" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="bgDrive">드라이브에서 찾기</button>${s.bgImg?'<button class="btn sm ghost" id="bgDel">빼기</button>':''}</div>
@@ -4464,7 +4465,7 @@ if(window.BroadcastChannel){const ch=new BroadcastChannel('vs.cap'),me=uid();let
   ch.onmessage=async e=>{const m=e.data||{};if(m.t==='who'){ch.postMessage(info());return}
     if(m.t!=='put'||m.me!==me||!(m.blob instanceof Blob))return;
     ch.postMessage({t:await capPut(P.scenes.find(x=>x.id===m.id),m.blob,m.cap)?'ok':'no',q:m.q})}}
-/* DB에서 가져오기: 장면은 DB 페이지(db.html)에서 만들고, 여기서는 찾아서 넣기만 해요 */
+/* 소재 보관함에서 가져오기: 장면은 DB 페이지(db.html)에서 만들고, 여기서는 찾아서 넣기만 해요 */
 (()=>{
 const C=window.FilmCore&&FilmCore({idbGet,idbPut,ask,toast,gGet,openAiDlg,loadJs,driveToken,GD_CID_DEF,MURL});
 let FID='',RES=null,SHOWN=60,busyPut=false;
@@ -4481,7 +4482,7 @@ function mount(){if($('filmDlg'))return;const st=document.createElement('style')
 #filmDlg .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}#filmDlg .fc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
 #filmDlg .fc button.fth{border:0;padding:0;background:#000;aspect-ratio:16/9;cursor:pointer;position:relative;display:block;width:100%}#filmDlg .fc button.fth:disabled{opacity:.5}#filmDlg .fc img{width:100%;height:100%;object-fit:cover;display:block}#filmDlg .fc .ft{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px}
 #filmDlg .fc .fno{color:#ccc;font-size:13px;display:flex;align-items:center;justify-content:center;height:100%}#filmDlg .fc .fb{padding:6px 8px;font-size:12px;line-height:1.4}#filmDlg .fc .fw{font-weight:700;color:var(--ac)}#filmDlg .fc .fd{font-weight:700}#filmDlg .fc .fg{color:var(--mute)}#filmDlg .frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}#filmDlg #filmSel{width:auto;max-width:260px}#filmDlg #filmQ{flex:1;min-width:180px;width:auto}#filmDlg a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}`;document.head.appendChild(st);
-  const d=document.createElement('dialog');d.id='filmDlg';d.setAttribute('aria-labelledby','filmT');d.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="filmT" style="margin:0"></h2><div class="row"><a class="btn sm" href="db.html" target="_blank">DB 열기</a><button class="btn sm" id="filmClose">닫기</button></div></div>
+  const d=document.createElement('dialog');d.id='filmDlg';d.setAttribute('aria-labelledby','filmT');d.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="filmT" style="margin:0"></h2><div class="row"><a class="btn sm" href="db.html" target="_blank">소재 보관함 열기</a><button class="btn sm" id="filmClose">닫기</button></div></div>
   <div class="frow"><select id="filmSel" aria-label="영상"></select><input type="text" id="filmQ" aria-label="찾을 낱말" placeholder="예: 올리브 나무숲" autocomplete="off"><button class="btn pri" data-f="find">찾기</button><button class="btn" data-f="aifind">AI로 찾기</button><button class="btn ghost" data-f="all" hidden>전체 보기</button></div><div id="filmBody"></div>`;document.body.appendChild(d);
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='filmClose'){d.close();return}
     if(b.dataset.put){const [f,i]=b.dataset.put.split('|');put(f,+i,b);return}
@@ -4489,7 +4490,7 @@ function mount(){if($('filmDlg'))return;const st=document.createElement('style')
   d.addEventListener('keydown',e=>{if(e.target.id==='filmQ'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();doFind(false)}});
   $('filmSel').onchange=e=>{FID=e.target.value;RES=null;SHOWN=60;if($('filmQ').value.trim())doFind(false);else render()};
   window.addEventListener('storage',e=>{if(d.open&&(e.key==='longform-studio.films'||e.key==='longform-studio.works'))render()})}
-async function render(){const A=C.fAll(),ws=C.wAll();if(FID&&!A[FID])FID='';$('filmT').textContent=`DB에서 가져오기 · 장면 ${sel+1}에 넣기`;
+async function render(){const A=C.fAll(),ws=C.wAll();if(FID&&!A[FID])FID='';$('filmT').textContent=`소재 보관함에서 가져오기 · 장면 ${sel+1}에 넣기`;
   $('filmSel').innerHTML=`<option value="">모든 영상</option>`+Object.values(A).map(F=>`<option value="${F.id}"${F.id===FID?' selected':''}>${esc(F.title||F.name)}</option>`).join('');
   document.querySelector('#filmDlg [data-f="all"]').hidden=!RES;
   const list=(RES?RES.ids:C.pool(FID)).filter(([f,i])=>A[f]&&A[f].shots[i]),show=list.slice(0,SHOWN);for(const f of new Set(show.map(x=>x[0])))await C.thLoad(f);
