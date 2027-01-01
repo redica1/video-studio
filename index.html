@@ -1122,7 +1122,7 @@ const FR_T=500,FR_M=1040;
 const TOON={on:true,toon:1,tpos:'band',spos:'band',card:false,brand:'지오래빗 사장님 이야기',end:'지오래빗 플레이스 마케팅',bg:'#f6f3ec',fg:'#54463c',hl:'#12a150',sf:'#54463c',hl1:false,k:1,sy:0},PLAINFR={toon:0,bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',hl1:true,k:1,sy:0};
 const toonOn=()=>frOn()&&!!P.frame.toon,TN_T=260,TN_M=1080;
 /* 그린맨: 원본 그림에서 오려 만든 자세. 사진 위에 얹어요 */
-const GMP=[['','없음'],['phone','전화기'],['idea','전구'],['cheer','만세']],gmUrl=k=>new URL(`gm/${k}.png`,location.href).href;
+const GMP=[['','없음'],['stand','서 있기'],['phone','전화기'],['idea','전구'],['cheer','만세']],gmUrl=k=>new URL(`gm/${k}.png`,location.href).href;
 const gmHtml=s=>{const g=s.gm;if(!g||!GMP.some(x=>x[0]&&x[0]===g.p))return '';const rt=g.side==='r';return `<div class="gmn${rt?' r':''}${(g.p==='phone')!==rt?' f':''}"><img src="${esc(gmUrl(g.p))}" alt=""></div>`};
 /* 그림에서 물감이 시작되는 높이(0~1). 종이 여백이 그림마다 달라서 재어 맞춰요 */
 const TOPS={};
