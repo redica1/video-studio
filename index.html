@@ -1821,7 +1821,7 @@ async function clipAll(){
       const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
       if(P.id!==pid)throw {message:'다른 영상을 열어서 멈췄어요'};const s=P.scenes.find(x=>x.id===id);if(!s)continue;
       const th=/^data:image\/(jpeg|png|webp)/.test(imgSrc(s)||'')?imgSrc(s):(m.thumb||'');
-      setMode(s,'video');s.cuts=s.cuts||[];s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:m.vd||sec,start:0,end:null,kb:'none',from:'ai',ext:'mp4',nodl:true,credit:'AI 영상 · '+I2V_MODEL+(tx?' · '+tx.slice(0,40):'')});s.footOnly=true;
+      setMode(s,'video');s.cuts=s.cuts||[];s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:m.vd||sec,start:0,end:null,kb:'none',sync:true,from:'ai',ext:'mp4',nodl:true,credit:'AI 영상 · '+I2V_MODEL+(tx?' · '+tx.slice(0,40):'')});s.footOnly=true;
       n++;touch();if(s===cur()){cutSel=s.cuts.length-1;mountMain();if(ED())renderInsp()}if(step===3)pvRedraw([s]);
     }
     toast(run.stop?`멈췄어요 · 영상 ${n}개를 만들었어요`:`영상 ${n}개를 만들었어요`);
