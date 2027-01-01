@@ -1,5 +1,6 @@
 /* 구글 드라이브 저장 · 롱폼 스튜디오(index.html)와 쇼츠 스튜디오(shorts.html)가 함께 써요.
-   - 프로젝트(.json)는 내 드라이브 「동영상프로젝트/08_웹앱저장」에만 저장해요. 브라우저에는 남기지 않고, 여는 동안 메모리에만 둬요.
+   - 프로젝트(.json)는 내 드라이브 「동영상프로젝트/08_웹앱저장」에 저장해요. 원본은 언제나 드라이브예요.
+     이 컴퓨터에는 빨리 열려고 받은 그대로의 사본만 둬요 (vs-hub-copy). 드라이브 목록과 수정 시각이 같을 때만 쓰고, 로그아웃하거나 다른 아이디로 들어오면 지워요.
    - 그래서 로그인해야 쓸 수 있어요. 열 때마다 드라이브에서 불러와요.
    - 소재(클립·사진·목소리)도 드라이브에 저장하고, 재생하려고 받은 파일만 브라우저에 임시로 둬요(IndexedDB, 없어지면 다시 받아요).
    - AI 키·채널·템플릿 설정은 드라이브의 「앱 전용 숨김 공간」(appDataFolder)에 보관해요.
@@ -37,7 +38,14 @@ async function iput(name,store,k,v){try{const d=await odb(name,store);return awa
 
 async function idel(name,store,k){try{const d=await odb(name,store);await new Promise(ok=>{const tx=d.transaction(store,'readwrite');tx.objectStore(store).delete(k);tx.oncomplete=tx.onerror=tx.onabort=()=>ok()})}catch{}}
 
-/* ---------- 프로젝트: 메모리에만 (원본은 드라이브) ---------- */
+/* ---------- 프로젝트 사본: 바뀌지 않은 것은 다시 받지 않아요. 키 'lf:id' → {fid,upd,t: 드라이브에 있는 JSON 글자 그대로} ---------- */
+const CP=['vs-hub-copy','p'];
+const cpPut=(k,fid,upd,t)=>iput(CP[0],CP[1],k,{fid,upd,t});
+async function cpAll(kind){try{const d=await odb(...CP);return await new Promise(ok=>{const o={},q=d.transaction(CP[1]).objectStore(CP[1]).openCursor(IDBKeyRange.bound(kind+':',kind+';'));
+  q.onsuccess=()=>{const c=q.result;if(c){o[c.key]=c.value;c.continue()}else ok(o)};q.onerror=()=>ok(o)})}catch{return {}}}
+async function cpClear(){try{const d=await odb(...CP);await new Promise(ok=>{const tx=d.transaction(CP[1],'readwrite');tx.objectStore(CP[1]).clear();tx.oncomplete=tx.onerror=tx.onabort=()=>ok()})}catch{}}
+
+/* ---------- 프로젝트: 쓰는 동안은 메모리에 (원본은 드라이브) ---------- */
 const H={};
 const OLD={lf:'longform-studio.v1',sh:'shorts-studio.projects'};
 const mem={lf:{},sh:lj(OLD.sh,null)||{}};
@@ -71,7 +79,7 @@ const cid=()=>{const g=lj(GK,{})||{};return g.gdCid||CID_DEF};
 const live=()=>!!tok&&Date.now()<exp-60e3;
 /* ---------- 아이디 로그인: 렌토 서버가 확인하고 1시간짜리 구글 열쇠를 줘요 (팝업 없이 저절로 이어져요)
    서버 준비가 안 됐으면(status.ready=false) 예전처럼 구글로 로그인해요 ---------- */
-const HUBAPI=window.HUB_API||'https://www.lentoart.com/api/hub/',HK={s:'vs.hub.session',r:'vs.hub.ready'};
+const HUBAPI=window.HUB_API||'https://www.lentoart.com/api/hub/',HK={s:'vs.hub.session',r:'vs.hub.ready',i:'vs.hub.id'};
 let hubOn=false,checking=false,hubP=null;
 const hubS=()=>hubOn?lj(HK.s,''):'';
 const can=()=>live()||!!hubS();
@@ -90,7 +98,8 @@ const hubTok=()=>hubP||(hubP=(async()=>{
   finally{hubP=null}})());
 async function hubLogin(id,password){
   const j=await hubPost('login',{headers:{'Content-Type':'application/json'},body:JSON.stringify({id,password})});
-  ls(HK.s,j.session);ls(LK.on,1);tok=null;exp=0;
+  if(lj(HK.i,'')!==id)await cpClear(); /* 다른 사람이 들어오면 앞사람의 사본을 지워요 */
+  ls(HK.i,id);ls(HK.s,j.session);ls(LK.on,1);tok=null;exp=0;
   for(const k of [LK.tok,LK.who,LK.dir,LK.med])try{localStorage.removeItem(k)}catch{} /* 드라이브 계정이 달라졌을 수 있어 폴더를 다시 찾아요 */
   need=false;gateMsg='';dirOk=false;state='sync';gateDraw();sync()}
 async function token(interactive,renew){
@@ -225,15 +234,18 @@ async function sync(){
       const loc=mem[kind],pulled=[],want=[];
       /* 드라이브 → 화면 */
       if(pulls(kind))for(const k in rk){const r=rk[k];if(r.kind===kind&&!(loc[r.id]&&r.upd<=(+loc[r.id].updatedAt||0)))want.push([k,r])}
-      let n=0;const total=want.length;
+      /* 사본의 수정 시각이 드라이브와 같으면 그대로 써요 */
+      const cp=want.length?await cpAll(kind):{};for(const k in cp)if(!rk[k])idel(...CP,k);
+      let n=0;const total=want.filter(([k,r])=>!(cp[k]&&cp[k].fid===r.fid&&cp[k].upd===r.upd)).length;
       const work=async()=>{for(let w;w=want.shift();){const [k,r]=w;
-        const p=await (await api(`files/${r.fid}?alt=media&supportsAllDrives=true`)).json();
-        prog=`불러오는 중 ${++n}/${total}`;setState('sync');
+        const c=cp[k];let p=null;if(c&&c.fid===r.fid&&c.upd===r.upd)try{p=JSON.parse(c.t)}catch{}
+        if(!p){const t=await (await api(`files/${r.fid}?alt=media&supportsAllDrives=true`)).text();p=JSON.parse(t);cpPut(k,r.fid,r.upd,t);
+          prog=`불러오는 중 ${Math.min(++n,total||n)}/${total||n}`;setState('sync')}
         if(!p||!p.id||dels.has(k))continue;
         const L=loc[r.id];if(L&&(+L.updatedAt||0)>=(+p.updatedAt||r.upd))continue;
         if(L&&real(L)&&!saved(k,L)){const c=clone(L);c.id=uid();c.title=(L.title||'')+' (사본)';loc[c.id]=c} /* 두 곳에서 따로 고쳤으면 둘 다 남겨요 */
         loc[p.id]=p;map[k]={fid:r.fid,upd:+p.updatedAt||r.upd};pulled.push(p.id)}};
-      await Promise.all([1,2,3,4].map(work));
+      await Promise.all(Array.from({length:12},work));
       /* 다른 곳에서 지운 프로젝트는 여기서도 빼요 */
       let dropped=0;
       for(const id of Object.keys(loc)){const k=kind+':'+id,m=map[k];if(!m||rk[k]||legacy.has(k))continue;
@@ -244,7 +256,7 @@ async function sync(){
       for(const id of Object.keys(loc)){const L=loc[id];if(!L||!real(L))continue;const k=kind+':'+id,r=rk[k],u=+L.updatedAt||0;
         if(r&&r.upd>=u){map[k]={fid:r.fid,upd:r.upd};continue}
         prog='';setState('sync');
-        const fid=await pushProject(d,kind,L,r&&r.fid);map[k]={fid,upd:u}}
+        const t=JSON.stringify(L),fid=await pushProject(d,kind,L,r&&r.fid);map[k]={fid,upd:u};cpPut(k,fid,u,t)}
     }
     await clearLegacy();
     if(!loaded){loaded=true;rdyOk();gateDraw()}
@@ -274,7 +286,7 @@ async function sync(){
 }
 const okMed=new Set(),noMed=new Set();
 /* 앱에서 프로젝트를 지울 때 */
-function del(kind,id){const k=kind+':'+id;dels.set(k,map[k]?.fid||null);legacy.delete(k);delete mem[kind][id];delete map[k];sync()}
+function del(kind,id){const k=kind+':'+id;dels.set(k,map[k]?.fid||null);legacy.delete(k);delete mem[kind][id];delete map[k];idel(...CP,k);sync()}
 let pokeT=0;
 function poke(){clearTimeout(pokeT);pokeT=setTimeout(sync,2000)}
 
@@ -348,7 +360,7 @@ async function onDlgClick(e){
   if(g==='close'){dlg.close();return}
   if(g==='now'){if(!can()){dlg.close();login();return}await sync();try{remCache=await remoteProjects(await dirs())}catch{}fillList();return}
   if(g==='off'){if(H.flush)H.flush();if(unsaved()&&!confirm('드라이브에 아직 저장하지 못한 내용이 있어요. 로그아웃하면 사라져요.'))return;
-    lock=true;for(const k of [HK.s,LK.on,LK.tok,LK.dir,LK.med,LK.set,LK.who,LK.last])try{localStorage.removeItem(k)}catch{}location.reload();return}
+    lock=true;await cpClear();for(const k of [HK.s,HK.i,LK.on,LK.tok,LK.dir,LK.med,LK.set,LK.who,LK.last])try{localStorage.removeItem(k)}catch{}location.reload();return}
   if(g==='exp'){const out={format:'video-studio-backup',v:1,at:Date.now(),lf:{},sh:{}};
     for(const kind of ['lf','sh']){const o=await KIND[kind].all();for(const id in o)if(real(o[id]))out[kind][id]=o[id]}
     const n=Object.keys(out.lf).length+Object.keys(out.sh).length,d=new Date(),z=x=>String(x).padStart(2,'0');
