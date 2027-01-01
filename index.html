@@ -523,7 +523,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <!-- 2. 장면: 한눈에 보기 -->
 <section class="view" id="v3">
   <div class="card sumcard"><div class="pvhd">
-    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn pri" id="illGo" hidden></button><button class="btn" id="d3Go" hidden>3D 만들기</button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
+    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn pri" id="illGo" hidden></button><button class="btn" id="clipGo" hidden></button><button class="btn" id="d3Go" hidden>3D 만들기</button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
       <details class="pvm" hidden style="display:none"><summary class="btn">더보기</summary><div class="pvmenu"><button id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">목소리 톤 맞춰 다시 만들기</button><button id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button id="pvUnok" hidden>콘티 확정 풀기</button></div></details></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvset"><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><div class="pvrate"><span>배경음</span><select class="bgms" id="pvBgm" aria-label="배경음"></select><input type="range" id="pvBgmV" min="0" max="1" step="0.05" aria-label="배경음 크기"><b id="pvBgmVV"></b></div></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p></div>
     <div class="pvls"><div id="aiRev"></div>
@@ -1447,7 +1447,7 @@ function setStep(n){
   oneLay();
   if(n===3){if(ONE()&&!playing)t=D(cur());renderList();if(ONE()&&(from!==3||sel)){const c=document.querySelector(`#pvGrid .pvc[data-i="${sel}"]`);if(c&&sel)requestAnimationFrame(()=>c.scrollIntoView({block:'center'}))}$('rules').value=P.rules||catOf(P).rules.join('\n');if(from===2)requestAnimationFrame(()=>document.querySelector(`#pvGrid .pvc[data-i="${sel}"]`)?.scrollIntoView({block:'center'}))}
   if(n===4){upBtns();renderStats();renderBanner();auRender()}
-  if(n===2||n===3||n===4){auPreload();const a=AUD();if(a.bgm!=='none')bgmBuf(a.bgm)}
+  if(n===2||n===3||n===4){auPreload();bgmWarm()}
   $('tlBox').innerHTML=n===4?'<div class="tl" id="tl"></div>':'';
   requestAnimationFrame(()=>{stage.style.transform=`scale(${sw.clientWidth/SW()})`;stage.dataset.base=`transform:scale(${sw.clientWidth/SW()});`;if(step===3)sideDraw();else mountMain();renderNarr()});
   if(n===5)BOARD.review();
@@ -1461,6 +1461,8 @@ const bgmSels=()=>{const a=AUD(),h=[...BGMS,...(a.my?[['my:'+a.my.k,'♪ '+a.my.
   const v=$('pvBgmV');if(v){if(v!==document.activeElement)v.value=a.bgmVol;v.disabled=a.bgm==='none';$('pvBgmVV').textContent=Math.round(a.bgmVol*100)+'%'}};
 /* 배경음 바꾸기: 멈춰 있으면 6초 들려주고, 재생 중이면 바로 갈아 끼워요 */
 let bgmT=0;
+const bgmOpts=()=>{const a=AUD();return [...BGMS,...(a.my?[['my:'+a.my.k,'♪ '+a.my.name]]:[])]},bgmName=k=>(bgmOpts().find(x=>x[0]===k)||['','없음'])[1];
+async function bgmHear(k){clearTimeout(bgmT);if(k==='none')return;const i=sel,bb=await bgmBuf(k);if(!bb||playing||sel!==i||bgmAt(sel)!==k)return;const s=play1(bb,0,0,AUD().bgmVol);bgmT=setTimeout(()=>{try{s.stop()}catch{}},6000)}
 async function bgmPick(k){const a=AUD();a.bgm=k;touch();auRender();bgmSels();auStop();clearTimeout(bgmT);if(k==='none')return;const bb=await bgmBuf(k);if(!bb||playing||AUD().bgm!==k)return;const s=play1(bb,0,0,a.bgmVol);bgmT=setTimeout(()=>{try{s.stop()}catch{}},6000)}
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select.bgms'))bgmPick(e.target.value)});
 document.addEventListener('input',e=>{if(e.target.id!=='pvBgmV')return;const a=AUD();a.bgmVol=+e.target.value;$('pvBgmVV').textContent=Math.round(a.bgmVol*100)+'%';if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(cur()),AC().currentTime,.1);const o=$('auBgmVol');if(o)o.value=a.bgmVol;touch()});
@@ -1643,7 +1645,7 @@ function renderList(){
   if(step!==3)return;const y0=scrollY;if(ONE()&&!playing&&inspS&&P.scenes.includes(inspS))sel=P.scenes.indexOf(inspS);
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
-  illGoUI();renderPv();if(typeof capDraw==='function')try{capDraw()}catch{}sideDraw();oneSync();if(scrollY!==y0)scrollTo(0,y0);
+  illGoUI();clipGoUI();renderPv();if(typeof capDraw==='function')try{capDraw()}catch{}sideDraw();oneSync();if(scrollY!==y0)scrollTo(0,y0);
   $('sumLong').innerHTML=long.length?`<span class="warnt">${LONG}초 넘는 긴 장면 ${long.length}개 · ${long.map(x=>`${x[0]+1}번(${x[1].toFixed(0)}초)`).join(', ')}</span>`:'<span class="okline">긴 장면 없음</span>';
 }
 
@@ -1774,12 +1776,9 @@ function i2vFind(o,dp=0){if(!o||typeof o!=='object'||dp>8)return null;if(o.type=
 function i2vErr(st,m){return st===400&&/API key/i.test(m)?'제미나이 키가 맞지 않아요. AI 설정을 확인해 주세요.':st===403||/billing|paid|free tier|FREE/i.test(m)?'영상 만들기는 결제가 켜진 제미나이 키에서만 돼요. AI Studio에서 결제를 연결해 주세요.':st===404||/not found|not supported/i.test(m)?'이 영상 모델을 쓸 수 없어요. 키의 프로젝트에서 Gemini Omni를 쓸 수 있는지 확인해 주세요.':st===429?'요청이 너무 많아요. 잠시 뒤 다시 눌러 주세요.':'영상을 만들지 못했어요'+(m?': '+String(m).slice(0,120):'')}
 async function i2vImg(s){const u=imgSrc(s);let m=u.match(/^data:(image\/[\w+.-]+);base64,(.*)$/);if(m)return {mime:m[1],data:m[2]};
   const b=await (await fetch(u)).blob();const d=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});m=String(d).match(/^data:(image\/[\w+.-]+);base64,(.*)$/);if(!m)throw {message:'사진을 읽지 못했어요'};return {mime:m[1],data:m[2]}}
-async function i2vMake(btn,textOnly){
-  const s=cur(),g=gGet();if(!textOnly&&!imgSrc(s)){toast('먼저 사진을 넣어 주세요');return}if(!g.key){openAiDlg();toast('영상은 제미나이 키로 만들어요. AI 설정에 넣어 주세요');return}
-  const tx=((textOnly?$('t2vTx'):$('i2vTx')).value||'').trim(),sec=+(textOnly?$('t2vSec'):$('i2vSec')).value||4;if(textOnly){s.t2v=tx;s.t2vSec=sec;if(!tx){toast('어떤 영상인지 적어 주세요');return}}else{s.i2v=tx;s.i2vSec=sec}
-  if(!confirm(`${textOnly?'이 설명으로':'이 사진으로'} ${sec}초 영상을 만들까요?\n${I2V_MODEL} · 720p · ${won(I2V_RATE*sec)}\n보통 1~3분 걸려요.`))return;
-  const lbl=btn.innerHTML;btn.disabled=true;const t0=Date.now(),tk=setInterval(()=>{if(btn.isConnected)btn.textContent=`만드는 중… ${Math.round((Date.now()-t0)/1000)}초`},1000);
-  try{const im=textOnly?null:await i2vImg(s);
+/* 사진(또는 설명)으로 영상 하나를 받아 와요 */
+async function i2vRun(s,tx,sec,textOnly,g){
+  const im=textOnly?null:await i2vImg(s);
     const prompt=textOnly?`${tx}\nA ${sec}-second ${VERT()?'vertical 9:16':'16:9'} video, one continuous shot. No text, no captions, no subtitles, no logos.`:`Animate this exact image into a ${sec}-second ${VERT()?'vertical 9:16':'16:9'} video. Keep the composition, colors and style of the image. ${(()=>{const pr=I2V_PRE.find(x=>x[1]===tx);return pr?'Motion: '+pr[2]:tx?'Motion: '+tx:'Subtle natural motion only, gentle slow camera push-in.'})()} No text, no captions, no subtitles, no logos.`;
     const body={model:I2V_MODEL,input:im?[{type:'image',data:im.data,mime_type:im.mime},{type:'text',text:prompt}]:prompt,response_format:{type:'video',aspect_ratio:VERT()?'9:16':'16:9',resolution:'720p'}};
     let r=await fetch(GAPI+'interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':g.key},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
@@ -1790,12 +1789,46 @@ async function i2vMake(btn,textOnly){
     if(v&&v.data){const bin=atob(v.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:v.mime_type||'video/mp4'})}
     else if(v&&v.uri){const m=String(v.uri).match(/files\/[^/?:]+/);const q=await fetch(m?`${GAPI}${m[0]}:download?alt=media`:v.uri,{headers:{'x-goog-api-key':g.key}}).catch(()=>null);if(q&&q.ok)blob=await q.blob()}
     if(!blob)throw {message:'영상이 오지 않았어요. 움직임 설명을 조금 바꿔 다시 눌러 주세요.'};
+    return blob;
+}
+async function i2vMake(btn,textOnly){
+  const s=cur(),g=gGet();if(!textOnly&&!imgSrc(s)){toast('먼저 사진을 넣어 주세요');return}if(!g.key){openAiDlg();toast('영상은 제미나이 키로 만들어요. AI 설정에 넣어 주세요');return}
+  const tx=((textOnly?$('t2vTx'):$('i2vTx')).value||'').trim(),sec=+(textOnly?$('t2vSec'):$('i2vSec')).value||4;if(textOnly){s.t2v=tx;s.t2vSec=sec;if(!tx){toast('어떤 영상인지 적어 주세요');return}}else{s.i2v=tx;s.i2vSec=sec}
+  if(!confirm(`${textOnly?'이 설명으로':'이 사진으로'} ${sec}초 영상을 만들까요?\n${I2V_MODEL} · 720p · ${won(I2V_RATE*sec)}\n보통 1~3분 걸려요.`))return;
+  const lbl=btn.innerHTML;btn.disabled=true;const t0=Date.now(),tk=setInterval(()=>{if(btn.isConnected)btn.textContent=`만드는 중… ${Math.round((Date.now()-t0)/1000)}초`},1000);
+  try{const blob=await i2vRun(s,tx,sec,textOnly,g);
     const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
     const th=!textOnly&&/^data:image\/(jpeg|png|webp)/.test(imgSrc(s))?imgSrc(s):(m.thumb||'');
     setMode(s,'video');s.cuts=s.cuts||[];s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:m.vd||sec,start:0,end:null,kb:'none',from:'ai',ext:'mp4',nodl:true,credit:'AI 영상 · '+I2V_MODEL+(tx?' · '+tx.slice(0,40):'')});s.footOnly=true;
     cutSel=s.cuts.length-1;changed(true);thLabel();t=0;playing=true;toast(textOnly?'영상을 만들어 이 장면에 넣었어요':'사진으로 영상을 만들었어요. 이 장면이 「영상」으로 바뀌었어요 (사진은 「사진」을 누르면 그대로 있어요)');
   }catch(e){toast(e&&e.message||'영상을 만들지 못했어요')}
   finally{clearInterval(tk);if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}}
+}
+/* 그림만 있는 AI 장면을 차례로 영상으로. 다시 누르면 지금 것까지만 만들고 멈춰요 */
+let clipRun=null;
+const clipLeft=()=>P.scenes.filter(x=>x.media==='ai'&&modeOf(x)==='photo'&&imgSrc(x)&&!hasCuts(x));
+const clipSec=s=>+s.i2vSec||[4,6,8].find(n=>n>=D(s))||8;
+function clipGoUI(){const b=$('clipGo');if(!b||clipRun)return;const l=clipLeft();b.hidden=!l.length||illLeft().length>0;b.textContent=`남은 영상 ${l.length}개 만들기 · ${won(l.reduce((a,x)=>a+I2V_RATE*clipSec(x),0))}`}
+async function clipAll(){
+  const b=$('clipGo');if(clipRun){clipRun.stop=true;b.textContent='지금 것까지만 만들고 멈춰요…';return}
+  const g=gGet();if(!g.key){openAiDlg();toast('영상은 제미나이 키로 만들어요. AI 설정에 넣어 주세요');return}
+  const ids=clipLeft().map(x=>x.id),pid=P.id;if(!ids.length)return;
+  const sum=clipLeft().reduce((a,x)=>a+I2V_RATE*clipSec(x),0);
+  if(!confirm(`장면 ${ids.length}개를 차례로 영상으로 만들까요?\n${I2V_MODEL} · 720p · ${won(sum)}\n하나에 보통 1~3분 걸려요. 끝날 때까지 이 창을 그대로 두세요.`))return;
+  const run=clipRun={stop:false};let n=0,i=0,t0=0;const tk=setInterval(()=>{if(!run.stop)b.textContent=`영상 ${i} / ${ids.length} 만드는 중… ${Math.round((Date.now()-t0)/1000)}초 · 눌러서 멈추기`},1000);
+  try{for(const id of ids){
+      i++;t0=Date.now();if(run.stop)break;if(P.id!==pid)throw {message:'다른 영상을 열어서 멈췄어요'};
+      const s0=P.scenes.find(x=>x.id===id);if(!s0||hasCuts(s0)||!imgSrc(s0))continue;
+      const sec=clipSec(s0),tx=(s0.i2v||'').trim(),blob=await i2vRun(s0,tx,sec,false,g);
+      const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
+      if(P.id!==pid)throw {message:'다른 영상을 열어서 멈췄어요'};const s=P.scenes.find(x=>x.id===id);if(!s)continue;
+      const th=/^data:image\/(jpeg|png|webp)/.test(imgSrc(s)||'')?imgSrc(s):(m.thumb||'');
+      setMode(s,'video');s.cuts=s.cuts||[];s.cuts.push({id:uid(),kind:'video',k,thumb:th,vd:m.vd||sec,start:0,end:null,kb:'none',sync:true,from:'ai',ext:'mp4',nodl:true,credit:'AI 영상 · '+I2V_MODEL+(tx?' · '+tx.slice(0,40):'')});s.footOnly=true;
+      n++;touch();if(s===cur()){cutSel=s.cuts.length-1;mountMain();if(ED())renderInsp()}if(step===3)pvRedraw([s]);
+    }
+    toast(run.stop?`멈췄어요 · 영상 ${n}개를 만들었어요`:`영상 ${n}개를 만들었어요`);
+  }catch(e){toast((e&&e.message||'영상을 만들지 못했어요')+(n?` (${n}개는 만들었어요)`:''))}
+  finally{clearInterval(tk);clipRun=null;if(step===3)renderList();clipGoUI()}
 }
 /* 제미나이 옴니: 그림·글을 넣고 영상 파일을 받아요 (3D로 바꾸기). 이 모델이 못 받는 입력이면 e.model=true */
 async function omniRun(input,ar,model){
@@ -1887,6 +1920,7 @@ function renderInsp(){bgmSels();if(step!==2&&!ONE())return;inspS=cur();
   <div class="row" style="margin-top:6px"><label class="hint" for="fld-submax" style="margin:0">자막 한 줄 최대</label><select id="fld-submax" style="width:auto">${[12,14,16,18,20,24].map(n=>`<option value="${n}"${(P.subMax||16)===n?' selected':''}>${n}자</option>`).join('')}</select><span class="hint" style="margin:0">모든 장면</span></div>
   <label class="f" for="fld-dur">장면 길이 (초) · 비우면 자동 ${baseDur(s).toFixed(1)}초${ttsOk(s)?' (목소리 길이)':''}</label><input type="number" id="fld-dur" min="1" max="120" step="0.5" value="${s.dur??''}" placeholder="자동">
   <label class="f">TTS 목소리</label><div class="row"><span class="hint grow" style="margin:0">${ttsOk(s)?`만들어짐 · ${ttsD(s).toFixed(1)}초`:String(s.narration||'').trim()?'아직 안 만들었어요':'내레이션이 없어요'}</span>${!ttsOk(s)&&String(s.narration||'').trim()?'<button class="btn sm" id="voice1">이 장면 목소리 만들기</button>':''}</div>
+  <label class="f" for="fld-bgmk">이 장면부터 배경음악</label><select id="fld-bgmk"><option value="">${sel?'앞 장면 그대로':'기본'} (${esc(bgmName(sel?bgmAt(sel-1):AUD().bgm))})</option>${bgmOpts().map(([k,n])=>`<option value="${esc(k)}"${s.bgm===k?' selected':''}>${esc(n)}</option>`).join('')}</select>
   <label class="f" for="fld-bgmlv">배경음 크기</label><select id="fld-bgmlv">${BGMLV.map(([k,n])=>`<option value="${k}"${(s.bgmLv==null?'':String(s.bgmLv))===k?' selected':''}>${n}</option>`).join('')}</select>
   <label class="f" for="fld-sfx">효과음 · 「움직임에 맞춤」은 「입체 모션」 화면에서 요소마다 나와요</label><div class="row"><select id="fld-sfx" class="grow">${SFXS.map(([k,n])=>`<option value="${k}"${(s.sfx||'')===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" id="sfxPv">듣기</button></div>
   <div class="row" style="margin-top:6px"><button class="btn sm grow" id="sfxAutoAll">모든 장면 효과음을 움직임에 맞추기</button></div>
@@ -1959,6 +1993,7 @@ insp.addEventListener('change',e=>{
   if(el.id==='fld-img'){putImage(el.files[0]);el.value=''}
   if(el.id==='fld-bgimg'){putImage(el.files[0],'bgImg');el.value=''}
   else if(el.id==='t2vSec'){s.t2vSec=+el.value;const b=$('t2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.t2vSec)}`;touch()}
+  else if(el.id==='i2vTx'){s.i2v=el.value;touch()}
   else if(el.id==='i2vSec'){s.i2vSec=+el.value;const b=$('i2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.i2vSec)}`;touch()}
   else if(el.id==='imgFrom'&&el.value!==''){const src=P.scenes[+el.value];if(src&&src.img){s.img=JSON.parse(JSON.stringify(src.img));if(s.imgFit==null&&src.imgFit)s.imgFit=src.imgFit;changed(true);thLabel();t=0;playing=true;toast(`${+el.value+1}번 장면 사진을 가져왔어요. 움직임은 이 장면에서 따로 정해요`)}}
   else if(el.id==='fld-font'){s.style.font=el.value;changed()}
@@ -3005,6 +3040,18 @@ async function bgmBuf(k){if(BUF['b'+k])return BUF['b'+k];if(myBgm(k))return myBu
   return BUF['b'+k]=out}
 async function sfxBuf(k){if(!SFX_DEF[k])return null;if(BUF['s'+k])return BUF['s'+k];const [len,fn]=SFX_DEF[k],ctx=new OfflineAudioContext(1,Math.ceil(len*SR),SR);fn(ctx,ctx.destination);const r=await ctx.startRendering();return BUF['s'+k]=r}
 
+/* 장면마다 음악 바꾸기: s.bgm 이 있으면 그 장면부터 그 곡, 없으면 앞 장면 그대로 (맨 처음은 P.audio.bgm) */
+const bgmAt=i=>{for(let j=i;j>=0;j--){const k=P.scenes[j]&&P.scenes[j].bgm;if(k)return k}return AUD().bgm};
+function bgmSegs(){const r=[];let t0=0;P.scenes.forEach((x,i)=>{const k=bgmAt(i),d=D(x),l=r[r.length-1];if(l&&l.k===k)l.t1+=d;else r.push({k,t0,t1:t0+d});t0+=d});return r}
+const bgmWarm=()=>Promise.all([...new Set(bgmSegs().map(x=>x.k))].filter(k=>k!=='none').map(bgmBuf));
+/* 파일로 만들 때 음악 깔기: 곡이 바뀌는 곳은 짧게 겹쳐서 넘어가요. 돌려주는 것은 전체 크기 손잡이 */
+function bgmLay(c,out,T0,srcs){const sg=bgmSegs().map(x=>({...x,b:x.k!=='none'&&BUF['b'+x.k]}));if(!sg.some(x=>x.b))return null;
+  const bg=c.createGain();bg.gain.setValueAtTime(0,T0);bg.connect(out);
+  sg.forEach((q,i)=>{if(!q.b)return;const x=c.createBufferSource(),g=c.createGain(),a=T0+q.t0,z=T0+q.t1;x.buffer=q.b;x.loop=true;x.connect(g);g.connect(bg);
+    if(i){g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.6)}else g.gain.setValueAtTime(1,a);
+    x.start(a);if(i<sg.length-1){g.gain.setValueAtTime(1,Math.max(z,a+.6));g.gain.linearRampToValueAtTime(0,Math.max(z,a+.6)+.8);x.stop(Math.max(z,a+.6)+1)}
+    srcs&&srcs.push(x)});return bg}
+
 /* 미리보기 재생과 맞추기 */
 const PL={on:false,sel:-1,t0:0,src:[],bgm:null,bg:null,bk:''};
 function auStopScene(){PL.src.forEach(x=>{try{x.stop()}catch{}});PL.src=[]}
@@ -3015,18 +3062,18 @@ function auStart(){
   auStopScene();PL.on=true;PL.sel=sel;PL.t0=c.currentTime-t;const s=cur(),a=AUD();
   const nb=nbuf(s);if(nb&&t<NAR_OFF+nb.duration)play1(nb,NAR_OFF-t,t-NAR_OFF,1);
   for(const [at,k,v] of sfxList(s)){const sb=BUF['s'+k];if(sb){if(at>=t-.1)play1(sb,Math.max(0,at-t),0,a.sfxVol*v)}else sfxBuf(k)}
-  const bb=a.bgm!=='none'&&BUF['b'+a.bgm];
-  if(bb&&(!PL.bgm||PL.bk!==a.bgm)){if(PL.bgm)try{PL.bgm.stop()}catch{};const src=c.createBufferSource(),g=c.createGain();src.buffer=bb;src.loop=true;g.gain.value=0;src.connect(g);g.connect(OUT());
-    const gt=P.scenes.slice(0,sel).reduce((x,y)=>x+D(y),0)+t;src.start(0,gt%bb.duration);PL.bgm=src;PL.bg=g;PL.bk=a.bgm}
-  else if(a.bgm!=='none'&&!bb)bgmBuf(a.bgm);
-  if(a.bgm==='none'&&PL.bgm){try{PL.bgm.stop()}catch{}PL.bgm=null}
+  const k=bgmAt(sel),bb=k!=='none'&&BUF['b'+k],off=()=>{if(!PL.bgm)return;const o=PL.bgm,g=PL.bg;g.gain.cancelScheduledValues(c.currentTime);g.gain.setTargetAtTime(0,c.currentTime,.25);try{o.stop(c.currentTime+1.2)}catch{}PL.bgm=null;PL.bg=null};
+  if(bb&&(!PL.bgm||PL.bk!==k)){off();const src=c.createBufferSource(),g=c.createGain();src.buffer=bb;src.loop=true;g.gain.value=0;src.connect(g);g.connect(OUT());
+    const gt=P.scenes.slice(0,sel).reduce((x,y)=>x+D(y),0)+t,q=bgmSegs().find(x=>gt<x.t1)||{t0:0};src.start(0,Math.max(0,gt-q.t0)%bb.duration);PL.bgm=src;PL.bg=g;PL.bk=k}
+  else if(k!=='none'&&!bb)bgmBuf(k);
+  if(k==='none')off();
   if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(s),c.currentTime,bgmTau(s)*.75);
 }
 const BGMLV=[['','자동'],['0','끄기'],['0.25','아주 작게'],['0.55','작게'],['1','크게'],['1.7','가장 크게']];
 const bgmLevel=s=>{const a=AUD(),v=s.bgmLv;return Math.min(1,a.bgmVol*(v!=null&&v!==''?+v:ttsOk(s)||String(s.narration||'').trim()?.55:1))};
 const bgmTau=s=>s.bgmLv!=null&&s.bgmLv!==''?.6:.2;
 function auTick(){
-  if(playing){const a=AUD();if(!PL.on||PL.sel!==sel||Math.abs(AC().currentTime-PL.t0-t)>.35||(a.bgm!=='none'&&!PL.bgm&&BUF['b'+a.bgm]))auStart()}
+  if(playing){if(!PL.on||PL.sel!==sel||Math.abs(AC().currentTime-PL.t0-t)>.35||(!PL.bgm&&bgmAt(sel)!=='none'&&BUF['b'+bgmAt(sel)]))auStart()}
   else if(PL.on)auStop();
 }
 
@@ -3043,16 +3090,15 @@ function dlBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement(
 async function renderTrack(kind){
   await auPreload();const a=AUD(),tot=P.scenes.reduce((x,s)=>x+D(s),0)+.5,chs=kind==='bgm'?2:1;
   const ctx=new OfflineAudioContext(chs,Math.ceil(tot*SR),SR);let off=0,miss=0;
-  const bb=kind==='bgm'&&a.bgm!=='none'?await bgmBuf(a.bgm):null,g=ctx.createGain();g.connect(ctx.destination);
-  if(bb){const s=ctx.createBufferSource();s.buffer=bb;s.loop=true;s.connect(g);s.start(0);g.gain.setValueAtTime(0,0);}
+  if(kind==='bgm')await bgmWarm();const g=kind==='bgm'?bgmLay(ctx,ctx.destination,0):null;
   for(const s of P.scenes){
     if(kind==='nar'){const b=await narBuf(s);if(b){const x=ctx.createBufferSource();x.buffer=b;x.connect(ctx.destination);x.start(off+NAR_OFF)}else if(String(s.narration||'').trim())miss++}
     else if(kind==='sfx'){for(const [at,k,vv] of sfxList(s)){const b=await sfxBuf(k);if(b){const x=ctx.createBufferSource(),v=ctx.createGain();v.gain.value=a.sfxVol*vv;x.buffer=b;x.connect(v);v.connect(ctx.destination);x.start(off+at)}}}
-    else if(bb){g.gain.setTargetAtTime(bgmLevel(s),off,bgmTau(s))}
+    else if(g){g.gain.setTargetAtTime(bgmLevel(s),off,bgmTau(s))}
     off+=D(s);
   }
-  if(bb){g.gain.setTargetAtTime(0,Math.max(0,tot-2),.5)}
-  if(kind==='bgm'&&!bb) throw {message:'배경음을 「없음」으로 골라 두었어요.'};
+  if(g){g.gain.setTargetAtTime(0,Math.max(0,tot-2),.5)}
+  if(kind==='bgm'&&!g) throw {message:'배경음을 「없음」으로 골라 두었어요.'};
   return {buf:await ctx.startRendering(),miss};
 }
 const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -3096,6 +3142,7 @@ function auRender(){if(step===3&&$('pvGrid'))setTimeout(renderList,0);
 document.addEventListener('change',e=>{const el=e.target,a=P&&AUD();if(!a)return;
   if(el.id==='auVoice'||el.id==='auTone'){a[el.id==='auVoice'?'voice':'tone']=el.value;syncCps(a);touch();renderStats();drawTL();auRender();mountMain()}
   else if(el.id==='myBgm'){const f=el.files[0];el.value='';myAdd(f)}
+  else if(el.id==='fld-bgmk'){const s=cur(),k=el.value;if(k)s.bgm=k;else delete s.bgm;touch();auStop();bgmHear(bgmAt(sel))}
   else if(el.id==='fld-bgmlv'){const s=cur();if(el.value==='')delete s.bgmLv;else s.bgmLv=+el.value;if(PL.bg)PL.bg.gain.setTargetAtTime(bgmLevel(s),AC().currentTime,.3);touch()}
   else if(el.id==='fld-sfx'){cur().sfx=el.value;touch();drawThumb&&drawThumb(sel);if(el.value==='auto')sfxWarm();else if(el.value)sfxBuf(el.value).then(b=>{auStopScene();play1(b,0,0,a.sfxVol)})}});
 document.addEventListener('input',e=>{const el=e.target;if(!P)return;const a=AUD();
@@ -3164,9 +3211,9 @@ async function vxDraw(g,o,t){
   }
 }
 async function vxAudio(tot){
-  const R=48000,a=AUD(),bb=a.bgm!=='none'?await bgmBuf(a.bgm):null,c=new OfflineAudioContext(2,Math.ceil(tot*R),R);let off=0;
+  await bgmWarm();const R=48000,a=AUD(),c=new OfflineAudioContext(2,Math.ceil(tot*R),R);let off=0;
   const at=(b,w,v)=>{const x=c.createBufferSource(),g=c.createGain();x.buffer=b;g.gain.value=v;x.connect(g);g.connect(c.destination);x.start(w)};
-  let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,0);x.connect(bg);bg.connect(c.destination);x.start(0)}
+  const bg=bgmLay(c,c.destination,0);
   for(const s of P.scenes){const n=await narBuf(s);if(n)at(n,off+NAR_OFF,1);for(const [w,k,v] of sfxList(s)){const b=await sfxBuf(k);if(b)at(b,off+w,a.sfxVol*v)}if(bg)bg.gain.setTargetAtTime(bgmLevel(s),off,bgmTau(s));off+=D(s)}
   if(bg)bg.gain.setTargetAtTime(0,Math.max(0,off-1.5),.4);return c.startRendering()}
 /* 화면을 그대로 그림으로 옮기기: 템플릿·뉴스 틀·코드 장면과 실사 컷이 섞인 영상도 녹화 없이 1080×1920(가로 1920×1080) 그대로 그려요 */
@@ -3324,7 +3371,7 @@ async function exportVideo(rec0){
   const cleanup=()=>{cancelAnimationFrame(raf);srcs.forEach(x=>{try{x.stop()}catch{}});try{dest&&OUT().disconnect(dest)}catch{};stream&&stream.getTracks().forEach(t=>t.stop());ov&&ov.remove();document.documentElement.style.overflow='';document.removeEventListener('keydown',onKey,true);sel=keep;mountMain();vidBusy=false;btn.disabled=false;btn.innerHTML=lbl};
   const onKey=e=>{if(e.key==='Escape'){stopped=true;e.preventDefault()}};
   try{
-    auStop();await auPreload();const a=AUD(),bb=a.bgm!=='none'?await bgmBuf(a.bgm):null;
+    auStop();await auPreload();const a=AUD();await bgmWarm();
     await sfxWarm();
     toast('「이 탭」을 고르고 「공유」를 누르세요. 녹화하는 동안 이 탭에 그대로 있어 주세요');
     try{stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',frameRate:{ideal:30,max:30},cursor:'never'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'})}
@@ -3350,7 +3397,7 @@ async function exportVideo(rec0){
     /* 소리를 정확한 시각에 미리 걸어 두기 */
     const t0=c.currentTime+.4,tot=P.scenes.reduce((x,y)=>x+D(y),0);let off=0;
     const at=(buf,when,vol)=>{const x=c.createBufferSource(),g=c.createGain();x.buffer=buf;g.gain.value=vol;x.connect(g);g.connect(OUT());x.start(when);srcs.push(x)};
-    let bg=null;if(bb){const x=c.createBufferSource();x.buffer=bb;x.loop=true;bg=c.createGain();bg.gain.setValueAtTime(0,t0);x.connect(bg);bg.connect(OUT());x.start(t0);srcs.push(x)}
+    const bg=bgmLay(c,OUT(),t0,srcs);
     for(const sc of P.scenes){
       const nb=nbuf(sc);if(nb)at(nb,t0+off+NAR_OFF,1);
       for(const [w,k,v] of sfxList(sc))if(BUF['s'+k])at(BUF['s'+k],t0+off+w,a.sfxVol*v);
@@ -4436,6 +4483,7 @@ document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
 $('d3Go').onclick=()=>D3.open(P);
+$('clipGo').onclick=clipAll;
 $('illGo').onclick=e=>{if(illBusy){toast('지금 그리는 그림이 끝나면 다시 눌러 주세요');return}makeIlls(illLeft(),e.currentTarget)};
 SHNEW.init({esc,cur:()=>P.id,mark3:()=>{P.m3=1;touch()},blank3:k=>newBlank('9:16',k||prjK),to3:id=>{const p=P.id===id?P:lsGet()[id];if(p)D3.open(p)},
   shorts:async k=>(await listProjects()).filter(p=>p.ar==='9:16'&&prjOf(p)===(k||'-')&&!p.d3&&!p.m3&&!(p.flow||{}).hide&&(p.scenes||[]).some(s=>String(s.narration||'').trim())).sort((a,b)=>b.updatedAt-a.updatedAt),leave:async()=>{if(dirty)await saveNow();if(GDU)await Promise.race([GDS.sync(),sleep(8000)])}});
