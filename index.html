@@ -458,7 +458,7 @@ header #newP{flex:none}
 .stage.toon .frbot{background:transparent}
 .stage.toon .sub.fr{padding:0 120px;flex-direction:column;align-items:center;justify-content:flex-start}
 .stage.toon .sub.fr span{font:400 calc(100px * var(--subk,1))/1.13 Jua,Pretendard,sans-serif;text-wrap:balance;word-break:keep-all}
-.stage.toon .sub.fr em{color:#fff;background:#03b853;border-radius:16px;padding:0 14px}
+.stage.toon .sub.fr em{white-space:nowrap;color:#fff;background:#03b853;border-radius:16px;padding:0 14px}
 /* 겹쳐 넘어갈 때 앞 장면 자막은 빼서 두 자막이 겹치지 않게 */
 .stage.toon.ghost .sub{visibility:hidden}
 .stage.toon .frend{color:var(--frhl);font:400 54px/1.3 Jua,Pretendard,sans-serif;margin-top:10px}
@@ -1320,8 +1320,9 @@ function anim(stageEl,s,t,showSub){
   if(newsOn()){if(newsSt().dark&&richOn(s)&&(s.style||{}).bg!=='accent'&&stageEl.dataset.bd!=='deep')stageEl.dataset.bd='night'}
   const sp=stageEl.querySelector('.sub span');
   if(sp){let c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;if(!c&&showSub&&t>0&&toonOn()&&s===P.scenes[P.scenes.length-1])c=subs(s).slice(-1)[0]||null;
+    const noEnd=x=>{const e=toonOn()&&String(frSt().end||'').trim();if(x&&e&&x.text.trim()===e){const ss=subs(s),i=ss.findIndex(y=>y.s===x.s);if(i>0)return ss[i-1]}return x}; /* 브랜드 문구는 아래 줄에 이미 있어 말만 해요 */
     /* 멈춰 있을 때·작은 화면에서도 자막 모양을 볼 수 있게 가까운 자막을 보여 줘요 (내보내기는 그대로) */
-    if(!c&&stageEl.id!=='xstage'&&!window.__capture&&!(stageEl.id==='stage'&&playing)){const ss=subs(s);c=ss.find(x=>t<x.e)||ss[ss.length-1]||null}const tx=c?c.text:'',fx=subSt().fx||'none';const mk=toonOn()&&String(s.mk||'').trim(),tk=tx+(mk?'|'+mk:'');if(sp.dataset.tx!==tk){sp.dataset.tx=tk;
+    if(!c&&stageEl.id!=='xstage'&&!window.__capture&&!(stageEl.id==='stage'&&playing)){const ss=subs(s);c=ss.find(x=>t<x.e)||ss[ss.length-1]||null}c=noEnd(c);const tx=c?c.text:'',fx=subSt().fx||'none';const mk=toonOn()&&String(s.mk||'').trim(),tk=tx+(mk?'|'+mk:'');if(sp.dataset.tx!==tk){sp.dataset.tx=tk;
     const hl=tx&&sp.parentElement.classList.contains('fr')&&frSt().hl1,ws=tx.split(/(\s+)/);
     sp.innerHTML=ws.map((w,i)=>/^\s+$/.test(w)||!w?esc(w):(i===0&&hl?`<em>${esc(w)}</em>`:fx==='word'?`<i>${esc(w)}</i>`:esc(w))).join('').replace(/<em>([^<]*)<\/em>/,fx==='word'?'<i><em>$1</em></i>':'<em>$1</em>');if(mk&&tx.includes(mk))sp.innerHTML=esc(tx).replace(esc(mk),()=>`<em>${esc(mk)}</em>`);
     sp.className=fx==='pop'||fx==='bounce'?'':'';if(tx&&(fx==='pop'||fx==='bounce')){void sp.offsetWidth;sp.className='fx-'+fx}}
