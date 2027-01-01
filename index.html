@@ -448,15 +448,17 @@ header #newP{flex:none}
 .stage.news .sub{left:0!important;right:0!important}.stage.news .sub span:not(:empty){display:block;position:relative;border-radius:0;padding:26px 60px;background:#10131c;color:#fff;-webkit-text-stroke:0;text-shadow:none;font-weight:800}.stage.news.nd .sub span:not(:empty){background:#fff;color:#10131c}
 .stage.news .sub span:not(:empty)::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:var(--ngr)}
 /* 만화 한 컷: 종이 바탕 · 위 브랜드와 제목 · 번진 그림 · 아래 손글씨 느낌 자막 (쇼츠 틀 위에 얹어요) */
-.stage.fr.toon{isolation:isolate}
-.stage.toon .frmid{background:transparent;mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(transparent,#000 4%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 4%,#000 90%,transparent)}
+.stage.fr.toon{isolation:isolate;background:linear-gradient(#03b853 320px,#dff6e6 640px)}
+.stage.toon .frmid{background:transparent;-webkit-mask-image:linear-gradient(transparent,#000 4%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);mask-image:linear-gradient(transparent,#000 4%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 3.5%,#000 96.5%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+.stage.toon .frin.crop{left:0;top:0;transform-origin:0 0;transform:translate(var(--tnx,0px),var(--tny,0px)) scale(var(--tnz,1))}
 .stage.toon .frmid .imgw,.stage.toon .frmid .foot{background:transparent}
 .stage.toon .frtop{flex-direction:column;justify-content:flex-start;background:transparent;padding:0 40px}
-.stage.toon .frtop .frbr{color:var(--frhl);font:400 44px/1.25 Jua,Pretendard,sans-serif;min-height:55px}
-.stage.toon .frtop .frt{font:400 calc(88px * var(--frk,1) * var(--frtk,1))/1.12 Jua,Pretendard,sans-serif;letter-spacing:0;white-space:nowrap}
+.stage.toon .frtop .frbr{color:#fff;font:400 54px/1.2 Jua,Pretendard,sans-serif;min-height:65px;margin-bottom:20px}
+.stage.toon .frtop .frt{color:#e0261b;-webkit-text-stroke:18px #fff;paint-order:stroke fill;font:400 calc(114px * var(--frk,1) * var(--frtk,1))/1.12 Jua,Pretendard,sans-serif;letter-spacing:0;white-space:nowrap}
 .stage.toon .frbot{background:transparent}
 .stage.toon .sub.fr{padding:0 120px;flex-direction:column;align-items:center;justify-content:flex-start}
-.stage.toon .sub.fr span{font:400 calc(92px * var(--subk,1))/1.13 Jua,Pretendard,sans-serif;text-wrap:balance;word-break:keep-all}
+.stage.toon .sub.fr span{font:400 calc(100px * var(--subk,1))/1.13 Jua,Pretendard,sans-serif;text-wrap:balance;word-break:keep-all}
+.stage.toon .sub.fr em{color:#fff;background:#03b853;border-radius:16px;padding:0 14px}
 /* 겹쳐 넘어갈 때 앞 장면 자막은 빼서 두 자막이 겹치지 않게 */
 .stage.toon.ghost .sub{visibility:hidden}
 .stage.toon .frend{color:var(--frhl);font:400 54px/1.3 Jua,Pretendard,sans-serif;margin-top:10px}
@@ -1120,24 +1122,28 @@ const subAuto=s=>{const st={...DSTYLE,...(s&&s.style||{})},ink=mixHex(st.ac,'#10
   return dark?{bg:'#ffffff',fg:ink,op:1}:{bg:ink,fg:'#ffffff',op:1}};
 /* 쇼츠 틀 (세로 영상 전체 공통): 위 제목 띠 · 가운데 화면 · 아래 자막 띠 */
 const frOn=()=>VERT()&&!!(P&&P.frame&&P.frame.on);
-const frSt=()=>({on:false,tpos:'band',spos:'band',card:false,title:'',bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',k:1,hl1:true,...(P&&P.frame||{})});
+const frSt=()=>({on:false,tpos:'band',spos:'band',card:false,title:'',bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',k:1,hl1:true,...(P&&P.frame||{}),...(P&&P.frame&&P.frame.toon?{bg:'#dff6e6',fg:'#0b6b36',hl:'#0a8f45',sf:'#12331f'}:{})});
 const FR_T=500,FR_M=1040;
-const TOON={on:true,toon:1,tpos:'band',spos:'band',card:false,brand:'지오래빗 사장님 이야기',end:'지오래빗 플레이스 마케팅',bg:'#f6f3ec',fg:'#54463c',hl:'#12a150',sf:'#54463c',hl1:false,k:1,sy:0},PLAINFR={toon:0,bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',hl1:true,k:1,sy:0};
-const toonOn=()=>frOn()&&!!P.frame.toon,TN_T=260,TN_M=1080;
+const TOON={on:true,toon:1,tpos:'band',spos:'band',card:false,brand:'지오래빗 사장님 이야기',end:'지오래빗 플레이스 마케팅',bg:'#dff6e6',fg:'#0b6b36',hl:'#0a8f45',sf:'#12331f',hl1:false,k:1,sy:0},PLAINFR={toon:0,bg:'#000000',fg:'#ffffff',hl:'#ff8a00',sf:'#ffffff',hl1:true,k:1,sy:0};
+const toonOn=()=>frOn()&&!!P.frame.toon,TN_T=300,TN_M=1050;
 /* 그린맨: 원본 그림에서 오려 만든 자세. 사진 위에 얹어요 */
 const GMP=[['','없음'],['stand','서 있기'],['phone','전화기'],['idea','전구'],['cheer','만세']],gmUrl=k=>new URL(`gm/${k}.png`,location.href).href;
 const gmHtml=s=>{const g=s.gm;if(!g||!GMP.some(x=>x[0]&&x[0]===g.p))return '';const rt=g.side==='r';return `<div class="gmn${rt?' r':''}${(g.p==='phone')!==rt?' f':''}"><img src="${esc(gmUrl(g.p))}" alt=""></div>`};
-/* 그림에서 물감이 시작되는 높이(0~1). 종이 여백이 그림마다 달라서 재어 맞춰요 */
-const TOPS={};
-async function toonTops(){if(!toonOn())return;let n=0;for(const s of P.scenes){const k=s.img&&s.img.k,u=imgSrc(s);if(!k||!u||TOPS[k]!=null)continue;
-  try{const m=await createImageBitmap(await (await fetch(u)).blob()),c=new OffscreenCanvas(96,168),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(m,0,0,96,168);m.close();const d=x.getImageData(0,0,96,168).data,pc=[0,1,2].map(i=>{let a=0;for(let q=8;q<88;q++)a+=d[(3*96+q)*4+i];return a/80});
-    let y=0;if(Math.min(...pc)>215)for(;y<80;y++){let h=0;for(let q=4;q<92;q++){const o=(y*96+q)*4;if(Math.abs(d[o]-pc[0])+Math.abs(d[o+1]-pc[1])+Math.abs(d[o+2]-pc[2])>36)h++}if(h>18)break}
-    TOPS[k]=y<80?y/168:0;n++}catch{TOPS[k]=.13}}
+/* 그림에서 물감이 칠해진 네모 [왼, 위, 오른, 아래] (0~1). 종이 여백이 그림마다 달라서 재어 잘라 내요 */
+const TOPS={},TN_BOX=[.03,.13,.97,.8];
+async function toonTops(){if(!toonOn())return;let n=0;for(const s of P.scenes){const k=s.img&&s.img.k,u=imgSrc(s);if(!k||!u||TOPS[k])continue;
+  try{const W=96,H=168,m=await createImageBitmap(await (await fetch(u)).blob()),c=new OffscreenCanvas(W,H),x=c.getContext('2d',{willReadFrequently:true}),f=Math.max(W/m.width,H/m.height);x.drawImage(m,(W-m.width*f)/2,(H-m.height*f)/2,m.width*f,m.height*f);m.close();const d=x.getImageData(0,0,W,H).data,pc=[0,1,2].map(i=>{let a=0;for(let q=8;q<88;q++)a+=d[(3*W+q)*4+i];return a/80});
+    const on=(q,y)=>{const o=(y*W+q)*4;return Math.abs(d[o]-pc[0])+Math.abs(d[o+1]-pc[1])+Math.abs(d[o+2]-pc[2])>30},row=y=>{let h=0;for(let q=4;q<W-4;q++)h+=on(q,y);return h>40};
+    if(Math.min(...pc)<=215){TOPS[k]=[0,0,1,1];n++;continue} /* 여백 없이 꽉 찬 그림 */
+    let t=0,b=H-1;while(t<80&&!row(t))t++;while(b>t+40&&!row(b))b--;const col=q=>{let h=0;for(let y=t;y<=b;y++)h+=on(q,y);return h>(b-t)*.45};let l=0,r=W-1;while(l<20&&!col(l))l++;while(r>W-21&&!col(r))r--;
+    TOPS[k]=t<80?[l/W+.012,t/H+.008,(r+1)/W-.012,(b+1)/H-.008]:TN_BOX;n++}catch{TOPS[k]=TN_BOX}}
   return n}
-const toonY=s=>s.imgPos?s.imgPos.y/100:Math.max(0,Math.min(1,((TOPS[s.img&&s.img.k]??.13)*1920-36)/(1920-TN_M)));
+/* 물감 부분이 가운데 칸을 꽉 채우게 키우고 옮겨요 */
+function toonFit(s){const [l,t,r,b]=TOPS[s.img&&s.img.k]||TN_BOX,z=Math.max(1,Math.min(1.45,Math.max(1/(r-l),TN_M/1920/(b-t)))),x=Math.min(0,Math.max(1080-1080*z,540-(l+r)/2*1080*z)),y0=-t*1920*z,y1=TN_M-b*1920*z,y=s.imgPos?y0+(y1-y0)*s.imgPos.y/100:y0;
+  return `--tnx:${x.toFixed(1)}px;--tny:${Math.min(0,Math.max(TN_M-1920*z,y)).toFixed(1)}px;--tnz:${z.toFixed(4)}`}
 const FR_TP=[['band','위 띠'],['overlay','화면 위에 겹치기'],['bottom','아래 띠'],['none','없음']],FR_SP=[['band','아래 띠'],['overlay','화면 위에 겹치기'],['mid','가운데'],['none','없음']];
 const frHtml=t=>esc(t||'').replace(/\{([^}]*)\}/g,'<em>$1</em>');
-function frGeo(){if(toonOn()){const f=frSt(),n=[...String(f.title||P.title||'').replace(/[{}]/g,'')].length;return `;--frt:${TN_T}px;--frm:${TN_M}px;--frb:${1920-TN_T-TN_M}px;--frmt:${TN_T}px;--frmh:${TN_M}px;--frml:0px;--frmr:0px;--frs:${(TN_M/1920).toFixed(4)};--frtt:110px;--frth:150px;--frst:${1345+(+f.sy||0)}px;--frsh:230px;--frtk:${Math.min(1,11/Math.max(1,n)).toFixed(3)}`}
+function frGeo(){if(toonOn()){const f=frSt(),n=[...String(f.title||P.title||'').replace(/[{}]/g,'')].length;return `;--frt:${TN_T}px;--frm:${TN_M}px;--frb:${1920-TN_T-TN_M}px;--frmt:${TN_T}px;--frmh:${TN_M}px;--frml:0px;--frmr:0px;--frs:${(TN_M/1920).toFixed(4)};--frtt:46px;--frth:230px;--frst:${1338+(+f.sy||0)}px;--frsh:232px;--frtk:${Math.min(1,9/Math.max(1,n)).toFixed(3)}`}
   const f=frSt(),tp=f.tpos||'band',sp=f.spos||'band',T=tp==='band'?500:0,SB=sp==='band'?380:0,TB=tp==='bottom'?420:0,B=SB+TB,M=1920-T-B,pad=f.card?44:0,mh=M-pad*2,mt=T+pad;
   const sh='0 4px 14px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.9)';
   const g={'--frt':T,'--frm':M,'--frb':B,'--frmt':mt,'--frmh':mh,'--frml':pad,'--frmr':f.card?40:0,'--frs':(mh/1920).toFixed(4)};
@@ -1209,7 +1215,7 @@ function mount(stageEl,s){const st={...DSTYLE,...s.style},ft=hasCuts(s),ri=richO
   const bgp=!ft&&modeOf(s)==='tpl'&&s.bgImg&&s.bgImg.url?`<div class="bgph" style="background-image:url('${String(s.bgImg.url).replace(/'/g,'%27')}');--bgb:${s.bgBlur??16}px"></div><div class="bgdim" style="opacity:${s.bgDim??.55}"></div>`:'';
   const inner=`${bgp}${ft?footHtml(s,stageEl.id==='stage'||stageEl.id==='xstage'):''}<div class="bgfx" data-k="${st.bgfx}">${ft?'':ri&&!richOwn(s)?RICH.bg():bgfxHtml(st.bgfx)}</div><div class="layer${st.up&&!VERT()?' up':''}">${!ft&&modeOf(s)==='video'?'<div class="ph0" data-d="0"><b>영상 자리</b><p>오른쪽에서 영상을 넣어 주세요</p></div>':ft&&s.footOnly?'':richOwn(s)?RICH.build(s):build(s)}</div><div class="xov"></div>`;
   const fr=frOn(),nw=newsOn();stageEl.classList.toggle('fr',fr);stageEl.classList.toggle('toon',toonOn());stageEl.classList.toggle('news',nw);stageEl.classList.toggle('won',!fr&&skinOf()==='won');stageEl.classList.toggle('nd',nw&&newsSt().dark);
-  stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}>${toonOn()?`<div class="frbr">${esc(frSt().brand||'')}</div>`:''}<div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="--fpy:${toonOn()?toonY(s).toFixed(4):s.imgPos&&!ft?s.imgPos.y/100:.5}">${inner}</div></div>${toonOn()?gmHtml(s):''}<div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span>${toonOn()&&frSt().end&&s===P.scenes[P.scenes.length-1]?`<div class="frend">${esc(frSt().end)}</div>`:''}</div>`
+  stageEl.innerHTML=fr?`<div class="frtop"${frSt().tpos==='none'?' hidden':''}>${toonOn()?`<div class="frbr">${esc(frSt().brand||'')}</div>`:''}<div class="frt">${frHtml(frSt().title||P.title||'')}</div></div><div class="frmid"><div class="frin ${ft||modeOf(s)!=='tpl'?'crop':'fit'}" style="${toonOn()?toonFit(s):`--fpy:${s.imgPos&&!ft?s.imgPos.y/100:.5}`}">${inner}</div></div>${toonOn()?gmHtml(s):''}<div class="frbot"></div><div class="sub fr${subFxCls()}"${frSt().spos==='none'?' hidden':''}><span></span>${toonOn()&&frSt().end&&s===P.scenes[P.scenes.length-1]?`<div class="frend">${esc(frSt().end)}</div>`:''}</div>`
     :`${inner}${nw?newsHtml(s):''}<div class="sub${subSt().pos==='mid'?' mid':''}${subFxCls()}"><span></span></div>`;
   const layer=stageEl.querySelector('.layer');if(st.kin)kinWords(layer);pace(layer,s)}
 /* 장면이 길면 요소 등장 시점을 장면 전체에 펼쳐서 화면이 오래 멈춰 있지 않게 */
@@ -1315,9 +1321,9 @@ function anim(stageEl,s,t,showSub){
   const sp=stageEl.querySelector('.sub span');
   if(sp){let c=showSub?subs(s).find(x=>t>=x.s&&t<x.e):null;if(!c&&showSub&&t>0&&toonOn()&&s===P.scenes[P.scenes.length-1])c=subs(s).slice(-1)[0]||null;
     /* 멈춰 있을 때·작은 화면에서도 자막 모양을 볼 수 있게 가까운 자막을 보여 줘요 (내보내기는 그대로) */
-    if(!c&&stageEl.id!=='xstage'&&!window.__capture&&!(stageEl.id==='stage'&&playing)){const ss=subs(s);c=ss.find(x=>t<x.e)||ss[ss.length-1]||null}const tx=c?c.text:'',fx=subSt().fx||'none';if(sp.dataset.tx!==tx){sp.dataset.tx=tx;
+    if(!c&&stageEl.id!=='xstage'&&!window.__capture&&!(stageEl.id==='stage'&&playing)){const ss=subs(s);c=ss.find(x=>t<x.e)||ss[ss.length-1]||null}const tx=c?c.text:'',fx=subSt().fx||'none';const mk=toonOn()&&String(s.mk||'').trim(),tk=tx+(mk?'|'+mk:'');if(sp.dataset.tx!==tk){sp.dataset.tx=tk;
     const hl=tx&&sp.parentElement.classList.contains('fr')&&frSt().hl1,ws=tx.split(/(\s+)/);
-    sp.innerHTML=ws.map((w,i)=>/^\s+$/.test(w)||!w?esc(w):(i===0&&hl?`<em>${esc(w)}</em>`:fx==='word'?`<i>${esc(w)}</i>`:esc(w))).join('').replace(/<em>([^<]*)<\/em>/,fx==='word'?'<i><em>$1</em></i>':'<em>$1</em>');
+    sp.innerHTML=ws.map((w,i)=>/^\s+$/.test(w)||!w?esc(w):(i===0&&hl?`<em>${esc(w)}</em>`:fx==='word'?`<i>${esc(w)}</i>`:esc(w))).join('').replace(/<em>([^<]*)<\/em>/,fx==='word'?'<i><em>$1</em></i>':'<em>$1</em>');if(mk&&tx.includes(mk))sp.innerHTML=esc(tx).replace(esc(mk),()=>`<em>${esc(mk)}</em>`);
     sp.className=fx==='pop'||fx==='bounce'?'':'';if(tx&&(fx==='pop'||fx==='bounce')){void sp.offsetWidth;sp.className='fx-'+fx}}
     if(c&&fx==='word'){const is=sp.querySelectorAll('i'),k=Math.ceil(is.length*Math.min(1,(t-c.s)/Math.max(.3,(c.e-c.s)*.75)));is.forEach((x,j)=>x.style.opacity=j<Math.max(1,k)?1:0)}}
 }
@@ -1901,6 +1907,7 @@ function renderInsp(){bgmSels();if(step!==2&&!ONE())return;inspS=cur();
   <p class="hint" style="margin:4px 0 0">자막이 위처럼 끊겨요. 원하는 곳에서 <b>Enter</b>를 누르면 거기서 끊겨요.</p>
   ${VERT()?(()=>{const f=frSt();return `<label class="f">쇼츠 틀 <span class="hint" style="margin:0">· 모든 장면</span></label><div class="chips"><button class="chip" data-fron="0" aria-pressed="${!f.on}">틀 없음</button><button class="chip" data-fron="1" aria-pressed="${f.on&&!f.toon}">틀 쓰기</button><button class="chip" data-fron="2" aria-pressed="${!!(f.on&&f.toon)}">만화 한 컷</button></div>
   ${f.on&&f.toon?`<label class="f" for="frTitle">제목</label><input type="text" id="frTitle" value="${esc(f.title||'')}" placeholder="${esc(P.title||'')}"><label class="f" for="frBrand">작은 브랜드</label><input type="text" id="frBrand" value="${esc(f.brand||'')}"><label class="f" for="frEnd">마지막 장면 문구</label><input type="text" id="frEnd" value="${esc(f.end||'')}">
+  <label class="f" for="fld-mk">강조할 낱말 · 이 장면</label><input type="text" id="fld-mk" value="${esc(s.mk||'')}">
   <label class="f">그린맨 · 이 장면</label><div class="chips">${GMP.map(([k,n])=>`<button class="chip" data-gm="${k}" aria-pressed="${((s.gm||{}).p||'')===k}">${n}</button>`).join('')}</div>${s.gm&&s.gm.p?`<div class="chips" style="margin-top:6px"><button class="chip" data-gms="l" aria-pressed="${s.gm.side!=='r'}">왼쪽</button><button class="chip" data-gms="r" aria-pressed="${s.gm.side==='r'}">오른쪽</button></div>`:''}`:''}
   ${f.on&&!f.toon?`<label class="f">제목 자리</label><div class="chips">${FR_TP.map(([k,n])=>`<button class="chip" data-frt="${k}" aria-pressed="${(f.tpos||'band')===k}">${n}</button>`).join('')}</div>
   <label class="f">자막 자리</label><div class="chips">${FR_SP.map(([k,n])=>`<button class="chip" data-frs="${k}" aria-pressed="${(f.spos||'band')===k}">${n}</button>`).join('')}</div>
@@ -1996,6 +2003,7 @@ insp.addEventListener('change',e=>{
   if(el.id==='fld-img'){putImage(el.files[0]);el.value=''}
   if(el.id==='fld-bgimg'){putImage(el.files[0],'bgImg');el.value=''}
   else if(el.id==='t2vSec'){s.t2vSec=+el.value;const b=$('t2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.t2vSec)}`;touch()}
+  else if(el.id==='fld-mk'){s.mk=el.value;changed()}
   else if(el.id==='i2vTx'){s.i2v=el.value;touch()}
   else if(el.id==='i2vSec'){s.i2vSec=+el.value;const b=$('i2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.i2vSec)}`;touch()}
   else if(el.id==='imgFrom'&&el.value!==''){const src=P.scenes[+el.value];if(src&&src.img){s.img=JSON.parse(JSON.stringify(src.img));if(s.imgFit==null&&src.imgFit)s.imgFit=src.imgFit;changed(true);thLabel();t=0;playing=true;toast(`${+el.value+1}번 장면 사진을 가져왔어요. 움직임은 이 장면에서 따로 정해요`)}}
@@ -3298,7 +3306,7 @@ async function vxUnder(g,o,t){
   let a=1;for(let x=el;x&&x!==o.e;x=x.parentElement)a*=+getComputedStyle(x).opacity;
   const im=o.cat?await vxCatIm(o.cat,o.s,t):null;if(!q.width||a<=0)return;
   if(m&&toonOn()){const z=m.getBoundingClientRect(),c=new OffscreenCanvas(SW(),SH()),x=c.getContext('2d'),y0=z.top-b.top;x.save();x.beginPath();x.rect(0,y0,SW(),z.height);x.clip();x.translate(q.left-b.left,q.top-b.top);x.scale(q.width/SW(),q.height/SH());await vxCutDraw(x,o,t);x.restore();
-    const l=x.createLinearGradient(0,y0,0,y0+z.height);l.addColorStop(0,'rgba(0,0,0,0)');l.addColorStop(.04,'#000');l.addColorStop(.9,'#000');l.addColorStop(1,'rgba(0,0,0,0)');x.globalCompositeOperation='destination-in';x.fillStyle=l;x.fillRect(0,0,SW(),SH());g.save();g.globalAlpha=a;g.globalCompositeOperation='multiply';g.drawImage(c,0,0);g.restore();return}
+    x.globalCompositeOperation='destination-in';for(const [l,a1,a2] of [[x.createLinearGradient(0,y0,0,y0+z.height),.04,.9],[x.createLinearGradient(0,0,SW(),0),.035,.965]]){l.addColorStop(0,'rgba(0,0,0,0)');l.addColorStop(a1,'#000');l.addColorStop(a2,'#000');l.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=l;x.fillRect(0,0,SW(),SH())}g.save();g.globalAlpha=a;g.drawImage(c,0,0);g.restore();return}
   g.save();if(m){const z=m.getBoundingClientRect();g.beginPath();g.roundRect(z.left-b.left,z.top-b.top,z.width,z.height,parseFloat(getComputedStyle(m).borderTopLeftRadius)||0);g.clip()}
   g.translate(q.left-b.left,q.top-b.top);g.scale(q.width/SW(),q.height/SH());g.beginPath();g.rect(0,0,SW(),SH());g.clip();
   if(im){g.globalAlpha=a;g.drawImage(im,0,0,SW(),SH(),0,0,SW(),SH())}else{g.fillStyle='#000';g.fillRect(0,0,SW(),SH());await vxCutDraw(g,o,t)}
