@@ -670,14 +670,15 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=9"></script>
-<script src="gdsync.js?v=12"></script>
+<script src="gdsync.js?v=13"></script>
 <script src="quick.js?v=4"></script>
-<script src="hub.js?v=11"></script>
-<script src="board.js?v=28"></script>
+<script src="hub.js?v=12"></script>
+<script src="board.js?v=29"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
+<script src="nblog.js?v=1"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=1"></script>
@@ -4344,6 +4345,7 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
+NBLOG.init({esc,ask,ban:k=>(chGet(k)||{}).ban||[],tone:k=>(chGet(k)||{}).tone||'',done:()=>HUB.redraw()});
 LAB.init({esc,toast,ask,get:p=>GDS.yt(p).catch(e=>{if(e&&e.scope)return YTUP.get(prjK,p);throw e})});
 COM.init({prj:()=>prjK,prjYt,prjDesc:k=>(chGet(k)||{}).desc||'',cid:()=>gGet().gdCid,esc,toast,vidTitle:id=>BOARD.vidTitle(id),
   reply:async o=>{const r=await ask(`너는 유튜브 채널 「${o.name}」의 운영자야.${o.desc?` 채널 설명: ${o.desc}`:''}\n아래 댓글에 달 답글 초안을 한국어로 써.\n\n[영상 제목]\n${o.title}\n\n[댓글]\n${o.tx}\n${o.talk?`\n[이어진 답글]\n${o.talk}\n`:''}[끝]\n

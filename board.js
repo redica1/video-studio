@@ -137,7 +137,7 @@ function media(pk,yt){
   ${ig?setRow('인스타그램',`<a href="https://www.instagram.com/${esc(ig.n.replace(/^@/,''))}/" target="_blank" rel="noopener">${esc(ig.n)} ↗</a>`,go.insta?`<button class="btn" type="button" data-hgo="${go.insta}">연결 상태 보기</button>`:''):''}
   </ul></section>
   <section><h2>콘텐츠마다 올릴 곳</h2><ul class="bdset">
-  ${site?setRow('블로그 글',esc(dom),''):''}
+  ${site?setRow('블로그 글',esc(dom)+(HUB.naver(pk)?' · 네이버 블로그 (다시 써서)':''),''):''}
   ${setRow('숏츠 영상',ig?'올릴 때 미리 체크해 둘 곳이에요':'유튜브 쇼츠',ig?[['yt','유튜브 쇼츠'],['ig','인스타 릴스']].map(([k,n])=>`<label class="bdck"><input type="checkbox" data-dest="${k}"${X.dest(pk).includes(k)?' checked':''}> ${n}</label>`).join(''):'')}
   ${setRow('롱폼 영상','유튜브','')}
   ${go.insta||site?setRow('카드뉴스','인스타그램',''):''}
