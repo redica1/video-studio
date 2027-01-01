@@ -65,21 +65,25 @@ function table(){
   if(!d.items){box.innerHTML=d.err?'<p class="bdemp">글 목록을 불러오지 못했어요. <button type="button" class="btn sm" data-hre>다시 불러오기</button></p>':'<p class="bdemp">글 목록을 불러오는 중이에요…</p>';return}
   const by=byPost(),nb=S.naver&&window.NBLOG;
   const inTab=d.items.filter(x=>!u.tab||x.kind===u.tab).map(x=>[x,cells(x,by)]),list=u.no?inTab.filter(([,c])=>c.yt.k!=='done'):inTab,show=list.slice(0,u.n);
-  box.innerHTML=`<div class="hbtop">${S.tabs.length>1?S.tabs.map(([k,n])=>`<button type="button" class="btn" data-htab="${k}" aria-pressed="${u.tab===k}">${n} ${d.items.filter(x=>x.kind===k).length}</button>`).join(''):''}<label><input type="checkbox" data-hno${u.no?' checked':''}> 롱폼 없는 글만</label></div>
+  /* 블로그 글 메뉴: 거르는 칩을 오른쪽 버튼과 같은 줄(#bdL)에 둬요 */
+  const L=V.kind==='b'&&!S.in.muse&&document.getElementById('bdL');
+  if(L)L.innerHTML=`<div role="group" aria-label="글 종류">${S.tabs.map(([k,n])=>`<button type="button" class="bdfc" data-htab="${k}" aria-pressed="${u.tab===k}">${n} <b>${d.items.filter(x=>!k||x.kind===k).length}</b></button>`).join('')}</div><label class="bdck"><input type="checkbox" data-hno${u.no?' checked':''}> 롱폼 없는 글만</label>`;
+  box.innerHTML=`${L?'':`<div class="hbtop">${S.tabs.length>1?S.tabs.map(([k,n])=>`<button type="button" class="btn" data-htab="${k}" aria-pressed="${u.tab===k}">${n} ${d.items.filter(x=>x.kind===k).length}</button>`).join(''):''}<label><input type="checkbox" data-hno${u.no?' checked':''}> 롱폼 없는 글만</label></div>`}
   ${show.length?`<div class="hbtw"><table class="hbt${nb?' nb':''}"><thead><tr><th scope="col">글</th><th scope="col">블로그</th>${nb?'<th scope="col">네이버 블로그</th>':''}<th scope="col">카드뉴스</th><th scope="col">롱폼 영상</th><th scope="col">숏츠 영상</th></tr></thead><tbody>${show.map(([x,c])=>`<tr data-slug="${esc(x.slug)}"><th scope="row"><span class="bdk b">블로그 글</span>${esc(x.title)}${(n=>n?`<button type="button" class="hbnx" data-hnext="${n[0]}" aria-label="${esc(x.title)} 이어 만들기, 다음은 ${n[1]}">다음: ${n[1]} →</button>`:'')(nextOf(c))}</th>${['blog',...(nb?['naver']:[]),'card','yt','reel'].map(k=>`<td>${k==='naver'?nbCell(x):cell(c[k],k,x.title)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="bdemp">모두 만들었어요.</p>'}
   ${list.length>show.length?`<button type="button" class="btn hbmore" data-hmore>더 보기 ${list.length-show.length}</button>`:''}`;
 }
 function box(el,v){
   V=null;if(!el||!SITE[v.pk])return;V=v;const S=SITE[v.pk];
-  el.innerHTML=`${S.in.muse&&(!v.kind||v.kind==='b')?`<section><h2>렌토 뮤즈로 소재 찾기</h2><form class="hbmu" id="hubMu"><textarea rows="2" maxlength="1000" aria-label="찾고 싶은 맥락" placeholder="찾고 싶은 맥락 (예: 붓꽃을 그린 화가와 그 꽃을 쓴 향수 이야기)">${esc((UI[v.pk]||{}).q||'')}</textarea><button class="btn pri">재료 모으기</button></form></section>`:''}`;
+  el.innerHTML=`${S.in.muse&&(!v.kind||v.kind==='b')?`<section><h2${v.kind==='b'?' class="bdsr"':''}>렌토 뮤즈로 소재 찾기</h2><form class="hbmu" id="hubMu"><textarea rows="2" maxlength="1000" aria-label="찾고 싶은 맥락" placeholder="찾고 싶은 맥락 (예: 붓꽃을 그린 화가와 그 꽃을 쓴 향수 이야기)">${esc((UI[v.pk]||{}).q||'')}</textarea><button class="btn pri">재료 모으기</button></form></section>`:''}`;
+  {const L=v.kind==='b'&&S.in.muse&&document.getElementById('bdL');if(L)L.innerHTML='<strong aria-hidden="true">렌토 뮤즈로 소재 찾기</strong>'}
   /* 소재 표는 영상 목록 아래에 */
-  document.getElementById('hubSrc').innerHTML=`<section><h2>${v.kind==='b'?'올린 글':'소재'}</h2><div id="hubT"></div></section>`;
+  document.getElementById('hubSrc').innerHTML=`<section><h2${v.kind==='b'&&!S.in.muse?' class="bdsr"':''}>${v.kind==='b'?'올린 글':'소재'}</h2><div id="hubT"></div></section>`;
   table();load(v.pk);
 }
 /* 이 영상의 바탕이 된 글 주소 (유튜브 설명에 넣으면 지오래빗 글에 저절로 붙어요) */
 const src=p=>{const w=p&&p.wiz||{},m=String(w.src==='link'&&w.url||'').match(SITE.geo_mkt.re);return m?SITE.geo_mkt.post(m[1]):''};
 document.addEventListener('click',e=>{
-  const h=e.target.closest('#hubBox,#hubSrc');if(!h||!V)return;const u=UI[V.pk]||{},q=s=>e.target.closest(s);let b;
+  const h=e.target.closest('#hubBox,#hubSrc,#bdL');if(!h||!V)return;const u=UI[V.pk]||{},q=s=>e.target.closest(s);let b;
   if(b=q('[data-hopen]'))V.open(b.dataset.hopen);
   else if(b=q('[data-hnext]'))run(b.dataset.hnext,b.closest('tr').dataset.slug,b);
   else if(b=q('[data-hnb]')){const s=b.closest('tr').dataset.slug;NBLOG.open(V.pk,s,DATA[V.pk].items.find(i=>i.slug===s).title)}
@@ -88,7 +92,7 @@ document.addEventListener('click',e=>{
   else if(q('[data-hmore]')){u.n+=20;table()}
   else if(q('[data-hre]')){load(V.pk);table()}
 });
-document.addEventListener('change',e=>{if(V&&e.target.matches('#hubSrc [data-hno]')){const u=UI[V.pk];u.no=e.target.checked;u.n=8;table();document.querySelector('#hubSrc [data-hno]').focus()}});
+document.addEventListener('change',e=>{if(V&&e.target.matches('#hubSrc [data-hno],#bdL [data-hno]')){const u=UI[V.pk];u.no=e.target.checked;u.n=8;table();document.querySelector('[data-hno]').focus()}});
 document.addEventListener('input',e=>{if(V&&e.target.matches('#hubMu textarea'))(UI[V.pk]=UI[V.pk]||{tab:SITE[V.pk].tabs[0][0],no:false,n:8}).q=e.target.value});
 document.addEventListener('submit',e=>{if(e.target.id!=='hubMu'||!V)return;e.preventDefault();const t=e.target.querySelector('textarea'),q=t.value.trim();if(!q){t.focus();return}inside(SITE[V.pk].in.muse,q)});
 /* ---------- 허브 안에서 글쓰기 · 카드뉴스: 사이트의 관리자 화면을 안에 띄워요
