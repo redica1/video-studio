@@ -168,11 +168,11 @@ function stat(pk){
     y=l.length?`<dl class="bdnum">${[['영상',l.length+'편'],['조회수',num(sum('view'))],['좋아요',num(sum('like'))],['댓글',num(sum('com'))]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <div class="bdtw"><table class="bdtb"><thead><tr><th scope="col">영상</th><th scope="col">조회수</th><th scope="col">좋아요</th><th scope="col">댓글</th></tr></thead><tbody>${l.slice(0,stN).map(v=>`<tr><th scope="row"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a>${v.priv&&v.priv!=='public'?` <small>${pubOf(null,v)?pubOf(null,v)+' 공개 예약':v.priv==='private'?'비공개':'일부 공개'}</small>`:''}</th><td>${v.view==null?'–':num(v.view)}</td><td>${v.like==null?'–':num(v.like)}</td><td>${v.com==null?'–':num(v.com)}</td></tr>`).join('')}</tbody></table></div>${l.length>stN?`<button class="btn bdmore" type="button" data-stmore>더 보기 ${l.length-stN}</button>`:''}`:'<p class="bdemp">아직 유튜브에 올린 영상이 없어요.</p>';
   }
-  return `<section><h2>유튜브 <small>지금까지 쌓인 숫자</small></h2>${y}</section>
-  ${(o=>o?`<section><h2>인스타그램 <small>${o.d&&o.d.insta&&o.d.insta.items.length>=200?'최근 200개':'지금까지 쌓인 숫자'}</small></h2>${igStat(o)}</section>`:'')(window.HUB&&HUB.nums(pk))}
-  ${site?`<section><h2>사이트</h2>${go.stat?`<ul class="bdset">${setRow('방문 · 검색','방문자, 유입 경로, 많이 본 글, 구글·네이버 검색',`<button class="btn" type="button" data-hgo="${go.stat}">사이트 통계 보기</button>`)}</ul>`:'<p class="bdemp">이 사이트에는 아직 방문 통계가 없어요.</p>'}</section>`:''}`;
+  return [`<section><h2>유튜브 <small>지금까지 쌓인 숫자</small></h2>${y}</section>`,`${(o=>o?`<section><h2>인스타그램 <small>${o.d&&o.d.insta&&o.d.insta.items.length>=200?'최근 200개':'지금까지 쌓인 숫자'}</small></h2>${igStat(o)}</section>`:'')(window.HUB&&HUB.nums(pk))}
+  ${site?`<section><h2>사이트</h2>${go.stat?`<ul class="bdset">${setRow('방문 · 검색','방문자, 유입 경로, 많이 본 글, 구글·네이버 검색',`<button class="btn" type="button" data-hgo="${go.stat}">사이트 통계 보기</button>`)}</ul>`:'<p class="bdemp">이 사이트에는 아직 방문 통계가 없어요.</p>'}</section>`:''}`];
 }
-function statDraw(){const b=$('bdStat');if(b)b.innerHTML=stat(X.prj())}
+/* 댓글(com.js)은 쓰던 답글이 지워지지 않게 따로 그려요 */
+function statDraw(){const b=$('bdStat');if(b)[b.innerHTML,$('bdStat2').innerHTML]=stat(X.prj())}
 const ARS=[['','전체'],['l','롱폼'],['s','숏츠']],arOf=p=>p.ar==='9:16'?'s':'l';
 let arTab='';try{arTab=localStorage.getItem('vs.listAr')||''}catch{}
 async function home(){
@@ -195,7 +195,7 @@ async function home(){
   el.innerHTML=`<button class="btn sm bdback" type="button" data-nav="home">← 프로젝트</button>
   <div class="bdhead"><div class="bdht"><h1>${esc(X.prjName(pk))}</h1>${window.HUB&&HUB.site(pk)?`<a class="btn" href="${HUB.site(pk)}" target="_blank" rel="noopener">사이트 보기 ↗</a>`:''}</div>
   ${pk==='-'?'':`<nav class="bdtabs" aria-label="프로젝트 메뉴">${TABS.map(([k,n])=>`<button type="button" data-tab="${k}"${k===at?' aria-current="page"':''}>${n}</button>`).join('')}</nav>`}</div>
-  ${at==='media'?media(pk,yt):at==='stat'?`<div id="bdStat">${stat(pk)}</div>`:`<div class="bdsum"><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><button class="btn pri" type="button" data-new>영상 만들기</button></div>
+  ${at==='media'?media(pk,yt):at==='stat'?(([a,b])=>`<div id="bdStat">${a}</div><div id="bdCom">${window.COM?COM.html(pk):''}</div><div id="bdStat2">${b}</div>`)(stat(pk)):`<div class="bdsum"><p>완성 <b>${done.length}편</b> · 만드는 중 <b>${ing.length}편</b> · 앞으로 만들 영상 <b>${tp.length}편</b>${fix?` · 고칠 점 <b class="hot">${fix}개</b>`:''}</p><button class="btn pri" type="button" data-new>영상 만들기</button></div>
   <div id="hubBox"></div>
   <div class="bdar" role="group" aria-label="영상 길이">${ARS.map(([k,n])=>`<button type="button" data-ar="${k}" aria-pressed="${k===arTab}">${n} <b>${made.filter(p=>!k||arOf(p)===k).length}</b></button>`).join('')}</div>
   ${ing.length?`<section><h2>만드는 중</h2><ul class="bdl">${ing.map(p=>row(p)).join('')}</ul></section>`:''}
@@ -410,7 +410,7 @@ body.athome nav.steps,body.athome #ptitle,body.athome #arTabs,body.athome #newP{
 .rvch{display:none;flex-wrap:wrap;gap:4px;margin-top:6px}.rvc:has(.rvm input:focus) .rvch{display:flex}.rvch .chip{font-size:13px;min-height:30px;padding:3px 10px}
 @media(max-width:860px){.bdrow{grid-template-columns:120px minmax(0,1fr)}.bddo{grid-column:1/-1}.bdtp{grid-template-columns:22px minmax(0,1fr)}.bdtp .row{grid-column:2;flex-wrap:wrap}#v5{grid-template-columns:minmax(0,1fr)}.rvl{position:static;max-height:none}.rvc{grid-template-columns:104px minmax(0,1fr)}.rvtop{flex-wrap:wrap}}
 `;
-window.BOARD={
+window.BOARD={vidTitle:id=>YS&&YS.t[id]||'',
   init(ctx){X=ctx;esc=X.esc;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);homeEv($('v0'));reviewEv($('v5'));},
   home,review,swap,contiOk,confirmConti,
   open(){asked=false},
