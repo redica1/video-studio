@@ -10,7 +10,7 @@
 const Z='https://zeorabbit.com',L='https://www.lentoart.com';
 const SITE={
   geo_mkt:{api:Z+'/api/hub/posts',post:s=>`${Z}/guide/${s}/`,re:/zeorabbit\.com\/guide\/([a-z0-9-]+)/,tabs:[['guide','플레이스 노트'],['news','플레이스 뉴스']],
-    site:Z,in:{name:'지오래빗',enter:Z+'/api/hub/enter',link:Z+'/api/hub/link',origin:Z,doc:['블로그 원고','지오래빗'],pages:[['note','플레이스 노트','/admin/note-write/'],['news','플레이스 뉴스','/admin/place-news/'],['card','카드뉴스','/admin/instagram/'],['insta','인스타 연결','/admin/instagram/','media'],['stat','사이트 통계','/admin/site-stats/','stat']],blog:'note',card:'card',set:{insta:'insta',stat:'stat'}}},
+    site:Z,in:{name:'지오래빗',enter:Z+'/api/hub/enter',link:Z+'/api/hub/link',insta:Z+'/api/hub/insta',origin:Z,doc:['블로그 원고','지오래빗'],pages:[['note','플레이스 노트','/admin/note-write/'],['news','플레이스 뉴스','/admin/place-news/'],['card','카드뉴스','/admin/instagram/'],['insta','인스타 연결','/admin/instagram/','media'],['stat','사이트 통계','/admin/site-stats/','stat']],blog:'note',card:'card',set:{insta:'insta',stat:'stat'}}},
   rento:{api:L+'/api/hub/posts',post:s=>`${L}/posts/${s}`,re:/lentoart\.com\/posts\/([a-z0-9-]+)/,tabs:[['','렌토 글']],
     site:L,in:{name:'렌토',enter:L+'/api/hub/enter',origin:L,pages:[['muse','렌토 뮤즈','/studio/muse'],['write','새 글','/studio/write'],['board','글쓰기 보드','/studio/writing'],['card','카드뉴스','/studio'],['site','사이트 설정','/studio/site','media'],['users','관리자 계정','/studio/users','media']],set:{site:'site'},muse:'muse',blog:'write',card:'card',cardOf:s=>'/studio/'+s}}
 };
@@ -149,6 +149,20 @@ function docs(){
   if(docP||!ins||!ins.docs.size)return;clearTimeout(ins.t);const me=ins,s=me.el.querySelector('.hibar [role=status]');
   docP=(async()=>{for(const [k,o] of [...me.docs]){me.docs.delete(k);try{await GDS.doc(k,o.title,o.md,me.S.doc);s.textContent='드라이브에 사본 저장됨'}catch(e){if(!me.docs.has(k))me.docs.set(k,o);s.textContent='드라이브 사본을 저장하지 못했어요';return}}})().finally(()=>{docP=null});
 }
+const NUM={};
+function nums(pk,go){
+  const S=(SITE[pk]||{}).in;if(!S||!S.insta)return null;const o=NUM[pk]||(NUM[pk]={at:0,run:null,d:null,err:''});
+  if(!o.run&&go&&(go==='force'||Date.now()-o.at>6e5))o.run=(async()=>{
+    await null; /* 바로 실패해도 o.run 이 정해진 뒤에 비우게 */
+    try{const ses=window.GDS&&GDS.session();if(!ses)throw 'login';
+      const r=await fetch(S.insta,{headers:{Authorization:'Bearer '+ses},signal:AbortSignal.timeout(30000)}),j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw j.error||'server';
+      /* 태그 관리자 안에 무엇이 들어 있는지: 공개된 gtm.js 를 읽어 봐요 */
+      let tags=null;if(/^GTM-[A-Z0-9]+$/.test(j.gtm||''))try{const t=await (await fetch('https://www.googletagmanager.com/gtm.js?id='+j.gtm,{signal:AbortSignal.timeout(15000)})).text();
+        tags=[['구글 애널리틱스',/\bG-[A-Z0-9]{8,12}\b/],['메타 픽셀',/connect\.facebook\.net|fbevents/],['구글 광고',/\bAW-\d{6,}/],['네이버 로그분석',/wcs\.naver|wcslog/],['카카오 픽셀',/kakaoPixel/]].filter(x=>x[1].test(t)).map(x=>x[0])}catch{}
+      o.d={...j,tags};o.err='';o.at=j.insta?Date.now():0}
+    catch(e){o.err=typeof e==='string'?e:'server';o.at=0}
+    o.run=null})();
+  return o}
 const st=document.createElement('style');st.textContent=`.hbk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.hbk>*{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;text-decoration:none;text-align:left;cursor:pointer}.hbk>*:hover{border-color:var(--ac)}.hbk b{font-size:17px}
 .hbk>*:focus-visible,.hbok:focus-visible,.hbing:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .hbmu{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}.hbmu textarea{flex:1 1 320px;min-width:0;font-size:16px;line-height:1.6}
@@ -159,5 +173,8 @@ const st=document.createElement('style');st.textContent=`.hbk{display:grid;grid-
 document.head.appendChild(st);
 window.HUB={box,src,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k),
   /* 안 보이는 틀(name)에 그 프로젝트 사이트의 관리자 화면을 로그인된 채로 열어요. 그 사이트 주소를 돌려줘요 */
+  /* 인스타 게시물 숫자와 태그(픽셀) 연결 여부. 10분 동안은 받아 둔 것을 써요 (실패는 기억하지 않아요). 없는 프로젝트는 null.
+     go 없이 부르면 지금 가진 것만 돌려줘요 · 'go' 오래됐으면 받기 · 'force' 지금 받기 */
+  nums:(pk,go)=>nums(pk,go),
   frame(pk,name,next){const S=(SITE[pk]||{}).in,ses=window.GDS&&GDS.session();if(!S||!ses)return '';enter(S,name,ses,next);return S.origin}};
 })();
