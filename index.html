@@ -1139,8 +1139,12 @@ async function toonTops(){if(!toonOn())return;let n=0;for(const s of P.scenes){c
     TOPS[k]=t<80?[l/W+.012,t/H+.008,(r+1)/W-.012,(b+1)/H-.008]:TN_BOX;n++}catch{TOPS[k]=TN_BOX}}
   return n}
 /* 물감 부분이 가운데 칸을 꽉 채우게 키우고 옮겨요 */
-function toonFit(s){const [l,t,r,b]=TOPS[s.img&&s.img.k]||TN_BOX,z=Math.max(1,Math.min(1.45,Math.max(1/(r-l),TN_M/1920/(b-t)))),x=Math.min(0,Math.max(1080-1080*z,540-(l+r)/2*1080*z)),y0=-t*1920*z,y1=TN_M-b*1920*z,y=s.imgPos?y0+(y1-y0)*s.imgPos.y/100:y0;
-  return `--tnx:${x.toFixed(1)}px;--tny:${Math.min(0,Math.max(TN_M-1920*z,y)).toFixed(1)}px;--tnz:${z.toFixed(4)}`}
+function toonBox(s){const [l,t,r,b]=TOPS[s.img&&s.img.k]||TN_BOX,z=Math.max(1,Math.min(1.45,Math.max(1/(r-l),TN_M/1920/(b-t)))),x=Math.min(0,Math.max(1080-1080*z,540-(l+r)/2*1080*z)),y0=-t*1920*z,y1=TN_M-b*1920*z,y=s.imgPos?y0+(y1-y0)*s.imgPos.y/100:y0;
+  return {x,y:Math.min(0,Math.max(TN_M-1920*z,y)),z,l:l*1080,t:t*1920,r:r*1080,b:b*1920}}
+function toonFit(s){const f=toonBox(s);return `--tnx:${f.x.toFixed(1)}px;--tny:${f.y.toFixed(1)}px;--tnz:${f.z.toFixed(4)}`}
+/* 클로즈업: 만화 한 컷에서는 보이는 칸 가운데에 맞추고, 종이 여백이 드러나지 않게 해요 */
+function toonAim(c,S,px,py){const s=toonOn()&&P.scenes.find(x=>(x.cuts||[]).includes(c));if(!s)return null;const f=toonBox(s),vl=-f.x/f.z,vt=-f.y/f.z,vr=vl+1080/f.z,vb=vt+TN_M/f.z,cl2=(v,a,b)=>a>b?(a+b)/2:Math.min(b,Math.max(a,v));
+  return [cl2((vl+vr)/2-S*px,vr-S*f.r,vl-S*f.l),cl2(vt+(vb-vt)*.42-S*py,vb-S*f.b,vt-S*f.t)]}
 const FR_TP=[['band','위 띠'],['overlay','화면 위에 겹치기'],['bottom','아래 띠'],['none','없음']],FR_SP=[['band','아래 띠'],['overlay','화면 위에 겹치기'],['mid','가운데'],['none','없음']];
 const frHtml=t=>esc(t||'').replace(/\{([^}]*)\}/g,'<em>$1</em>');
 function frGeo(){if(toonOn()){const f=frSt(),n=[...String(f.title||P.title||'').replace(/[{}]/g,'')].length;return `;--frt:${TN_T}px;--frm:${TN_M}px;--frb:${1920-TN_T-TN_M}px;--frmt:${TN_T}px;--frmh:${TN_M}px;--frml:0px;--frmr:0px;--frs:${(TN_M/1920).toFixed(4)};--frtt:46px;--frth:230px;--frst:${1338+(+f.sy||0)}px;--frsh:232px;--frtk:${Math.min(1,9/Math.max(1,n)).toFixed(3)}`}
@@ -2165,7 +2169,7 @@ const imgSrc=s=>s&&s.img?(s.img.url||IMGURL[s.img.k]||''):'';
 async function imgPreload(){if(!P)return;let n=0;for(const sc of P.scenes){const k=sc.img&&sc.img.k;if(k&&!IMGURL[k]){const r=await idbGet(k);if(r&&r.blob){IMGURL[k]=URL.createObjectURL(r.blob);n++}}}if(await toonTops())n++;if(n){mountMain();if(step===2)renderThumbs();if(step===3)renderList()}}
 /* ---------- 영상·사진 컷: 장면 뒤에 실제 영상·사진을 깔고, 영상은 필요한 부분만 잘라 써요 ---------- */
 /* 컷 하나: {id,kind:'video'|'image',k(이 브라우저 저장 키),url(원본 주소),thumb,vd(영상 길이),start,end,len(보여줄 초),kb(움직임),fx,fy,fz(클로즈업),fit,credit,link,from,sid} */
-const KBS=[['none','그대로'],['in','천천히 다가가기'],['out','천천히 멀어지기'],['left','왼쪽으로 훑기'],['right','오른쪽으로 훑기'],['up','위로 훑기'],['down','아래로 훑기'],['focus','부분 클로즈업'],['custom','직접 조절']];
+const KBS=[['none','그대로'],['in','천천히 다가가기'],['out','천천히 멀어지기'],['left','왼쪽으로 훑기'],['right','오른쪽으로 훑기'],['up','위로 훑기'],['down','아래로 훑기'],['focus','부분 클로즈업'],['close','클로즈업으로 바로'],['custom','직접 조절']];
 const MURL={};
 const okUrl=u=>/^https:\/\//.test(String(u||''))?String(u):'';
 const cutSrc=c=>(c.k&&MURL[c.k])||okUrl(c.url)||'';
@@ -2290,7 +2294,8 @@ function kbT(c,p){
   if(k==='left'||k==='right'){const S=1.15,q=k==='left'?1-p:p;return [S,-(S-1)*W*q,-(S-1)*H/2]}
   if(k==='up'||k==='down'){const S=1.2,q=k==='up'?1-p:p;return [S,-(S-1)*W/2,-(S-1)*H*q]}
   if(k==='custom'){const r=mvT(c.mv||MV_DEF,p);return [r.S,-(r.S-1)*W*r.qx,-(r.S-1)*H*r.qy]}
-  if(k==='focus'){const e=ss(cl(p/.7)),z=Math.max(1.2,Math.min(4,+c.fz||2)),S=1+(z-1)*e,px=(c.fx??.5)*W,py=(c.fy??.5)*H;
+  if(k==='focus'||k==='close'){const cz=k==='close',e=cz?1:ss(cl(p/.7)),z=Math.max(1.2,Math.min(4,+c.fz||2)),S=cz?z*(1+.07*p):1+(z-1)*e,px=(c.fx??.5)*W,py=(c.fy??.5)*H;
+    if(cz){const q=toonAim(c,S,px,py);if(q)return [S,...q]}
     let X=(px+(W/2-px)*e)-S*px,Y=(py+(H/2-py)*e)-S*py;X=Math.min(0,Math.max(W-S*W,X));Y=Math.min(0,Math.max(H-S*H,Y));return [S,X,Y]}
   return [1,0,0];
 }
@@ -2527,7 +2532,7 @@ function cutsInsp(s){
     <div class="row"><input type="number" id="cut-len" min="0.3" max="120" step="0.1" value="${+c.len>0?c.len:''}" placeholder="자동" class="grow">${(c.kind==='video'||c.kind==='youtube')&&+c.end>(+c.start||0)?'<button class="btn sm" data-cut="fitLen">자른 길이로</button>':''}</div>
     <label class="f">움직임</label><div class="chips">${KBS.map(([k,n])=>`<button class="chip" data-kb="${k}" aria-pressed="${(c.kb||'none')===k}">${n}</button>`).join('')}</div>
     ${c.kb==='custom'?mvUI(c.mv||MV_DEF,'cut',cutThumb(c)||cutSrc(c)):''}
-    ${c.kb==='focus'?`<p class="hint">아래 화면에서 크게 보여줄 곳을 누르세요. 처음엔 전체가 보이다가 그곳으로 다가가요.</p>
+    ${c.kb==='focus'||c.kb==='close'?`<p class="hint"${c.kb==='close'?' hidden':''}>아래 화면에서 크게 보여줄 곳을 누르세요. 처음엔 전체가 보이다가 그곳으로 다가가요.</p>
       <div class="fpick${c.fit==='contain'?' fit':''}" id="fpick"><img src="${esc(cutThumb(c)||cutSrc(c))}" alt=""><i style="left:${((c.fx??.5)*100).toFixed(1)}%;top:${((c.fy??.5)*100).toFixed(1)}%"></i></div>
       <label class="f" for="cut-fz">확대 정도</label><select id="cut-fz">${[1.5,2,2.5,3,4].map(z=>`<option value="${z}"${(+c.fz||2)===z?' selected':''}>${z}배</option>`).join('')}</select>`:''}
     <label class="f">화면 맞춤</label><div class="chips"><button class="chip" data-fit="cover" aria-pressed="${c.fit!=='contain'}">꽉 채우기</button><button class="chip" data-fit="contain" aria-pressed="${c.fit==='contain'}">전체 보이기 · 흐린 배경</button></div>
@@ -2558,7 +2563,7 @@ insp.addEventListener('click',e=>{
   if(b.dataset.ci!=null){cutSel=+b.dataset.ci;renderInsp();const pl=cutPlan(s)[cutSel];if(pl){t=Math.min(D(s),pl.t0+.05);playing=false;drawMain()}return}
   if(b.dataset.fo!=null){s.footOnly=b.dataset.fo==='1';cutChanged(true);return}
   if(!c)return;
-  if(b.dataset.kb){c.kb=b.dataset.kb;if(c.kb==='focus'&&c.fx==null){c.fx=.5;c.fy=.4;c.fz=2}if(c.kb==='custom'&&!c.mv)c.mv={...MV_DEF};cutChanged(true);const pl=cutPlan(s)[cutSel];if(pl){t=pl.t0;playing=true}return}
+  if(b.dataset.kb){c.kb=b.dataset.kb;if((c.kb==='focus'||c.kb==='close')&&c.fx==null){c.fx=.5;c.fy=.4;c.fz=2}if(c.kb==='custom'&&!c.mv)c.mv={...MV_DEF};cutChanged(true);const pl=cutPlan(s)[cutSel];if(pl){t=pl.t0;playing=true}return}
   if(b.dataset.fit){c.fit=b.dataset.fit;cutChanged(true);return}
   const a=b.dataset.cut;if(!a)return;
   if(a==='del'){const [x]=cs.splice(cutSel,1);cutSel=Math.max(0,cutSel-1);cutChanged(true);thLabel();toast('컷을 뺐어요','되돌리기',()=>{cs.splice(cutSel+1,0,x);cutSel++;cutChanged(true);thLabel()})}
