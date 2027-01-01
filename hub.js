@@ -4,14 +4,15 @@
    - 「만드는 중」은 이 허브의 영상 가운데 그 글 주소로 만든 것을 찾아요 (wiz.url)
    - 지오래빗 글쓰기 · 카드뉴스와 렌토 뮤즈 · 글쓰기 · 카드뉴스는 그 사이트 화면을 허브 안에 띄워요 (inside)
    - 이어 만들기: 글마다 카드뉴스 → 유튜브 → 릴스 가운데 아직 없는 것을 「다음」으로 보여 줘요. 릴스는 그 글의 유튜브 영상이 있으면 거기서 뽑아요
+   - 안에 띄우는 화면(pages)의 네 번째 값은 묶음이에요: 없으면 컨텐츠 제작, media 미디어 설정, stat 통계. 위쪽 메뉴에는 같은 묶음만 보여요
    - 이 파일은 공개돼요. 열쇠·비밀번호를 넣지 마세요. */
 (()=>{
 const Z='https://zeorabbit.com',L='https://www.lentoart.com';
 const SITE={
   geo_mkt:{api:Z+'/api/hub/posts',post:s=>`${Z}/guide/${s}/`,re:/zeorabbit\.com\/guide\/([a-z0-9-]+)/,tabs:[['guide','플레이스 노트'],['news','플레이스 뉴스']],
-    in:{name:'지오래빗',enter:Z+'/api/hub/enter',link:Z+'/api/hub/link',origin:Z,doc:['블로그 원고','지오래빗'],pages:[['note','플레이스 노트','/admin/note-write/'],['news','플레이스 뉴스','/admin/place-news/'],['card','카드뉴스','/admin/instagram/']],blog:'note',card:'card'}},
+    site:Z,in:{name:'지오래빗',enter:Z+'/api/hub/enter',link:Z+'/api/hub/link',origin:Z,doc:['블로그 원고','지오래빗'],pages:[['note','플레이스 노트','/admin/note-write/'],['news','플레이스 뉴스','/admin/place-news/'],['card','카드뉴스','/admin/instagram/'],['insta','인스타 연결','/admin/instagram/','media'],['stat','사이트 통계','/admin/site-stats/','stat']],blog:'note',card:'card',set:{insta:'insta',stat:'stat'}}},
   rento:{api:L+'/api/hub/posts',post:s=>`${L}/posts/${s}`,re:/lentoart\.com\/posts\/([a-z0-9-]+)/,tabs:[['','렌토 글']],
-    site:L,in:{name:'렌토',enter:L+'/api/hub/enter',origin:L,pages:[['muse','렌토 뮤즈','/studio/muse'],['write','새 글','/studio/write'],['board','글쓰기 보드','/studio/writing'],['card','카드뉴스','/studio'],['site','사이트 설정','/studio/site'],['users','관리자 계정','/studio/users']],muse:'muse',blog:'write',card:'card',cardOf:s=>'/studio/'+s}}
+    site:L,in:{name:'렌토',enter:L+'/api/hub/enter',origin:L,pages:[['muse','렌토 뮤즈','/studio/muse'],['write','새 글','/studio/write'],['board','글쓰기 보드','/studio/writing'],['card','카드뉴스','/studio'],['site','사이트 설정','/studio/site','media'],['users','관리자 계정','/studio/users','media']],set:{site:'site'},muse:'muse',blog:'write',card:'card',cardOf:s=>'/studio/'+s}}
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DATA={},UI={};let V=null; /* V: 지금 보는 프로젝트의 {pk,vids,done,make,open} */
@@ -113,10 +114,13 @@ function nextBtn(){
   b.hidden=!n;if(n){b.textContent=`다음: ${n[1]} →`;b.dataset.k=n[0]}
 }
 function onward(){const s=ins.slug,k=ins.el.querySelector('[data-hi=next]').dataset.k;cardOn(ins.pk,s);shut();run(k,s)}
+/* 위쪽 메뉴: 지금 화면과 같은 묶음만. 하나뿐이면 메뉴를 빼요 */
+function navG(){const P=ins.S.pages,g=k=>(P.find(p=>p[0]===k)||[])[3]||'make',now=g(ins.page),n=P.filter(p=>(p[3]||'make')===now).length;
+  ins.el.querySelectorAll('nav [data-hi]').forEach(b=>{b.hidden=n<2||g(b.dataset.hi)!==now})}
 function go(page,code,path=''){
   const ses=window.GDS&&GDS.session(),S=ins.S;
   if(!ses){shut();GDS.relogin('아이디로 로그인해 주세요');return}
-  ins.page=page;ins.path=path;ins.ok=true;ins.el.querySelector('.hilink').hidden=true;ins.el.querySelector('iframe').hidden=false;
+  ins.page=page;ins.path=path;ins.ok=true;navG();ins.el.querySelector('.hilink').hidden=true;ins.el.querySelector('iframe').hidden=false;
   ins.el.querySelectorAll('nav [data-hi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hi===page));
   const f=document.createElement('form');f.method='POST';f.action=S.enter;f.target='hubInF';f.hidden=true;
   for(const [k,v] of Object.entries({session:ses,next:(path||S.pages.find(p=>p[0]===page)[2])+(page===S.muse&&ins.q?`?${ins.run?'go=1&':''}q=${encodeURIComponent(ins.q)}`:''),code:code||''})){const i=document.createElement('input');i.name=k;i.value=v;f.appendChild(i)}
@@ -132,7 +136,7 @@ addEventListener('message',e=>{
   if(d.type==='hub:error')ins.ok=false;
   if(d.type==='hub:card'&&/^[a-z0-9-]{1,80}$/.test(d.slug))cardOn(ins.pk,d.slug);
   /* 렌토: 화면 안에서 넘어간 곳을 따라가요. 쓰던 글·단락·검토 화면은 새 글로 쳐서, 「블로그 글」을 다시 눌러도 그대로 나와요 (카드뉴스도 같아요) */
-  if(d.type==='hub:page'){const p=ins.S.pages.find(x=>x[2]===d.path);ins.page=p?p[0]:/^\/studio\/[^/]+$/.test(d.path)?ins.S.card:ins.S.blog;ins.path=d.path;ins.slug=!p&&ins.page===ins.S.card?d.path.split('/').pop():'';ins.el.querySelectorAll('nav [data-hi]').forEach(b=>b.setAttribute('aria-pressed',!!p&&b.dataset.hi===p[0]));nextBtn()}
+  if(d.type==='hub:page'){const p=ins.S.pages.find(x=>x[2]===d.path);ins.page=p?p[0]:/^\/studio\/[^/]+$/.test(d.path)?ins.S.card:ins.S.blog;ins.path=d.path;ins.slug=!p&&ins.page===ins.S.card?d.path.split('/').pop():'';ins.el.querySelectorAll('nav [data-hi]').forEach(b=>b.setAttribute('aria-pressed',!!p&&b.dataset.hi===p[0]));navG();nextBtn()}
   if(d.type==='hub:doc'&&/^[a-z]+-\d+$/.test(d.key)){ins.docs.set(d.key,{title:String(d.title).slice(0,150),md:String(d.md).slice(0,200000)});clearTimeout(ins.t);ins.t=setTimeout(docs,15e3)}
 });
 /* 원고 사본을 드라이브에: 고치기를 멈추고 15초 뒤나 화면을 닫을 때 */
@@ -149,5 +153,5 @@ const st=document.createElement('style');st.textContent=`.hbk{display:grid;grid-
 .hbtw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}.hbt{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}.hbt th,.hbt td{padding:12px 10px;border-top:1px solid var(--line);text-align:center;font-size:15px}.hbt thead th{border-top:0;font-size:14px;color:var(--mute)}.hbt th:first-child{width:42%;padding-left:20px;text-align:left}.hbt tbody th{line-height:1.45;word-break:keep-all}
 .hbt a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.hbok,.hbing{display:inline-flex;align-items:center;min-height:40px;border:0;background:none;padding:0 6px;font:inherit;font-weight:700;text-decoration:none;color:light-dark(#15713f,#5fd38d)}a.hbok:hover,button.hbok:hover,.hbing:hover{text-decoration:underline}button.hbok,.hbing{cursor:pointer}.hbing{color:light-dark(#9a5200,#fbbf24)}.hbnx{display:block;margin:4px 0 0;padding:6px 0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ac);cursor:pointer;text-align:left}.hbnx:hover{text-decoration:underline}.hbnx:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.hibar [data-hi=next]{margin-left:0}.hibar a.btn,.bdht a.btn{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.hbmore{margin:12px auto 0;display:block}`;
 document.head.appendChild(st);
-window.HUB={box,src,site:k=>(SITE[k]||{}).site||''};
+window.HUB={box,src,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k)};
 })();
