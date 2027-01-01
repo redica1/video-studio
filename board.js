@@ -110,10 +110,12 @@ const doneNos=l=>new Map(l.filter(isDone).sort((a,b)=>doneAt(a)-doneAt(b)||(a.id
 const day=t=>{if(!t)return '';const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일`};
 const len=p=>{const f=finalOf(p);if(f&&!f.d)return '';const s=f?f.d:X.total(p);return s?`${Math.floor(s/60)}분 ${Math.round(s%60)}초`:''};
 const bar=st=>`<ol class="bdst" aria-label="진행 단계">${STAGES.map((n,i)=>{const k=st>=4||i<(st===3?3:st)?'done':i===Math.min(st,3)?'now':'';return `<li class="${k}"${k==='now'?' aria-current="step"':''}>${n}</li>`}).join('')}</ol>`;
+/* 콘텐츠 종류 표시: 목록 맨 앞에 */
+const kindOf=p=>p.ar==='9:16'?'<span class="bdk s">숏츠</span>':'<span class="bdk l">롱폼</span>';
 function row(p,no){
   const up=(upOf(p)||!!(p.ig&&p.ig.reel))&&stageOf(p)<4,st=up?4:stageOf(p),n=memos(p),[tx,bt]=up?[n?`고칠 점 ${n}개를 남겨 두었어요`:'','장면 보기']:todo(p);
   return `<li class="bdrow" data-id="${esc(p.id)}"><button class="bdth" data-b="open" aria-label="${esc(p.title||'제목 없음')} 열기"><span class="stage"></span></button>
-  <div class="bdtx"><h3>${no?`<span class="bdn">${no}</span>`:''}${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[p.ar==='9:16'?'세로':'',said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p></div>
+  <div class="bdtx"><h3>${kindOf(p)}${no?`<span class="bdn">${no}</span>`:''}${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p></div>
   <div class="bddo"><p class="${n||st<4?'hot':''}">${tx}</p><div class="row"><button class="btn${st<4||n?' pri':''}" data-b="go">${bt}</button><button class="btn ghost sm" data-b="hide" title="목록 아래 「숨긴 영상」으로 옮겨요. 지워지지 않아요">숨기기</button></div></div></li>`;
 }
 function topicRow(p,i,n){
@@ -203,7 +205,7 @@ async function home(){
    <form class="bdadd" id="bdAdd"><input type="text" id="bdNew" placeholder="만들고 싶은 주제나 글 주소를 넣어 주세요" aria-label="앞으로 만들 주제나 글 주소" autocomplete="off"><button class="btn pri">추가</button></form>
    ${tp.length?`<ul class="bdl">${tp.map((p,i)=>topicRow(p,i,tp.length)).join('')}</ul>`:'<p class="bdemp">아직 정한 주제가 없어요. 여기 넣은 것만 만들어요.</p>'}</section>`}
   <section><h2>완성한 영상</h2>${done.length?`<ul class="bdl" data-done>${done.map(p=>row(p,nos.get(p.id))).join('')}</ul>`:'<p class="bdemp">완성한 영상이 여기에 모여요.</p>'}</section>
-  ${hid.length?`<details class="bdhid"><summary>숨긴 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 보이기</button></li>`).join('')}</ul></details>`:''}
+  ${hid.length?`<details class="bdhid"><summary>숨긴 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${kindOf(p)}${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 보이기</button></li>`).join('')}</ul></details>`:''}
   <div id="hubSrc"></div>`}`;
   hub(at);if(at!=='make')numsGo();
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0];if(s)X.thumb(li.querySelector('.stage'),p,s,li.querySelector('.bdth').clientWidth)});
@@ -390,7 +392,7 @@ const css=`
 .bdl{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.bdl>li+li{border-top:1px solid var(--line)}
 .bdrow{display:grid;grid-template-columns:184px minmax(0,1fr) 250px;gap:20px;align-items:center;padding:14px 16px}
 .bdth,.rvth{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--bg);cursor:pointer}.bdth .stage,.rvth .stage{pointer-events:none;display:block}
-.bdn{display:inline-block;min-width:26px;margin-right:8px;padding:0 7px;border-radius:7px;background:var(--ink);color:var(--panel);font-size:14px;line-height:24px;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums}.bdtx h3{margin:0;font-size:17px;line-height:1.35;word-break:keep-all}.bdmt{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.bdk{display:inline-block;margin-right:8px;padding:0 9px;border-radius:7px;font-size:14px;font-weight:700;line-height:24px;white-space:nowrap;vertical-align:1px}.bdk.s{background:light-dark(#ffe4e6,#4c1620);color:light-dark(#9f1239,#fda4af)}.bdk.l{background:light-dark(#dbeafe,#172f5c);color:light-dark(#1e40af,#93c5fd)}.bdk.b{background:light-dark(#dcfce7,#12381f);color:light-dark(#166534,#86efac)}.bdn{display:inline-block;min-width:26px;margin-right:8px;padding:0 7px;border-radius:7px;background:var(--ink);color:var(--panel);font-size:14px;line-height:24px;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums}.bdtx h3{margin:0;font-size:17px;line-height:1.35;word-break:keep-all}.bdmt{margin:2px 0 10px;color:var(--mute);font-size:14px}
 .bdst{list-style:none;display:flex;gap:4px;margin:0;padding:0;max-width:340px}.bdst li{flex:1;font-size:13px;color:var(--mute);border-top:4px solid var(--line);padding-top:4px}.bdst li.done{border-color:var(--ac);color:var(--ink)}.bdst li.now{border-color:light-dark(#d97706,#fbbf24);color:var(--ink);font-weight:700}
 .bddo p{margin:0 0 8px;font-size:14px;word-break:keep-all}.bddo .row,.bdtp .row{gap:6px;flex-wrap:nowrap}
 .bdadd{display:flex;gap:8px;margin:0 0 10px}.bdadd input{flex:1;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px}.bdadd .btn{min-width:80px;justify-content:center}
