@@ -509,7 +509,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <!-- 2. 장면: 한눈에 보기 -->
 <section class="view" id="v3">
   <div class="card sumcard"><div class="pvhd">
-    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
+    <div class="listhead"><div><h2>장면</h2><p class="hint" id="sumLine" style="margin:2px 0 0"></p></div><div class="row pvtop"><button class="btn pri" id="pvFixAll" hidden></button><button class="btn" id="d3Go" hidden>3D 만들기</button><button class="btn" id="capTog">이미지 추가</button><button class="btn pri" id="pvConti" hidden>콘티 확정</button><button class="btn" id="pvVoice" title="나레이션이 있는 장면 목소리를 모두 만들어요">목소리 만들기</button><button class="btn" id="pvPlayAll" hidden>▶ 전체 듣기</button><button class="btn" id="approve">내보내기 →</button><button class="btn" style="display:none" id="aiReview" title="대본·장면을 AI가 읽고 훅·문장 길이·지루한 구간·사실 확인할 곳을 짚어 줘요">AI 점검</button><button class="btn" style="display:none" id="subOpen">자막 설정</button>
       <details class="pvm" hidden style="display:none"><summary class="btn">더보기</summary><div class="pvmenu"><button id="pvRemake" title="이미 만든 목소리를 지우고 처음부터 한꺼번에 다시 만들어 톤을 맞춰요">목소리 톤 맞춰 다시 만들기</button><button id="pvSplit" title="내가 준 대본을 지금 장면 수에 맞게 순서대로 잘라 넣어요">대본을 장면 수에 맞게 나누기</button><button id="toShOpen" title="이 영상의 핵심만 골라 세로 쇼츠 프로젝트를 새로 만들어요">쇼츠로 만들기</button><button id="pvUnok" hidden>콘티 확정 풀기</button></div></details></div></div>
     <p id="sumLong" style="margin:4px 0 0"></p><div class="pvset"><div class="pvrate"><span>목소리</span><select id="pvVSel" aria-label="목소리"></select><select id="pvTone" aria-label="목소리 말투"></select><button class="btn sm" id="pvVPick">듣고 고르기</button></div><div class="pvrate" id="pvHistRow" hidden><span>목소리 기록</span><select id="pvHist" aria-label="목소리 기록"></select></div><div class="pvrate pvcost" id="pvCost"></div><div class="pvrate"><span>말 빠르기</span><input type="range" id="pvRate" min="0.8" max="1.4" step="0.05"><b id="pvRateV"></b></div><div class="pvrate"><span>배경음</span><select class="bgms" id="pvBgm" aria-label="배경음"></select><input type="range" id="pvBgmV" min="0" max="1" step="0.05" aria-label="배경음 크기"><b id="pvBgmVV"></b></div></div><p class="hint" id="pvMsg" style="margin:4px 0 0"></p></div>
     <div class="pvls"><div id="aiRev"></div>
@@ -674,13 +674,13 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=15"></script>
 <script src="quick.js?v=4"></script>
 <script src="hub.js?v=18"></script>
-<script src="board.js?v=35"></script>
+<script src="board.js?v=36"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
-<script src="shnew.js?v=1"></script>
+<script src="shnew.js?v=2"></script>
 <script src="d3.js?v=3"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
@@ -1401,7 +1401,7 @@ function setStep(n){
   const from=step;if(n!==3){phFrom=null;pvStopAll()}
   if(step===5&&n!==5)BOARD.leave();
   if(n>0&&P&&!P.isSample)setPrj(prjOf(P));
-  step=n; playing=false;setTimeout(pushRoute,0);$('capLink').style.display=n===2||n===3?'inline-flex':'none';document.body.classList.toggle('athome',n===0);scnLay();
+  $('d3Go').hidden=!(n===3&&P&&(P.m3||P.d3));step=n; playing=false;setTimeout(pushRoute,0);$('capLink').style.display=n===2||n===3?'inline-flex':'none';document.body.classList.toggle('athome',n===0);scnLay();
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===({2:3,5:4}[n]||n)));
   ['v0','v1','v2','v3','v4','v5'].forEach((v,i)=>$(v).classList.toggle('on',i===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
   $('exTabs').hidden=n!==4&&n!==5;$('exTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ex===n));
@@ -3719,8 +3719,10 @@ ${newsOn()?'- 영상 맨 앞에 날짜 인사와 제목을 말하는 장면이 �
 - 같은 말을 되풀이하지 마. 「이번 영상에서는」, 「알아보겠습니다」, 「정리하면」 같은 빈말은 쓰지 마.
 - 첫 문장은 시청자가 겪는 일이나 뜻밖의 사실로 시작해. 끝은 오늘 해 볼 한 가지나 기억할 한 가지로 맺어.
 - 말투: ${v?`${v.t.replace(/[.\s]+$/,'')}.${v.yo?' ~요, ~죠, ~거든요를 섞어 옆에서 이야기하듯 써.':' ~습니다로 끝맺고 ~요 체는 쓰지 마.'}`:'지금 글의 말투와 끝맺음을 그대로 이어 가.'} 같은 끝맺음이 세 번 넘게 이어지지 않게 해.${VERT()?'\n- 세로 쇼츠야. 첫 문장에서 바로 붙잡고, 한 가지 이야기만 짧고 빠르게 끝내.':''}
-- 제목, 소제목, 번호, 괄호 설명, 화면 지시, 마크다운은 쓰지 마. 말할 문장만 문단으로 써.${labRule(VERT(),P.chan)}`};
+- 제목, 소제목, 번호, 괄호 설명, 화면 지시, 마크다운은 쓰지 마. 말할 문장만 문단으로 써.${labRule(VERT(),P.chan)}${rule3()}`};
 /* 숏츠 분석에서 찾은 구조: 세로 영상에만 */
+/* 3D 숏츠: 물건이 변하는 모습으로 보여 줄 수 있게 대본을 써요 */
+const rule3=()=>P.m3?'\n- 이 숏츠는 화면 대부분을 3D 모형으로 보여 줘. 주인공이 될 물건 하나를 정하고, 문장마다 그 물건이 눈에 보이게 달라지도록 써(놓인다, 늘어난다, 나뉜다, 색이 바뀐다). 앱 화면이나 메뉴 이름을 설명하는 문장은 꼭 필요한 한두 개만 남겨. 사실은 바꾸지 마.':'';
 const labRule=(vert,k)=>vert&&window.LAB?LAB.rule(k||'-'):'';
 /* 프로젝트에서 금지한 말(ban)이 든 문장은 AI가 써도 빼요 */
 const banCut=t=>{const b=(chGet(P&&P.chan)||{}).ban||[];return b.length?String(t||'').split('\n').map(l=>b.some(x=>l.includes(x))?sentencesRaw(l).filter(x=>!b.some(y=>x.includes(y))).join(' '):l).join('\n').replace(/\n{3,}/g,'\n\n').trim():t};
@@ -3750,7 +3752,7 @@ async function writeStory(){
 - 말투(tone)도 내용과 시청자를 보고 네가 정해. 예: 사연과 감상은 차분하고 여운 있게, 따라 하는 방법은 옆에서 알려 주듯, 소식은 또렷하게. ending은 문장 끝맺음으로 「습니다」나 「요」 중 하나.${(c=>c&&c.tone?`\n- 이 프로젝트의 기본 말투는 「${c.tone}」야. 끝맺음은 여기에 맞추고 분위기만 내용에 맞게 조절해.`:'')(chGet(P.chan))}
 - 주어진 내용에 원하는 길이나 말투를 따로 적어 두었으면 그것을 먼저 따라.
 - 대목은 정한 길이에 맞게 ${VERT()?'3~8':'5~14'}개. 대목마다 앞 대목에서 왜 이 말이 나오는지 이유가 있어야 해. 이유를 못 대면 빼거나 순서를 바꿔.
-- ${truth}${labRule(VERT(),P.chan)}
+- ${truth}${labRule(VERT(),P.chan)}${rule3()}
 JSON 하나만 출력: {${newsOn()?'"date":"원문 공지가 올라온 날짜 YYYY.MM.DD. 시행일이나 행사일이 아니라 게시일이야. 원문에 없으면 빈칸",':''}"title":"30자 이내 영상 제목${newsOn()?'. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고 네이버 플레이스 이야기면 「플레이스」 넣기':''}","seconds":0,"tone":"말투를 한 문장으로","ending":"습니다","question":"답할 질문","answer":"한 문장 답","example":"끝까지 끌고 갈 예시 하나","steps":[{"say":"이 대목에서 할 말","because":"앞 대목에서 이어지는 이유"}],"facts":["꼭 정확히 옮길 사실·숫자·인용"]}`,n=>say(`2/4 이야기 순서를 잡고 있어요… ${n.toLocaleString()}자`));
   samePrj(id);if(!Array.isArray(plan.steps)||!plan.steps.length)throw {message:'이야기 순서를 받지 못했어요. 다시 눌러 주세요.'};
   const sec=planSec(plan.seconds),goal=Math.round(sec*CPS()*.95/10)*10;
@@ -4360,13 +4362,16 @@ $('gTest').onclick=async()=>{const key=$('gKey').value.trim();if(!key){$('gMsg')
 document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
-SHNEW.init({esc,leave:async()=>{if(dirty)await saveNow();if(GDU)await Promise.race([GDS.sync(),sleep(8000)])}});
+$('d3Go').onclick=()=>D3.open(P);
+SHNEW.init({esc,cur:()=>P.id,mark3:()=>{P.m3=1;touch()},blank3:k=>newBlank('9:16',k||prjK),to3:id=>{const p=P.id===id?P:lsGet()[id];if(p)D3.open(p)},
+  shorts:async k=>(await listProjects()).filter(p=>p.ar==='9:16'&&prjOf(p)===(k||'-')&&!p.d3&&!p.m3&&!(p.flow||{}).hide&&(p.scenes||[]).some(s=>String(s.narration||'').trim())).sort((a,b)=>b.updatedAt-a.updatedAt),leave:async()=>{if(dirty)await saveNow();if(GDU)await Promise.race([GDS.sync(),sleep(8000)])}});
 {const find=id=>P&&P.id===id?P:lsGet()[id],edit=async(id,fn)=>{const p=find(id);if(!p)return;if(p===P){fn(P);touch();return}fn(p);p.updatedAt=Date.now();window.GDS&&GDS.poke()};
 D3.init({esc,ask,uid,idbGet,idbPut,krw:KRW_RATE,pk:()=>prjK||'-',find,edit,omni:omniRun,
   img:async(t,o)=>{const u=o.ref&&await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.readAsDataURL(o.ref)}),m=u&&u.match(/^data:([^;]+);base64,(.*)$/);return illFetch(t,null,{ar:o.ar||'16:9',parts:m?[{inlineData:{mimeType:m[1],data:m[2]}}]:[]})},
   dur:(p,s)=>withP(p,()=>D(s)),put:async p=>{lsGet()[p.id]=p;projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist();window.GDS&&GDS.poke()},
   copyOf:id=>Object.values(lsGet()).filter(p=>p.d3&&p.d3.from===id&&!(p.flow||{}).hide).sort((a,b)=>b.updatedAt-a.updatedAt)[0]||null,
-  refresh:()=>step===0?BOARD.home():null,open:async id=>{if(await switchTo(id))setStep(3)},
+  refresh:()=>step===0?BOARD.home():null,closed:id=>{if(step===3&&P.id===id)setStep(3)},
+  drop:p=>p.scenes.forEach(s=>{if(!(s.cuts||[]).some(c=>c.d3))return;s.cuts=s.cuts.filter(c=>!c.d3);if(!s.cuts.length){setMode(s,'tpl');delete s._cuts;s.footOnly=false}}),open:async id=>{if(await switchTo(id))setStep(3)},
   clip:async(id,sid,blob,sec,credit,part=0)=>{const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
     await edit(id,p=>{const s=p.scenes.find(x=>x.id===sid);if(!s)return;setMode(s,'video');s.cuts=[...(s.cuts||[]).filter(c=>c.d3&&c.d3!==part+1),{id:uid(),kind:'video',k,thumb:m.thumb||'',vd:m.vd||sec,start:0,end:null,kb:'none',from:'ai',ext:'mp4',nodl:true,d3:part+1,sync:1,credit}].sort((a,b)=>a.d3-b.d3);s.footOnly=true})}})}
 NBLOG.init({esc,ask,ban:k=>(chGet(k)||{}).ban||[],tone:k=>(chGet(k)||{}).tone||'',done:()=>HUB.redraw()});

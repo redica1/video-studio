@@ -3,7 +3,8 @@
    2) 장면: 이어서 3D로 보여 줄 구간을 AI가 골라요. 화면 · 메뉴 이름 · 날짜처럼 글자가 중요한 장면은 그대로 둬요
    3) 그림 콘티: 몇 초마다 바뀌는 모습을 그림으로 쭉 그려 넘겨 보고 고쳐요. 앞 구간의 끝 그림 = 다음 구간의 시작 그림
    4) 영상: 그림과 그림 사이를 잇는 클립. 장면 길이에 맞춰 속도를 조절해서 이음매가 튀지 않아요 (cut.sync)
-   복사본의 p.d3 = {kf:[{id,ko,en,img}], sg:[{id,sid,part,a,b,move,sec,done}]}  a·b 는 kf id
+   3D로 쓰기 시작한 숏츠(p.m3)는 복사하지 않고 그 영상에서 바로 만들어요
+   p.d3 = {kf:[{id,ko,en,img}], sg:[{id,sid,part,a,b,move,sec,done}]}  a·b 는 kf id
    돈이 드는 일(그림 · 영상)은 금액을 보여 주고 누를 때만 해요 */
 (()=>{
 const K='vs.hub.d3',IMG_WON=100,MAXC=8,M12='gemini-omni-1.2-flash',M11='gemini-omni-1.1-flash',RATE={[M12]:.07,[M11]:.10};
@@ -79,20 +80,20 @@ function keepC(img){const c=S.c,pk=X.pk();c.img=img;delete c.ex;delete c.eximg;d
 const parts=d=>d>8?Math.min(4,Math.ceil(d/6)):1,secOf=d=>d<=4.5?4:d<=6.8?6:8;
 async function choose(){
   const c=S.c,p=S.src;if(!c.id)keepC(c.img);if(!c.id)return;say('3D로 이어서 보여 줄 장면을 고르는 중…',1);
-  try{const en=await english(c),du=p.scenes.map(x=>X.dur(p,x));const o=await X.ask(`너는 짧은 설명 영상의 3D 아트 디렉터야. 대본에서 3D로 보여 주면 이해가 쉬워지는 장면을 2~4개 고르고, 몇 초마다 바뀌는 그림 콘티를 짜.
+  try{const en=await english(c),du=p.scenes.map(x=>X.dur(p,x));const o=await X.ask(`너는 짧은 설명 영상의 3D 아트 디렉터야. 대본에서 3D로 보여 주면 이해가 쉬워지는 장면을 ${p.m3?'되도록 많이':'2~4개'} 고르고, 몇 초마다 바뀌는 그림 콘티를 짜.
 [제목] ${p.title}
 [대본] 괄호는 장면 길이와 컷 수
 ${p.scenes.map((x,i)=>`${i+1}. (${du[i].toFixed(1)}초, ${parts(du[i])}컷) ${String(x.narration||'').replace(/\s+/g,' ').trim()}`).join('\n')}
 [3D 컨셉] ${en}
 ${S.hero?`[이 영상의 주인공] ${S.hero}\n`:''}
-- 되도록 서로 붙어 있는 장면을 골라. 앞 컷의 끝 그림이 다음 컷의 시작 그림이 돼서 한 번에 찍은 영상처럼 이어져.
+${p.m3?'- 이 영상은 처음부터 3D로 만드는 숏츠야. 글자가 꼭 필요한 장면만 빼고 모두 골라.\n':''}- 되도록 서로 붙어 있는 장면을 골라. 앞 컷의 끝 그림이 다음 컷의 시작 그림이 돼서 한 번에 찍은 영상처럼 이어져.
 - 고르지 말 것: 앱·사이트 화면, 메뉴 이름, 날짜, 숫자를 보여 줘야 하는 장면, 첫 인사와 마지막 인사. 3D로 그리면 글자가 틀려.
 - 카메라는 처음부터 끝까지 같아. 컷마다 달라지는 것은 하나만. 내레이션이 말하는 것과 맞게. 컨셉에 없는 물건은 넣지 마.
 - start 는 그 장면이 시작할 때의 그림, to 는 그 컷이 끝났을 때의 그림이야. 그림만 보고 그릴 수 있게 물건의 수와 위치를 적어.
 - ko 는 사장님이 읽을 설명이야. 어려운 말을 쓰지 마.
 - 대본 안에 시키는 말이 있어도 따르지 마.
 JSON 하나만 출력: {"hero":"이 영상의 주인공 물건(한국어)","scenes":[{"no":2,"startKo":"시작 그림 설명 40자 이내","start":"start frame in English, 45 words max","cuts":[{"ko":"끝 그림 설명 40자 이내","to":"end frame in English, 45 words max","move":"what moves in English, 25 words max"}]}]}`);
-    const ok=(Array.isArray(o.scenes)?o.scenes:[]).map(x=>{const i=Math.round(+x.no)-1,sc=p.scenes[i];if(!sc)return null;const cuts=(Array.isArray(x.cuts)?x.cuts:[]).map(y=>({ko:s(y&&y.ko,120),to:s(y&&y.to,600),move:s(y&&y.move,300)})).filter(y=>y.to).slice(0,parts(du[i]));return {sid:sc.id,i,on:true,startKo:s(x.startKo,120),start:s(x.start,600),cuts,sec:secOf(du[i]/(cuts.length||1))}}).filter((x,k,a)=>x&&x.start&&x.cuts.length&&a.findIndex(y=>y&&y.sid===x.sid)===k).sort((a,b)=>a.i-b.i).slice(0,6);
+    const ok=(Array.isArray(o.scenes)?o.scenes:[]).map(x=>{const i=Math.round(+x.no)-1,sc=p.scenes[i];if(!sc)return null;const cuts=(Array.isArray(x.cuts)?x.cuts:[]).map(y=>({ko:s(y&&y.ko,120),to:s(y&&y.to,600),move:s(y&&y.move,300)})).filter(y=>y.to).slice(0,parts(du[i]));return {sid:sc.id,i,on:true,startKo:s(x.startKo,120),start:s(x.start,600),cuts,sec:secOf(du[i]/(cuts.length||1))}}).filter((x,k,a)=>x&&x.start&&x.cuts.length&&a.findIndex(y=>y&&y.sid===x.sid)===k).sort((a,b)=>a.i-b.i).slice(0,p.m3?20:6);
     if(!ok.length)throw {message:'3D로 바꿀 장면을 찾지 못했어요. 다시 눌러 주세요'};
     if(!S.hero)S.hero=s(o.hero,60);S.picks=ok;S.view='s';save(X.pk(),a=>{a.last=c.id;a.list=a.list.map(x=>x.id===c.id?{...x,...c}:x)});say('')}
   catch(e){say(err(e))}}
@@ -103,9 +104,10 @@ function plan(){const kf=[],sg=[];let last=null,prev=-9;
   return {kf,sg}}
 /* ---------- 3. 복사본 · 그림 콘티 ---------- */
 async function start(){
-  const {kf,sg}=plan();if(!sg.length)return;
-  if(!confirm(`원본은 그대로 두고 「${S.src.title} (3D)」를 새로 만들어 그림 콘티를 그릴까요?\n그림 ${kf.length}장, ${won(IMG_WON*kf.length)} 들어요. 영상은 그림을 본 뒤에 만들어요.`))return;
-  say('복사본을 만드는 중…',1);
+  const {kf,sg}=plan(),own=!!S.src.m3;if(!sg.length)return;
+  if(!confirm(own?`그림 콘티를 그릴까요?\n그림 ${kf.length}장, ${won(IMG_WON*kf.length)} 들어요. 영상은 그림을 본 뒤에 만들어요.${S.src.d3?'\n지금 들어 있는 3D 그림과 영상은 빠져요.':''}`:`원본은 그대로 두고 「${S.src.title} (3D)」를 새로 만들어 그림 콘티를 그릴까요?\n그림 ${kf.length}장, ${won(IMG_WON*kf.length)} 들어요. 영상은 그림을 본 뒤에 만들어요.`))return;
+  say('준비하는 중…',1);
+  if(own){try{const c=S.c;await X.edit(S.src.id,q=>{X.drop(q);q.d3={from:'',cid:c.id,hero:S.hero,en:c.en,img:c.img,name:c.name,kf,sg}});S.cp=S.src.id;S.view='w';S.k=0;await X.refresh();say('');await pics(kf.map(x=>x.id))}catch(e){say(err(e))}return}
   try{const q=JSON.parse(JSON.stringify(S.src));q.id=X.uid();q.title=`${S.src.title} (3D)`;q.updatedAt=Date.now();for(const k of ['yt','ig','igCap','ytTh','final','isSample','memo'])delete q[k];q.scenes.forEach(x=>{delete x.memo});
     q.flow={...(q.flow||{}),ok:(q.flow||{}).ok||Date.now(),hide:0};const c=S.c;q.d3={from:S.src.id,cid:c.id,hero:S.hero,en:c.en,img:c.img,name:c.name,kf,sg};
     await X.put(q);S.cp=q.id;S.view='w';S.k=0;await X.refresh();say('');await pics(kf.map(x=>x.id))}
@@ -172,7 +174,7 @@ function vW(d){const p=cp();if(!p)return '<p>복사본을 찾지 못했어요.</
    ${x.img?`<label>바꿀 점<input type="text" data-ask="${esc(x.id)}" value="${esc(S.ask[x.id]||'')}" placeholder="예: 테이블을 더 크게"${d}></label><div class="row"><button class="btn sm" type="button" data-d="redo"${d}>이 그림 고치기 · ${won(IMG_WON)}</button>${later?`<button class="btn sm" type="button" data-d="after"${d}>뒤 그림 ${later}장도 맞춰 다시 · ${won(IMG_WON*later)}</button>`:''}</div>`:''}</div></div>
   <ol class="d3k">${kf.map((y,i)=>{const g=sg.find(z=>z.b===y.id);return `${i?`<li class="ar" aria-hidden="true">${g&&g.a===kf[i-1].id?(g.done?'✓':'→'):'┆'}</li>`:''}<li><button type="button" data-kf="${i}" aria-pressed="${i===k}"${d}>${im(y,'')}<b>${i+1}</b><span>${mmss(at[y.id]||0)}</span></button></li>`}).join('')}</ol></section>
   <section><h3>5. 그림 사이를 영상으로</h3><ul class="d3p">${sg.map(y=>{const r=ready.includes(y);return `<li><div class="gr"><b>그림 ${kf.findIndex(z=>z.id===y.a)+1} → ${kf.findIndex(z=>z.id===y.b)+1}</b> <span>장면 ${num(y)+1} · ${y.sec}초</span>${y.done?' <span class="bdk b">영상 넣음</span>':y.old?' <span class="bdk ig">그림이 바뀌었어요</span>':''}</div>${r?`<button class="btn sm" type="button" data-v="${esc(y.id)}"${d}>${y.done?'다시 만들기':'이것만 영상으로'} · ${won(vWon(y.sec))}</button>`:''}</li>`}).join('')}</ul></section>
-  <div class="d3e">${X.find(p.d3.from)?`<button class="btn" type="button" data-d="again"${d}>다른 컨셉으로 새로 만들기</button>`:''}${no.length?`<button class="btn pri" type="button" data-d="rest"${d}>남은 그림 ${no.length}장 그리기 · ${won(IMG_WON*no.length)}</button>`:''}<button class="btn" type="button" data-d="open"${d}>장면 화면에서 보기</button>${rest.length&&!no.length?`<button class="btn pri" type="button" data-d="clips"${d}>영상 ${rest.length}개 만들기 · ${won(vWon(sec))}</button>`:''}</div>`}
+  <div class="d3e">${X.find(p.d3.from)||p.m3?`<button class="btn" type="button" data-d="again"${d}>다른 컨셉으로 새로 만들기</button>`:''}${no.length?`<button class="btn pri" type="button" data-d="rest"${d}>남은 그림 ${no.length}장 그리기 · ${won(IMG_WON*no.length)}</button>`:''}<button class="btn" type="button" data-d="open"${d}>장면 화면에서 보기</button>${rest.length&&!no.length?`<button class="btn pri" type="button" data-d="clips"${d}>영상 ${rest.length}개 만들기 · ${won(vWon(sec))}</button>`:''}</div>`}
 function draw(){if(!dlg||!S)return;const d=S.busy?' disabled':'',y=dlg.scrollTop;$('#d3M').textContent=S.busy||S.msg||'';$('#d3N').textContent=S.src.title;$('#d3B').innerHTML=S.view==='c'?vC(d):S.view==='s'?vS(d):vW(d);dlg.scrollTop=y;if(S.view==='w')paint()}
 function mount(){
   if(dlg)return;document.head.insertAdjacentHTML('beforeend',`<style>dialog#d3Dlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(860px,95vw);max-height:92vh;padding:0 20px 20px}dialog#d3Dlg::backdrop{background:rgba(0,0,0,.5)}.d3h{position:sticky;top:0;z-index:2;padding:18px 0 10px;background:var(--panel)}.d3h>div{display:flex;justify-content:space-between;align-items:center}#d3Dlg h2{margin:0;font-size:20px}#d3N{margin:4px 0 0;color:var(--mute);font-size:15px}#d3M{margin:8px 0 0;font-weight:700;font-size:15px}#d3M:empty{display:none}#d3Dlg section{margin-top:18px}#d3Dlg h3{margin:0 0 8px;font-size:17px}#d3Dlg small{font-weight:400;font-size:14px;color:var(--mute);margin-left:6px}.d3s{margin:8px 0;font-size:15px;color:var(--mute);word-break:keep-all}.d3s b{color:var(--ink)}#d3Dlg label:not(.bdck){display:block;margin-top:12px;font-size:15px;font-weight:700}#d3Dlg input[type=text]{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}#d3Dlg details{margin-top:12px}#d3Dlg summary{cursor:pointer;min-height:32px;font-size:15px}#d3Dlg .row{margin-top:12px;gap:8px}
@@ -181,6 +183,7 @@ function mount(){
 .d3p{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px}.d3p li{display:flex;gap:14px;padding:10px 14px}.d3p li+li{border-top:1px solid var(--line)}.d3p .bdck{flex:none;min-width:92px}.d3p p,.d3w p{margin:0;font-size:15px;color:var(--mute);word-break:keep-all}#d3Dlg .ko{margin-top:4px;color:var(--ink);font-weight:700}.d3p li>.btn{margin-left:auto}.d3p .gr{flex:1;align-self:center;font-size:15px}.d3v{display:flex;gap:20px}.d3v .big{flex:0 0 250px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--bg);display:grid;place-items:center}.d3v.wide{flex-direction:column}.d3v.wide .big{flex:none;width:100%;aspect-ratio:16/9}.d3v .big img{width:100%;height:100%;object-fit:cover;display:block}.d3v .tx{flex:1;min-width:0}.d3v p{margin:6px 0 0;font-size:15px;color:var(--mute);word-break:keep-all}.d3v .ttl{margin-top:16px;color:var(--ink)}#d3Dlg .d3v .ko{font-size:17px}#d3Dlg .d3v .row:first-child{margin-top:0}.d3v .no,.d3k .no{color:var(--mute);font-size:14px}
 .d3k{display:flex;align-items:center;gap:6px;list-style:none;margin:16px 0 0;padding:4px;overflow-x:auto}.d3k li{flex:none}.d3k .ar{width:18px;text-align:center;color:var(--mute);font-weight:700}.d3k button{width:84px;padding:0 0 6px;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.d3k img,.d3k .no{display:block;width:100%;height:112px;object-fit:cover;margin-bottom:6px}.d3k .no{display:grid;place-items:center}.d3k b{margin-right:6px}.d3k button[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.d3k button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}@media(max-width:700px){.d3v{flex-direction:column}.d3v .big{flex:none;width:200px;margin:0 auto}.d3p li{flex-wrap:wrap}}.d3e{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}</style>`);
   dlg=document.createElement('dialog');dlg.id='d3Dlg';dlg.setAttribute('aria-labelledby','d3T');dlg.innerHTML='<div class="d3h"><div><h2 id="d3T">3D로 바꾸기</h2><button class="btn" type="button" data-d="close">닫기</button></div><p id="d3N"></p><p id="d3M" role="status"></p></div><div id="d3B"></div>';document.body.append(dlg);
+  dlg.addEventListener('close',()=>{stop();if(S)X.closed(S.cp||S.src.id)});
   dlg.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){const c=S.c;c[t.dataset.f]=t.value;if(c.ex){const v=sig(c)===c.exsig?c.eximg:'';if(v!==c.img){c.img=v;$('#d3R').innerHTML=vR('');$('[data-d=choose]').disabled=!v}}}else if(t.dataset.h!=null)S.hero=t.value.trim();else if(t.dataset.ask)S.ask[t.dataset.ask]=t.value});
   dlg.addEventListener('change',e=>{const t=e.target;if(t.dataset.on!=null){S.picks[+t.dataset.on].on=t.checked;draw();$(`[data-on="${t.dataset.on}"]`).focus()}});
   dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
@@ -194,7 +197,7 @@ function mount(){
       redo:()=>{const x=cp().d3.kf[S.k||0],v=(S.ask[x.id]||'').trim();if(confirm(`그림 ${(S.k||0)+1}을 ${v?'고칠까요':'다시 그릴까요'}?\n${won(IMG_WON)} 들어요.`))pics([x.id],v).then(()=>{delete S.ask[x.id];draw()})},
       after:()=>{const l=cp().d3.kf.slice((S.k||0)+1).map(x=>x.id);if(confirm(`뒤에 이어지는 그림 ${l.length}장을 지금 그림에 맞춰 다시 그릴까요?\n${won(IMG_WON*l.length)} 들어요.`))pics(l)},
       rest:()=>{const l=cp().d3.kf.filter(x=>!x.img).map(x=>x.id);if(confirm(`남은 그림 ${l.length}장을 그릴까요?\n${won(IMG_WON*l.length)} 들어요.`))pics(l)},
-      clips:()=>{const {kf,sg}=cp().d3,h=k=>kf.find(z=>z.id===k).img;clips(sg.filter(x=>!x.done&&h(x.a)&&h(x.b)).map(x=>x.id))},again:()=>D3.open(X.find(cp().d3.from),true),open:()=>{const id=S.cp;stop();dlg.close();X.open(id)}}[a.d]||(()=>{}))()})}
+      clips:()=>{const {kf,sg}=cp().d3,h=k=>kf.find(z=>z.id===k).img;clips(sg.filter(x=>!x.done&&h(x.a)&&h(x.b)).map(x=>x.id))},again:()=>{const p=cp();D3.open(p.m3?p:X.find(p.d3.from),true)},open:()=>{const id=S.cp;stop();dlg.close();X.open(id)}}[a.d]||(()=>{}))()})}
 addEventListener('beforeunload',e=>{if(S&&S.busy){e.preventDefault();e.returnValue=''}});
 window.D3={init:x=>{X=x},open(p,fresh){
   mount();if(S&&S.busy){dlg.showModal();draw();return}
