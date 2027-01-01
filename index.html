@@ -671,16 +671,17 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=9"></script>
-<script src="gdsync.js?v=14"></script>
+<script src="gdsync.js?v=15"></script>
 <script src="quick.js?v=4"></script>
 <script src="hub.js?v=18"></script>
-<script src="board.js?v=34"></script>
+<script src="board.js?v=35"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
 <script src="shnew.js?v=1"></script>
+<script src="d3.js?v=1"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=2"></script>
@@ -1764,6 +1765,16 @@ async function i2vMake(btn,textOnly){
   }catch(e){toast(e&&e.message||'영상을 만들지 못했어요')}
   finally{clearInterval(tk);if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}}
 }
+/* 제미나이 옴니: 그림·글을 넣고 영상 파일을 받아요 (3D로 바꾸기). 이 모델이 못 받는 입력이면 e.model=true */
+async function omniRun(input,ar,model){
+  const g=gGet();if(!g.key){openAiDlg();throw {message:'영상은 제미나이 키로 만들어요. AI 설정에 넣어 주세요'}}const H={'Content-Type':'application/json','x-goog-api-key':g.key};
+  let r=await fetch(GAPI+'interactions',{method:'POST',headers:H,body:JSON.stringify({model,input,response_format:{type:'video',aspect_ratio:ar,resolution:'720p'}})}),j=await r.json().catch(()=>({}));
+  if(!r.ok){const m=j.error?.message||'';throw {message:i2vErr(r.status,m),model:(r.status===400||r.status===404)&&!/API key|safety|blocked|policy|billing|paid/i.test(m)}}
+  for(let k=0;j&&j.id&&!i2vFind(j)&&/progress|pending|running|queued/i.test(j.status||'')&&k<120;k++){await sleep(5000);const q=await fetch(GAPI+'interactions/'+encodeURIComponent(j.id),{headers:{'x-goog-api-key':g.key}});j=await q.json().catch(()=>({}));if(!q.ok)throw {message:i2vErr(q.status,j.error?.message||'')}}
+  if(/fail|error|cancel/i.test(j.status||''))throw {message:i2vErr(0,j.error?.message||j.status)};
+  const v=i2vFind(j);if(v&&v.data){const bin=atob(v.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:v.mime_type||'video/mp4'})}
+  if(v&&v.uri){const m=String(v.uri).match(/files\/[^/?:]+/),q=await fetch(m?`${GAPI}${m[0]}:download?alt=media`:v.uri,{headers:{'x-goog-api-key':g.key}}).catch(()=>null);if(q&&q.ok)return q.blob()}
+  throw {message:'영상이 오지 않았어요. 다시 눌러 주세요'}}
 /* 코드 장면에서 직접 바꾸는 칸: 코드 안 SET 자리의 글·색·아이콘 */
 const SETRE=/\/\*SET\*\/([\s\S]*?)\/\*END\*\//,isCode=s=>s.tpl==='cat'&&!!(s.cat&&s.cat.code)&&modeOf(s)==='tpl';
 const setGet=s=>{const m=isCode(s)&&s.cat.code.match(SETRE);if(!m)return null;try{const o=JSON.parse(m[1]);return o&&typeof o==='object'&&!Array.isArray(o)?o:null}catch{return null}};
@@ -2531,14 +2542,14 @@ async function cutsExport(btn){
 async function cutsWarm(onMsg){const all=P.scenes.flatMap(s=>s.cuts||[]).filter(c=>!c.k&&!c.nodl&&okUrl(c.url));let n=0;
   for(const c of all){onMsg&&onMsg(`소재 받는 중… ${++n}/${all.length}`);dlQ.push(c)}if(all.length&&!dlOn)await dlRun();else while(dlOn)await sleep(300);await cutPreload()}
 
-async function illFetch(prompt,onWait){
+async function illFetch(prompt,onWait,o={}){
   const g=gGet();if(!g.key){openAiDlg();throw {message:'그림은 제미나이로 만들어요. AI 설정에 제미나이 키를 넣어 주세요.'}}
   const tried=[...new Set([g.imgModel,'gemini-2.5-flash-image',...(g.imgModels||[]),'gemini-3.1-flash-image-preview'].filter(Boolean))];
   for(const model of tried){
     for(let att=0;att<3;att++){
       const ac=new AbortController(),to=setTimeout(()=>ac.abort(),120000);let r;
       try{r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
-        body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:VERT()?'9:16':'16:9'}}})})}
+        body:JSON.stringify({contents:[{role:'user',parts:[...(o.parts||[]),{text:prompt}]}],generationConfig:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:o.ar||(VERT()?'9:16':'16:9')}}})})}
       catch(e){clearTimeout(to);if(e&&e.name==='AbortError')throw {message:'그림 만들기가 2분 넘게 걸려서 멈췄어요. 다시 눌러 주세요.'};throw e}
       clearTimeout(to);let j={};try{j=await r.json()}catch{}
       if(r.ok){const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&x.inlineData.data);
@@ -4349,6 +4360,14 @@ document.querySelectorAll('nav.steps button').forEach(b=>b.onclick=()=>setStep(+
 /* 영상 목록·완성 영상 화면(board.js)에 넘겨주는 것들 */
 const withP=(p,fn)=>{const o=P;P=p;try{return fn()}finally{P=o}};
 SHNEW.init({esc,leave:async()=>{if(dirty)await saveNow();if(GDU)await Promise.race([GDS.sync(),sleep(8000)])}});
+{const find=id=>P&&P.id===id?P:lsGet()[id],edit=async(id,fn)=>{const p=find(id);if(!p)return;if(p===P){fn(P);touch();return}fn(p);p.updatedAt=Date.now();window.GDS&&GDS.poke()};
+D3.init({esc,ask,uid,idbGet,idbPut,krw:KRW_RATE,pk:()=>prjK||'-',find,edit,omni:omniRun,
+  img:async(t,o)=>{const u=o.ref&&await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.readAsDataURL(o.ref)}),m=u&&u.match(/^data:([^;]+);base64,(.*)$/);return illFetch(t,null,{ar:o.ar||'16:9',parts:m?[{inlineData:{mimeType:m[1],data:m[2]}}]:[]})},
+  dur:(p,s)=>withP(p,()=>D(s)),put:async p=>{lsGet()[p.id]=p;projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist();window.GDS&&GDS.poke()},
+  copyOf:id=>Object.values(lsGet()).filter(p=>p.d3&&p.d3.from===id&&!(p.flow||{}).hide).sort((a,b)=>b.updatedAt-a.updatedAt)[0]||null,
+  refresh:()=>step===0?BOARD.home():null,open:async id=>{if(await switchTo(id))setStep(3)},
+  clip:async(id,sid,blob,sec,credit)=>{const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
+    await edit(id,p=>{const s=p.scenes.find(x=>x.id===sid);if(!s)return;setMode(s,'video');s.cuts=[...(s.cuts||[]).filter(c=>!c.d3),{id:uid(),kind:'video',k,thumb:m.thumb||'',vd:m.vd||sec,start:0,end:null,kb:'none',from:'ai',ext:'mp4',nodl:true,d3:1,credit}];s.footOnly=true})}})}
 NBLOG.init({esc,ask,ban:k=>(chGet(k)||{}).ban||[],tone:k=>(chGet(k)||{}).tone||'',done:()=>HUB.redraw()});
 LAB.init({esc,toast,ask,get:p=>GDS.yt(p).catch(e=>{if(e&&e.scope)return YTUP.get(prjK,p);throw e})});
 COM.init({prj:()=>prjK,prjYt,prjDesc:k=>(chGet(k)||{}).desc||'',cid:()=>gGet().gdCid,esc,toast,vidTitle:id=>BOARD.vidTitle(id),
