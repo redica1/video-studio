@@ -303,7 +303,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 2px}
 
 /* ===== 세로 9:16 ===== */
 /* 한 화면: 왼쪽 장면 목록 · 가운데 큰 화면 · 오른쪽 세부 수정(이미지 추가를 누르면 캡처) */
-#v3.one{grid-template-columns:minmax(320px,400px) minmax(0,1fr) 340px}#v3.one .sumcard{display:contents}#v3.one .pvhd,#v3.one .pvls{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}#v3.one .pvhd{grid-column:1/-1;position:relative;padding:10px 16px}#v3.one .pvhd h2{display:inline;margin-right:10px}#v3.one #sumLine{display:inline}#v3.one #sumLong{display:inline-block;margin:0 0 2px!important}#v3.one .pvhd .btn{min-height:38px}#v3.one .pvls{padding:4px 12px 12px}#v3.one .pvset{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
+#v3.one{grid-template-columns:minmax(320px,400px) minmax(0,1fr) 340px}#v3.one .sumcard{display:contents}#v3.one .pvhd,#v3.one .pvls{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}#v3.one .pvhd{grid-column:1/-1;position:relative;padding:10px 16px}#v3.one .pvhd h2{display:inline;margin-right:10px}#v3.one #sumLine{display:inline}#v3.one #sumLong[hidden]{display:none}#v3.one #sumLong:not([hidden]){display:inline-block;margin:0 0 2px!important}#v3.one .pvhd .btn{min-height:38px}#v3.one .pvls{padding:4px 12px 12px}#v3.one .pvset{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
 /* 목소리 · 비용 · 말 빠르기 · 배경음은 한 줄 (목소리 기록만 아래 줄) */
 #v3.one .pvset .pvrate{flex-wrap:nowrap;gap:7px;white-space:nowrap}#v3.one .pvset .pvrate select{max-width:136px;padding:4px 6px}#v3.one .pvset #pvVSel{max-width:180px}#v3.one .pvset .pvrate .btn{padding-left:10px;padding-right:10px}#v3.one .pvset .pvrate input[type=range]{width:84px;min-width:60px}#v3.one .pvset .pvrate b{min-width:0}#v3.one .pvset #pvHistRow{order:9;flex-basis:100%}#v3.one .pvset #pvHistRow select{max-width:420px}#v3.one .pvset .pvcost .hint{display:none}
 @media(min-width:1500px){#v3.one .pvset{gap:0 30px}#v3.one .pvset .pvrate select{max-width:200px}#v3.one .pvset .pvrate input[type=range]{width:130px}}
@@ -1649,7 +1649,7 @@ function renderList(){
   const tot=P.scenes.reduce((a,s)=>a+D(s),0), long=P.scenes.map((s,i)=>[i,D(s)]).filter(x=>x[1]>LONG);
   $('sumLine').textContent=`장면 ${P.scenes.length}개 · 예상 ${Math.floor(tot/60)}분 ${Math.round(tot%60)}초${P.isSample?' · 지금은 예시 대본이에요':''}`;
   illGoUI();clipGoUI();renderPv();if(typeof capDraw==='function')try{capDraw()}catch{}sideDraw();oneSync();if(scrollY!==y0)scrollTo(0,y0);
-  $('sumLong').innerHTML=long.length?`<span class="warnt">${LONG}초 넘는 긴 장면 ${long.length}개 · ${long.map(x=>`${x[0]+1}번(${x[1].toFixed(0)}초)`).join(', ')}</span>`:'<span class="okline">긴 장면 없음</span>';
+  $('sumLong').innerHTML=long.length?`<span class="warnt">${LONG}초 넘는 긴 장면 ${long.length}개 · ${long.map(x=>`${x[0]+1}번(${x[1].toFixed(0)}초)`).join(', ')}</span>`:'';$('sumLong').hidden=!long.length;
 }
 
 /* 2단계 썸네일 */
