@@ -453,8 +453,8 @@ header #newP{flex:none}
 .stage.toon .frin.crop{left:0;top:0;transform-origin:0 0;transform:translate(var(--tnx,0px),var(--tny,0px)) scale(var(--tnz,1))}
 .stage.toon .frmid .imgw,.stage.toon .frmid .foot{background:transparent}
 .stage.toon .frtop{flex-direction:column;justify-content:flex-start;background:transparent;padding:0 40px}
-.stage.toon .frtop .frbr{color:#d8ffe6;font:400 46px/1.25 Jua,Pretendard,sans-serif;min-height:57px}
-.stage.toon .frtop .frt{color:#fff;font:400 calc(114px * var(--frk,1) * var(--frtk,1))/1.12 Jua,Pretendard,sans-serif;letter-spacing:0;white-space:nowrap}
+.stage.toon .frtop .frbr{color:#fff;font:400 54px/1.2 Jua,Pretendard,sans-serif;min-height:65px;margin-bottom:20px}
+.stage.toon .frtop .frt{color:#e0261b;-webkit-text-stroke:18px #fff;paint-order:stroke fill;font:400 calc(114px * var(--frk,1) * var(--frtk,1))/1.12 Jua,Pretendard,sans-serif;letter-spacing:0;white-space:nowrap}
 .stage.toon .frbot{background:transparent}
 .stage.toon .sub.fr{padding:0 120px;flex-direction:column;align-items:center;justify-content:flex-start}
 .stage.toon .sub.fr span{font:400 calc(100px * var(--subk,1))/1.13 Jua,Pretendard,sans-serif;text-wrap:balance;word-break:keep-all}
@@ -1143,7 +1143,7 @@ function toonFit(s){const [l,t,r,b]=TOPS[s.img&&s.img.k]||TN_BOX,z=Math.max(1,Ma
   return `--tnx:${x.toFixed(1)}px;--tny:${Math.min(0,Math.max(TN_M-1920*z,y)).toFixed(1)}px;--tnz:${z.toFixed(4)}`}
 const FR_TP=[['band','위 띠'],['overlay','화면 위에 겹치기'],['bottom','아래 띠'],['none','없음']],FR_SP=[['band','아래 띠'],['overlay','화면 위에 겹치기'],['mid','가운데'],['none','없음']];
 const frHtml=t=>esc(t||'').replace(/\{([^}]*)\}/g,'<em>$1</em>');
-function frGeo(){if(toonOn()){const f=frSt(),n=[...String(f.title||P.title||'').replace(/[{}]/g,'')].length;return `;--frt:${TN_T}px;--frm:${TN_M}px;--frb:${1920-TN_T-TN_M}px;--frmt:${TN_T}px;--frmh:${TN_M}px;--frml:0px;--frmr:0px;--frs:${(TN_M/1920).toFixed(4)};--frtt:72px;--frth:200px;--frst:${1338+(+f.sy||0)}px;--frsh:232px;--frtk:${Math.min(1,9/Math.max(1,n)).toFixed(3)}`}
+function frGeo(){if(toonOn()){const f=frSt(),n=[...String(f.title||P.title||'').replace(/[{}]/g,'')].length;return `;--frt:${TN_T}px;--frm:${TN_M}px;--frb:${1920-TN_T-TN_M}px;--frmt:${TN_T}px;--frmh:${TN_M}px;--frml:0px;--frmr:0px;--frs:${(TN_M/1920).toFixed(4)};--frtt:46px;--frth:230px;--frst:${1338+(+f.sy||0)}px;--frsh:232px;--frtk:${Math.min(1,9/Math.max(1,n)).toFixed(3)}`}
   const f=frSt(),tp=f.tpos||'band',sp=f.spos||'band',T=tp==='band'?500:0,SB=sp==='band'?380:0,TB=tp==='bottom'?420:0,B=SB+TB,M=1920-T-B,pad=f.card?44:0,mh=M-pad*2,mt=T+pad;
   const sh='0 4px 14px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.9)';
   const g={'--frt':T,'--frm':M,'--frb':B,'--frmt':mt,'--frmh':mh,'--frml':pad,'--frmr':f.card?40:0,'--frs':(mh/1920).toFixed(4)};
