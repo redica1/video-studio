@@ -133,6 +133,7 @@ function media(pk,yt){
   return `<section><h2>미디어</h2><ul class="bdset">
   ${site?setRow('사이트',`<a href="${esc(site)}" target="_blank" rel="noopener">${esc(dom)} ↗</a>`,go.site?`<button class="btn" type="button" data-hgo="${go.site}">사이트 설정</button>`:''):''}
   ${setRow('유튜브',yt?`<a href="https://www.youtube.com/channel/${esc(yt.id)}" target="_blank" rel="noopener">${esc(yt.name)} ↗</a>`:'연결 안 됨',`<button class="btn" type="button" data-yton>${yt&&!YS.need?'바꾸기':'유튜브 연결'}</button>`)}
+  ${window.HUB&&HUB.nums(pk)?setRow('광고 픽셀 · 방문 측정',`<span id="bdTag">${tagTx(HUB.nums(pk))}</span>`,'<a class="btn" href="https://tagmanager.google.com/" target="_blank" rel="noopener">태그 관리자 ↗</a>','설정과 전환은 구글 태그 관리자에서 해요. 여기서는 연결됐는지만 보여 줘요'):''}
   ${ig?setRow('인스타그램',`<a href="https://www.instagram.com/${esc(ig.n.replace(/^@/,''))}/" target="_blank" rel="noopener">${esc(ig.n)} ↗</a>`,go.insta?`<button class="btn" type="button" data-hgo="${go.insta}">연결 상태 보기</button>`:''):''}
   </ul></section>
   <section><h2>콘텐츠마다 올릴 곳</h2><ul class="bdset">
@@ -143,6 +144,19 @@ function media(pk,yt){
   </ul></section>
   <section><h2>만들 때 쓰는 기본값</h2><ul class="bdset">${setRow('말투 · 목소리 · 영상 종류',esc(X.prjSum(pk)||'아직 정하지 않았어요'),'<button class="btn" type="button" data-pset>고치기</button>',esc(X.prjDesc(pk)))}</ul></section>`;
 }
+const ERR={login:'허브에 아이디로 로그인하면 보여요.',link:'지오래빗과 먼저 연결해 주세요. 미디어 설정의 인스타그램 「연결 상태 보기」에서 한 번만 하면 돼요.'};
+function tagTx(o){if(o.err)return ERR[o.err]||'확인하지 못했어요';if(!o.d)return '확인하는 중이에요…';
+  const d=o.d;return !d.gtm?'연결 안 됨':d.tags==null?`태그 관리자 연결됨 (${esc(d.gtm)})`:d.tags.length?`연결됨 · ${d.tags.join(', ')}`:`태그 관리자만 연결됨 (${esc(d.gtm)})`}
+/* 인스타: 계정에 올라간 게시물 (최근 200개) */
+const IGK={reel:'릴스',card:'카드뉴스',video:'영상',photo:'사진'};let igN=10;
+function igStat(o){
+  if(o.err||o.d&&!o.d.insta)return `<p class="bdemp">${ERR[o.err]||'인스타 숫자를 불러오지 못했어요.'} <button class="btn" type="button" data-igre>다시 불러오기</button></p>`;
+  if(!o.d)return '<p class="bdemp">인스타 숫자를 불러오는 중이에요…</p>';
+  const l=[...o.d.insta.items].sort((a,b)=>((b.likes||0)+(b.comments||0))-((a.likes||0)+(a.comments||0))||(b.at>a.at?1:-1)),sum=k=>l.reduce((a,v)=>a+(v[k]||0),0),n=k=>l.filter(v=>v.kind===k).length;
+  if(!l.length)return '<p class="bdemp">아직 인스타에 올린 글이 없어요.</p>';
+  return `<dl class="bdnum">${[['게시물',l.length+'개'],['릴스 · 카드뉴스',`${n('reel')} · ${n('card')}`],['좋아요',num(sum('likes'))],['댓글',num(sum('comments'))]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+  <div class="bdtw"><table class="bdtb"><thead><tr><th scope="col">게시물</th><th scope="col">종류</th><th scope="col">올린 날</th><th scope="col">좋아요</th><th scope="col">댓글</th></tr></thead><tbody>${l.slice(0,igN).map(v=>`<tr><th scope="row">${/^https:\/\/www\.instagram\.com\//.test(v.url)?`<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title||'글 없음')}</a>`:esc(v.title||'글 없음')}</th><td>${IGK[v.kind]||''}</td><td>${v.at?day(v.at.replace(/([+-]\d\d)(\d\d)$/,'$1:$2')):''}</td><td>${v.likes==null?'–':num(v.likes)}</td><td>${v.comments==null?'–':num(v.comments)}</td></tr>`).join('')}</tbody></table></div>${l.length>igN?`<button class="btn bdmore" type="button" data-igmore>더 보기 ${l.length-igN}</button>`:''}`}
+function numsGo(force){const pk=X.prj(),o=window.HUB&&HUB.nums(pk,force);if(o&&o.run)o.run.then(()=>{if(X.prj()!==pk)return;statDraw();const t=$('bdTag');if(t)t.innerHTML=tagTx(o)})}
 let stN=10;
 function stat(pk){
   const go=window.HUB?HUB.media(pk):{},site=window.HUB&&HUB.site(pk),S=YS,yt=X.prjYt(pk);
@@ -155,6 +169,7 @@ function stat(pk){
     <div class="bdtw"><table class="bdtb"><thead><tr><th scope="col">영상</th><th scope="col">조회수</th><th scope="col">좋아요</th><th scope="col">댓글</th></tr></thead><tbody>${l.slice(0,stN).map(v=>`<tr><th scope="row"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a>${v.priv&&v.priv!=='public'?` <small>${pubOf(null,v)?pubOf(null,v)+' 공개 예약':v.priv==='private'?'비공개':'일부 공개'}</small>`:''}</th><td>${v.view==null?'–':num(v.view)}</td><td>${v.like==null?'–':num(v.like)}</td><td>${v.com==null?'–':num(v.com)}</td></tr>`).join('')}</tbody></table></div>${l.length>stN?`<button class="btn bdmore" type="button" data-stmore>더 보기 ${l.length-stN}</button>`:''}`:'<p class="bdemp">아직 유튜브에 올린 영상이 없어요.</p>';
   }
   return `<section><h2>유튜브 <small>지금까지 쌓인 숫자</small></h2>${y}</section>
+  ${(o=>o?`<section><h2>인스타그램 <small>${o.d&&o.d.insta&&o.d.insta.items.length>=200?'최근 200개':'지금까지 쌓인 숫자'}</small></h2>${igStat(o)}</section>`:'')(window.HUB&&HUB.nums(pk))}
   ${site?`<section><h2>사이트</h2>${go.stat?`<ul class="bdset">${setRow('방문 · 검색','방문자, 유입 경로, 많이 본 글, 구글·네이버 검색',`<button class="btn" type="button" data-hgo="${go.stat}">사이트 통계 보기</button>`)}</ul>`:'<p class="bdemp">이 사이트에는 아직 방문 통계가 없어요.</p>'}</section>`:''}`;
 }
 function statDraw(){const b=$('bdStat');if(b)b.innerHTML=stat(X.prj())}
@@ -190,7 +205,7 @@ async function home(){
   <section><h2>완성한 영상</h2>${done.length?`<ul class="bdl" data-done>${done.map(p=>row(p,nos.get(p.id))).join('')}</ul>`:'<p class="bdemp">완성한 영상이 여기에 모여요.</p>'}</section>
   ${hid.length?`<details class="bdhid"><summary>숨긴 영상 ${hid.length}편</summary><ul>${hid.map(p=>`<li data-id="${esc(p.id)}"><span>${esc(p.title||'제목 없음')}</span><button class="btn sm" data-b="unhide">다시 보이기</button></li>`).join('')}</ul></details>`:''}
   <div id="hubSrc"></div>`}`;
-  hub(at);
+  hub(at);if(at!=='make')numsGo();
   el.querySelectorAll('.bdrow').forEach(li=>{const p=LIST.find(x=>x.id===li.dataset.id),s=said(p)[0];if(s)X.thumb(li.querySelector('.stage'),p,s,li.querySelector('.bdth').clientWidth)});
   if(!asked){asked=true;readFinals()}
   ytLoad();
@@ -222,8 +237,8 @@ function homeEv(el){
   el.addEventListener('submit',async e=>{if(e.target.id!=='bdAdd')return;e.preventDefault();const i=$('bdNew'),v=i.value.trim();if(!v){i.focus();return}i.value='';i.blur();await addTopic(v);await home();$('bdNew').focus()});
   el.addEventListener('change',e=>{if(e.target.dataset.dest){X.setDest(X.prj(),[...el.querySelectorAll('[data-dest]:checked')].map(b=>b.dataset.dest));return}if(e.target.dataset.b!=='title')return;const p=LIST.find(x=>x.id===e.target.closest('[data-id]').dataset.id),v=e.target.value.trim();if(!v||!p)return;
     put(p,q=>{const w=q.wiz||{};if(w.src==='topic'&&(!w.topic||w.topic===q.title))w.topic=v;q.title=v})});
-  el.addEventListener('click',e=>{const t=e.target.closest('[data-ar]');if(t){arTab=t.dataset.ar;try{localStorage.setItem('vs.listAr',arTab)}catch{}t.blur();home().then(()=>{const b=el.querySelector(`[data-ar="${arTab}"]`);b&&b.focus({preventScroll:true})});return}{const g=e.target.closest('[data-tab]');if(g){tab=g.dataset.tab;stN=10;try{sessionStorage.setItem('vs.hub.tab',tab)}catch{}g.blur();home().then(()=>{const b=el.querySelector(`[data-tab="${tab}"]`);b&&b.focus({preventScroll:true})});return}}
-    {const g=e.target.closest('[data-hgo]');if(g){HUB.inside(g.dataset.hgo);return}}if(e.target.closest('[data-stmore]')){stN+=20;statDraw();return}if(e.target.closest('[data-ystat]')){YS.err=false;statDraw();ytLoad(true);return}if(e.target.closest('[data-new]'))X.newVideo();if(e.target.closest('[data-pset]'))X.prjOpen(X.prj());if(e.target.closest('[data-pnew]'))X.prjOpen('+new');const b=e.target.closest('[data-prj]');if(b)X.goHome(true,b.dataset.prj);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
+  el.addEventListener('click',e=>{const t=e.target.closest('[data-ar]');if(t){arTab=t.dataset.ar;try{localStorage.setItem('vs.listAr',arTab)}catch{}t.blur();home().then(()=>{const b=el.querySelector(`[data-ar="${arTab}"]`);b&&b.focus({preventScroll:true})});return}{const g=e.target.closest('[data-tab]');if(g){tab=g.dataset.tab;stN=igN=10;try{sessionStorage.setItem('vs.hub.tab',tab)}catch{}g.blur();home().then(()=>{const b=el.querySelector(`[data-tab="${tab}"]`);b&&b.focus({preventScroll:true})});return}}
+    {const g=e.target.closest('[data-hgo]');if(g){HUB.inside(g.dataset.hgo);return}}if(e.target.closest('[data-stmore]')){stN+=20;statDraw();return}if(e.target.closest('[data-igmore]')){igN+=20;statDraw();return}if(e.target.closest('[data-igre]')){numsGo(true);statDraw();return}if(e.target.closest('[data-ystat]')){YS.err=false;statDraw();ytLoad(true);return}if(e.target.closest('[data-new]'))X.newVideo();if(e.target.closest('[data-pset]'))X.prjOpen(X.prj());if(e.target.closest('[data-pnew]'))X.prjOpen('+new');const b=e.target.closest('[data-prj]');if(b)X.goHome(true,b.dataset.prj);const v=e.target.closest('button[data-nav]');if(v)X.goHome(v.dataset.nav==='list');
     if(e.target.closest('[data-yton]'))YTUP.connect(X.prj()).then(ok=>ok&&home().then(()=>ytLoad(true))).catch(x=>X.toast(x&&x.message||'유튜브에 연결하지 못했어요'))});
   const ytSave=async i=>{if(i._x)return;i._x=1;const v=i.value.trim(),y=i.closest('.bdyt'),p=LIST.find(x=>x.id===i.closest('[data-id]').dataset.id);
     const id=ytLink(v);if(v&&!id)X.toast('유튜브 영상 주소가 아니에요');
