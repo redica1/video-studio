@@ -674,14 +674,15 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=15"></script>
 <script src="quick.js?v=4"></script>
 <script src="hub.js?v=18"></script>
-<script src="board.js?v=36"></script>
+<script src="board.js?v=37"></script>
 <script src="thumb.js?v=11"></script>
 <script src="yt.js?v=18"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
 <script src="shnew.js?v=2"></script>
-<script src="d3.js?v=3"></script>
+<script src="drawp.js?v=1"></script>
+<script src="d3.js?v=4"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=2"></script>
@@ -1401,7 +1402,7 @@ function setStep(n){
   const from=step;if(n!==3){phFrom=null;pvStopAll()}
   if(step===5&&n!==5)BOARD.leave();
   if(n>0&&P&&!P.isSample)setPrj(prjOf(P));
-  $('d3Go').hidden=!(n===3&&P&&(P.m3||P.d3));step=n; playing=false;setTimeout(pushRoute,0);$('capLink').style.display=n===2||n===3?'inline-flex':'none';document.body.classList.toggle('athome',n===0);scnLay();
+  $('d3Go').hidden=!(n===3&&P&&(P.m3||P.d3&&!P.d3.one));step=n; playing=false;setTimeout(pushRoute,0);$('capLink').style.display=n===2||n===3?'inline-flex':'none';document.body.classList.toggle('athome',n===0);scnLay();
   document.querySelectorAll('nav.steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.step===({2:3,5:4}[n]||n)));
   ['v0','v1','v2','v3','v4','v5'].forEach((v,i)=>$(v).classList.toggle('on',i===n));document.body.classList.toggle('st2',n===2);playTo=null;setTimeout(upToLbl,0);
   $('exTabs').hidden=n!==4&&n!==5;$('exTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ex===n));
@@ -1806,7 +1807,7 @@ function renderInsp(){bgmSels();if(step!==2&&!ONE())return;inspS=cur();
   $('insp').innerHTML=`
   <div class="row" style="justify-content:space-between"><h2>장면 ${sel+1}</h2><div class="row"><button class="btn sm" id="prevS" aria-label="이전 장면">←</button><button class="btn sm" id="nextS" aria-label="다음 장면">→</button></div></div>
   <label class="f" for="vbTx">바이브로 고치기</label><textarea id="vbTx" rows="2" placeholder="예: 검색창을 보여 주고 배경은 흰색으로">${esc(s.req||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn pri grow" id="vbGo"${pvBusy.has(s)||!String(s.req||'').trim()?' disabled':''}>${pvBusy.has(s)?'고치는 중…':'고치기'}</button>${s.pre?'<button class="btn" id="vbUn">되돌리기</button>':''}</div>${setUI(s)}
-  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k}">${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">소재 보관함에서 가져오기</button><a class="btn sm grow" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center">모바일 캡처</a></div>
+  <label class="f">이 장면 화면</label><div class="chips">${MODES.map(([k,n])=>`<button class="chip" data-mode="${k}" aria-pressed="${modeOf(s)===k&&!(k==='video'&&is3c(s))}">${n}</button>`).join('')}<button class="chip" data-d3one aria-pressed="${is3c(s)}">3D</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="modeAll">모든 장면을 「${(MODES.find(x=>x[0]===modeOf(s))||[])[1]}」으로</button></div><label class="f" for="wkQ">명화 찾기 <span class="hint" style="margin:0">· 위키미디어</span></label><div class="row"><input type="text" id="wkQ" class="grow" placeholder="예: 별이 빛나는 밤, Wheatfield with Crows" autocomplete="off"><button class="btn sm pri" id="wkGo">찾기</button></div><div class="row" style="margin-top:6px"><button class="btn sm grow" id="filmOpen">소재 보관함에서 가져오기</button><a class="btn sm grow" href="mobile.html" target="vscap" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center">모바일 캡처</a></div>
   ${modeOf(s)==='video'?`<hr>${cutsInsp(s)}${s.footOnly||media!=='motion'?'':`<label class="f">얹을 글자 화면</label>${tplPick(s,c)}`}`:media==='motion'?`${catBox(s)}<label class="f">화면 종류</label>
   ${tplPick(s,c)}
   <label class="f">배경 사진</label><div class="row"><label class="btn sm" for="fld-bgimg" style="cursor:pointer">${s.bgImg?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-bgimg" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="bgDrive">드라이브에서 찾기</button>${s.bgImg?'<button class="btn sm ghost" id="bgDel">빼기</button>':''}</div>
@@ -1964,6 +1965,7 @@ insp.addEventListener('click',e=>{
   if(b.id==='catGo'){catMake(b,'');return}
   if(b.id==='catRe'){const v=($('catFix')||{}).value||'';if(!v.trim()){toast('고칠 점을 적어 주세요');return}catMake(b,v.trim());return}
   if(b.id==='catUndo'){const c=s.cat;if(c&&c.prev){s.cat={...c,code:c.prev,prev:c.code};changed(true);t=0;playing=true;toast('이전 버전으로 바꿨어요')}return}
+  if(b.dataset.d3one!=null){if(!narNorm(s)){toast('이 장면의 내레이션을 먼저 적어 주세요');return}D3.one(P,s.id);return}
   if(b.dataset.mode){if(setMode(s,b.dataset.mode)){changed(true);thLabel();t=0;playing=true}return}
   if(b.id==='wkGo'){wkFind($('wkQ').value);return}
   if(b.id==='filmOpen'){if(window.filmOpen)filmOpen();return}
@@ -2151,6 +2153,7 @@ let ytEd=null;
 function ytEdInit(){const el=$('cutYt');if(!el)return;const c=(cur().cuts||[])[cutSel];if(!c||c.kind!=='youtube')return;
   try{ytEd&&ytEd.destroy&&ytEd.destroy()}catch{}ytEd=null;
   ytApi().then(()=>{if(!document.body.contains(el))return;ytEd=new YT.Player(el,{videoId:c.yt,playerVars:{start:Math.floor(+c.start||0),playsinline:1,rel:0,modestbranding:1,...YT_NOCC},events:{onReady:e=>ytNoCC(e.target),onStateChange:e=>{if(e.data===1)ytNoCC(e.target)},onApiChange:e=>ytNoCC(e.target)}})}).catch(()=>{el.textContent='유튜브 플레이어를 불러오지 못했어요'})}
+const is3c=s=>(s.cuts||[]).some(c=>c.d3||c.dp);
 const hasCuts=s=>!!(s&&s.cuts&&s.cuts.length);
 /* 장면 화면: 템플릿 · 사진 · 영상 중 하나 */
 const MODES=[['tpl','템플릿'],['photo','사진'],['video','영상']];
@@ -4366,14 +4369,24 @@ $('d3Go').onclick=()=>D3.open(P);
 SHNEW.init({esc,cur:()=>P.id,mark3:()=>{P.m3=1;touch()},blank3:k=>newBlank('9:16',k||prjK),to3:id=>{const p=P.id===id?P:lsGet()[id];if(p)D3.open(p)},
   shorts:async k=>(await listProjects()).filter(p=>p.ar==='9:16'&&prjOf(p)===(k||'-')&&!p.d3&&!p.m3&&!(p.flow||{}).hide&&(p.scenes||[]).some(s=>String(s.narration||'').trim())).sort((a,b)=>b.updatedAt-a.updatedAt),leave:async()=>{if(dirty)await saveNow();if(GDU)await Promise.race([GDS.sync(),sleep(8000)])}});
 {const find=id=>P&&P.id===id?P:lsGet()[id],edit=async(id,fn)=>{const p=find(id);if(!p)return;if(p===P){fn(P);touch();return}fn(p);p.updatedAt=Date.now();window.GDS&&GDS.poke()};
-D3.init({esc,ask,uid,idbGet,idbPut,krw:KRW_RATE,pk:()=>prjK||'-',find,edit,omni:omniRun,
+const picOf=s=>{const c=(s.cuts||[])[0];if(c&&c.kind==='image'&&(c.k||c.url)&&c.from!=='ai')return {k:c.k,url:c.url,thumb:c.thumb,credit:c.credit,link:c.link,from:c.from,title:c.title};return modeOf(s)==='photo'&&s.media!=='ai'&&s.img&&(s.img.k||s.img.url)?{k:s.img.k,url:s.img.url,credit:s.img.cap||'',from:'file'}:null};
+const D3X={esc,ask,uid,idbGet,idbPut,krw:KRW_RATE,pk:()=>prjK||'-',find,edit,omni:omniRun,
   img:async(t,o)=>{const u=o.ref&&await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.readAsDataURL(o.ref)}),m=u&&u.match(/^data:([^;]+);base64,(.*)$/);return illFetch(t,null,{ar:o.ar||'16:9',parts:m?[{inlineData:{mimeType:m[1],data:m[2]}}]:[]})},
   dur:(p,s)=>withP(p,()=>D(s)),put:async p=>{lsGet()[p.id]=p;projects.push({id:p.id,title:p.title,updatedAt:p.updatedAt,ar:p.ar});refreshPlist();window.GDS&&GDS.poke()},
   copyOf:id=>Object.values(lsGet()).filter(p=>p.d3&&p.d3.from===id&&!(p.flow||{}).hide).sort((a,b)=>b.updatedAt-a.updatedAt)[0]||null,
   refresh:()=>step===0?BOARD.home():null,closed:id=>{if(step===3&&P.id===id)setStep(3)},
-  drop:p=>p.scenes.forEach(s=>{if(!(s.cuts||[]).some(c=>c.d3))return;s.cuts=s.cuts.filter(c=>!c.d3);if(!s.cuts.length){setMode(s,'tpl');delete s._cuts;s.footOnly=false}}),open:async id=>{if(await switchTo(id))setStep(3)},
+  /* 원본 그림: 장면에 든 사진(AI 그림은 빼요). 그대로 쓰거나 그리는 과정의 재료로 써요 */
+  pic:picOf,pics:p=>{const m=new Map();p.scenes.forEach(s=>{const x=picOf(s);if(x&&!m.has(x.k||x.url))m.set(x.k||x.url,x)});return [...m.values()]},
+  picBlob:async x=>{const r=x.k&&await idbGet(x.k);if(r&&r.blob)return r.blob;const b=x.url&&await srcBlob(x).catch(()=>null);if(b)return b;throw {message:'원본 그림 파일을 받지 못했어요. 「내 파일에서 고르기」로 넣어 주세요'}},
+  wiki:async q=>{if(/[가-힣]/.test(q))try{const o=await ask(`위키미디어 커먼즈에서 그림을 찾을 영어 검색어 하나만 만들어 줘. 작품이면 영어 정식 작품명과 작가 이름. 찾는 것: ${q}\nJSON 하나만 출력: {"q":"..."}`);if(o&&o.q)q=String(o.q).trim()}catch{}return (await provSearch('wki',q,1)).filter(x=>x.url)},
+  stash:async f=>{const {blob,thumb}=await imgBlobs(f),k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);return {k,thumb,from:'file',credit:'내 파일 · '+f.name,title:f.name}},
+  orig:async(id,sid,x)=>{const b=x.k&&await idbGet(x.k),{blob,thumb}=await imgBlobs(b&&b.blob||await srcBlob(x)||(()=>{throw {message:'원본 그림 파일을 받지 못했어요. 「내 파일에서 고르기」로 넣어 주세요'}})()),k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);
+    await edit(id,p=>{const s=p.scenes.find(y=>y.id===sid);if(!s)return;setMode(s,'video');s.cuts=[{id:uid(),kind:'image',k,thumb,kb:'in',fit:'contain',from:x.from||'file',credit:x.credit||'원본 그림',...(x.link?{link:x.link}:{})}];s.footOnly=true})},
+  drawn:async(id,sid,blob,sec,x)=>{const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const b=await imgBlobs(await D3X.picBlob(x));
+    await edit(id,p=>{const s=p.scenes.find(y=>y.id===sid);if(!s)return;setMode(s,'video');s.cuts=[{id:uid(),kind:'video',k,thumb:b.thumb,vd:sec,start:0,end:null,kb:'none',fit:'contain',ext:'mp4',nodl:true,dp:1,sync:1,from:x.from||'file',credit:x.credit||'원본 그림',...(x.link?{link:x.link}:{})}];s.footOnly=true})},
+  drop:p=>p.scenes.forEach(s=>{if(!is3c(s))return;s.cuts=s.cuts.filter(c=>!c.d3&&!c.dp);if(!s.cuts.length){setMode(s,'tpl');delete s._cuts;s.footOnly=false}}),open:async id=>{if(await switchTo(id))setStep(3)},
   clip:async(id,sid,blob,sec,credit,part=0)=>{const k='c'+uid();await idbPut(k,{blob});MURL[k]=URL.createObjectURL(blob);const m=await vidThumb(MURL[k])||{};
-    await edit(id,p=>{const s=p.scenes.find(x=>x.id===sid);if(!s)return;setMode(s,'video');s.cuts=[...(s.cuts||[]).filter(c=>c.d3&&c.d3!==part+1),{id:uid(),kind:'video',k,thumb:m.thumb||'',vd:m.vd||sec,start:0,end:null,kb:'none',from:'ai',ext:'mp4',nodl:true,d3:part+1,sync:1,credit}].sort((a,b)=>a.d3-b.d3);s.footOnly=true})}})}
+    await edit(id,p=>{const s=p.scenes.find(x=>x.id===sid);if(!s)return;setMode(s,'video');s.cuts=[...(s.cuts||[]).filter(c=>c.d3&&c.d3!==part+1),{id:uid(),kind:'video',k,thumb:m.thumb||'',vd:m.vd||sec,start:0,end:null,kb:'none',from:'ai',ext:'mp4',nodl:true,d3:part+1,sync:1,credit}].sort((a,b)=>a.d3-b.d3);s.footOnly=true})}};D3.init(D3X)}
 NBLOG.init({esc,ask,ban:k=>(chGet(k)||{}).ban||[],tone:k=>(chGet(k)||{}).tone||'',done:()=>HUB.redraw()});
 LAB.init({esc,toast,ask,get:p=>GDS.yt(p).catch(e=>{if(e&&e.scope)return YTUP.get(prjK,p);throw e})});
 COM.init({prj:()=>prjK,prjYt,prjDesc:k=>(chGet(k)||{}).desc||'',cid:()=>gGet().gdCid,esc,toast,vidTitle:id=>BOARD.vidTitle(id),

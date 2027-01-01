@@ -115,12 +115,12 @@ const len=p=>{const f=finalOf(p);if(f&&!f.d)return '';const s=f?f.d:X.total(p);r
 const bar=st=>`<ol class="bdst" aria-label="진행 단계">${STAGES.map((n,i)=>{const k=st>=4||i<(st===3?3:st)?'done':i===Math.min(st,3)?'now':'';return `<li class="${k}"${k==='now'?' aria-current="step"':''}>${n}</li>`}).join('')}</ol>`;
 /* 콘텐츠 종류 표시: 목록 맨 앞에 */
 /* 3D 숏츠: 3D로 쓰기 시작했거나(m3) 3D로 바꾼 복사본(d3) */
-const is3=p=>!!(p.m3||p.d3),need3=p=>!!(p.m3&&!p.d3&&said(p).length);let tyF='';try{tyF=sessionStorage.getItem('vs.hub.ty')||''}catch{}
+const is3=p=>!!(p.m3||p.d3&&!p.d3.one),need3=p=>!!(p.m3&&!p.d3&&said(p).length);let tyF='';try{tyF=sessionStorage.getItem('vs.hub.ty')||''}catch{}
 const kindOf=p=>p.ar==='9:16'&&is3(p)?'<span class="bdk t3">3D 숏츠</span>':p.ar==='9:16'?'<span class="bdk s">숏츠</span>':'<span class="bdk l">롱폼</span>';
 function row(p,no){
   const up=(upOf(p)||!!(p.ig&&p.ig.reel))&&stageOf(p)<4,st=up?4:stageOf(p),n=memos(p),[tx,bt]=up?[n?`고칠 점 ${n}개를 남겨 두었어요`:'','장면 보기']:todo(p);
   return `<li class="bdrow" data-id="${esc(p.id)}"${no?' data-done':''}><button class="bdth" data-b="open" aria-label="${esc(p.title||'제목 없음')} 열기"><span class="stage"></span></button>
-  <div class="bdtx"><h3>${kindOf(p)}<span class="bdk ${no?'dn">제작완료':'ig">제작중'}</span>${no?`<span class="bdn">${no}</span>`:''}${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p>${window.D3&&said(p).length&&!(need3(p)&&st<4)?`<button type="button" class="bd3" data-b="d3">${p.d3?'3D 작업 이어 하기':p.m3?'3D 만들기':'3D로 바꾸기'}</button>`:''}</div>
+  <div class="bdtx"><h3>${kindOf(p)}<span class="bdk ${no?'dn">제작완료':'ig">제작중'}</span>${no?`<span class="bdn">${no}</span>`:''}${esc(p.title||'제목 없음')}</h3><p class="bdmt">${[said(p).length?`장면 ${p.scenes.length}개`:'',len(p),day(p.updatedAt)].filter(Boolean).join(' · ')}</p>${bar(st)}<p class="bdyt">${ytLine(p)}</p>${window.D3&&said(p).length&&!(need3(p)&&st<4)?`<button type="button" class="bd3" data-b="d3">${p.d3&&!p.d3.one?'3D 작업 이어 하기':p.m3?'3D 만들기':'3D로 바꾸기'}</button>`:''}</div>
   <div class="bddo"><p class="${n||st<4?'hot':''}">${tx}</p><div class="row"><button class="btn${st<4||n?' pri':''}" data-b="go">${bt}</button><button class="btn ghost sm" data-b="hide" title="목록 아래 「숨긴 영상」으로 옮겨요. 지워지지 않아요">숨기기</button></div></div></li>`;
 }
 function topicRow(p,i,n){
