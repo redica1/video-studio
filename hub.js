@@ -153,6 +153,7 @@ const NUM={};
 function nums(pk,go){
   const S=(SITE[pk]||{}).in;if(!S||!S.insta)return null;const o=NUM[pk]||(NUM[pk]={at:0,run:null,d:null,err:''});
   if(!o.run&&go&&(go==='force'||Date.now()-o.at>6e5))o.run=(async()=>{
+    await null; /* 바로 실패해도 o.run 이 정해진 뒤에 비우게 */
     try{const ses=window.GDS&&GDS.session();if(!ses)throw 'login';
       const r=await fetch(S.insta,{headers:{Authorization:'Bearer '+ses},signal:AbortSignal.timeout(30000)}),j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw j.error||'server';
       /* 태그 관리자 안에 무엇이 들어 있는지: 공개된 gtm.js 를 읽어 봐요 */
