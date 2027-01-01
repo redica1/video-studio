@@ -1,7 +1,7 @@
 /* 네이버 블로그용: 지오래빗 글을 네이버 블로그에 올릴 글로 다시 써요 (그대로 옮기면 같은 글로 보여요)
    - 글과 카드 사진은 zeorabbit.com/api/hub/post 에서 받아요 (공개된 것만)
    - 사장님 경험은 AI가 지어내지 않고 빈칸으로 둬요. 비워 두면 그 자리는 빼고 복사해요
-   - 네이버는 밖에서 글을 올리는 길이 없어서 복사해 붙여 넣고, 올린 주소를 적어 두면 「올라감」이 돼요
+   - 네이버는 밖에서 글을 올리는 길이 없어서 복사해 붙여 넣고, 올린 주소를 적어 두면 「등록」이 돼요
    - 쓴 글은 드라이브 설정과 함께 다른 컴퓨터에도 가요 (gdsync SKEYS). 내 컴퓨터에서 넣은 사진은 창을 새로 열면 다시 넣어야 해요 */
 (()=>{
 const Z='https://zeorabbit.com',K='vs.hub.naver',EXP='[사장님 경험]';
@@ -105,7 +105,7 @@ function draw(){
    <label>본문<textarea rows="18" data-f="body"${d}>${esc(o.body)}</textarea></label>
    <label>해시태그<input type="text" data-f="tags" value="${esc(o.tags||'')}"${d}></label><ul id="nbChk"></ul></div>`:''}</section>
   ${o.body?`<section><h3>3. 네이버에 올리기</h3><div class="row"><button class="btn" type="button" data-nb="ct"${d}>제목 복사</button><button class="btn pri" type="button" data-nb="cb"${d}>본문 복사</button><button class="btn" type="button" data-nb="pics"${a.sel.length&&!a.busy?'':' disabled'}>사진 ${a.sel.length}장 받기</button><a class="btn" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener">네이버 글쓰기 ↗</a></div></section>`:''}
-  <section><h3>올린 주소</h3><form class="nbu"><input type="url" aria-label="네이버 블로그에 올린 글 주소" placeholder="https://blog.naver.com/…" value="${esc(o.url||'')}"><button class="btn">저장</button></form>${o.url?`<p class="nbok"><a href="${esc(o.url)}" target="_blank" rel="noopener">✓ 네이버 블로그에 올라감 ↗</a></p>`:''}</section>`;chk(a)}
+  <section><h3>올린 주소</h3><form class="nbu"><input type="url" aria-label="네이버 블로그에 올린 글 주소" placeholder="https://blog.naver.com/…" value="${esc(o.url||'')}"><button class="btn">저장</button></form>${o.url?`<p class="nbok"><a href="${esc(o.url)}" target="_blank" rel="noopener">네이버 블로그에 등록 ↗</a></p>`:''}</section>`;chk(a)}
 function mount(){
   if(dlg)return;
   document.head.insertAdjacentHTML('beforeend',`<style>dialog#nbDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(820px,95vw);max-height:92vh;padding:0 20px 20px}dialog#nbDlg::backdrop{background:rgba(0,0,0,.5)}.nbh{position:sticky;top:0;z-index:1;padding:20px 0 10px;background:var(--panel)}.nbh>div{display:flex;justify-content:space-between;align-items:center}#nbDlg h2{margin:0;font-size:20px}#nbN{margin:6px 0 0;font-size:16px;color:var(--mute)}#nbMsg{margin:8px 0 0;font-size:15px;font-weight:700}#nbMsg:empty{display:none}#nbDlg h3{margin:0 0 10px;font-size:17px}#nbDlg h4{margin:14px 0 8px;font-size:15px}#nbDlg small{font-weight:400;font-size:14px;color:var(--mute);margin-left:6px}#nbDlg section{margin-top:22px}#nbDlg a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
@@ -114,7 +114,7 @@ function mount(){
   dlg=document.createElement('dialog');dlg.id='nbDlg';dlg.setAttribute('aria-labelledby','nbT');
   dlg.innerHTML='<div class="nbh"><div><h2 id="nbT">네이버 블로그용 만들기</h2><button class="btn" type="button" data-nb="close">닫기</button></div><p id="nbN"></p><p id="nbMsg" role="status"></p></div><div id="nbBody"></div>';document.body.append(dlg);
   dlg.addEventListener('close',()=>X.done());
-  dlg.addEventListener('submit',e=>{e.preventDefault();const u=e.target.querySelector('input').value.trim();if(u&&!urlOk(u)){at.msg='네이버 블로그 글 주소가 아니에요. 글을 연 화면의 주소를 넣어 주세요';say(at);return}put(at,{url:u});at.msg=u?'올라간 것으로 표시했어요':'주소를 지웠어요';draw()});
+  dlg.addEventListener('submit',e=>{e.preventDefault();const u=e.target.querySelector('input').value.trim();if(u&&!urlOk(u)){at.msg='네이버 블로그 글 주소가 아니에요. 글을 연 화면의 주소를 넣어 주세요';say(at);return}put(at,{url:u});at.msg=u?'등록으로 표시했어요':'주소를 지웠어요';draw()});
   dlg.addEventListener('input',e=>{const f=e.target.dataset.f;if(f){put(at,{[f]:e.target.value});chk(at);if(f==='title')dlg.querySelectorAll('[data-nbt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nbt===e.target.value))}});
   dlg.addEventListener('change',e=>{const t=e.target,a=at;if(t.dataset.nb==='card'){a.cid=+t.value;draw();$('[data-nb=card]').focus()}
     else if(t.dataset.nb==='file'){for(const f of t.files)if(f.type.startsWith('image/')){const i={url:URL.createObjectURL(f),blob:f,text:f.name.replace(/\.\w+$/,'')};(a.mine=a.mine||[]).push(i);a.sel.push(i)}draw()}});
