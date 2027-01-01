@@ -156,7 +156,7 @@ function igStat(o){
   if(!l.length)return '<p class="bdemp">아직 인스타에 올린 글이 없어요.</p>';
   return `<dl class="bdnum">${[['게시물',l.length+'개'],['릴스 · 카드뉴스',`${n('reel')} · ${n('card')}`],['좋아요',num(sum('likes'))],['댓글',num(sum('comments'))]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
   <div class="bdtw"><table class="bdtb"><thead><tr><th scope="col">게시물</th><th scope="col">종류</th><th scope="col">올린 날</th><th scope="col">좋아요</th><th scope="col">댓글</th></tr></thead><tbody>${l.slice(0,igN).map(v=>`<tr><th scope="row">${/^https:\/\/www\.instagram\.com\//.test(v.url)?`<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title||'글 없음')}</a>`:esc(v.title||'글 없음')}</th><td>${IGK[v.kind]||''}</td><td>${v.at?day(v.at.replace(/([+-]\d\d)(\d\d)$/,'$1:$2')):''}</td><td>${v.likes==null?'–':num(v.likes)}</td><td>${v.comments==null?'–':num(v.comments)}</td></tr>`).join('')}</tbody></table></div>${l.length>igN?`<button class="btn bdmore" type="button" data-igmore>더 보기 ${l.length-igN}</button>`:''}`}
-function numsGo(force){const pk=X.prj(),o=window.HUB&&HUB.nums(pk,force);if(o&&o.run)o.run.then(()=>{if(X.prj()!==pk)return;statDraw();const t=$('bdTag');if(t)t.innerHTML=tagTx(o)})}
+function numsGo(force){const pk=X.prj(),o=window.HUB&&HUB.nums(pk,force?'force':'go');if(o&&o.run)o.run.then(()=>{if(X.prj()!==pk)return;statDraw();const t=$('bdTag');if(t)t.innerHTML=tagTx(o)})}
 let stN=10;
 function stat(pk){
   const go=window.HUB?HUB.media(pk):{},site=window.HUB&&HUB.site(pk),S=YS,yt=X.prjYt(pk);
