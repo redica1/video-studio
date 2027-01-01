@@ -2072,7 +2072,8 @@ document.addEventListener('keydown',e=>{
 const ILLS=[['line','선 일러스트','minimalist black ink line-art illustration, clean hand-drawn outlines, plain white background, mostly black and white with a few accents in ACC, friendly people, Korean characters'],
  ['flat','플랫 일러스트','modern flat vector illustration, soft simple shapes, plain light background, limited palette with ACC as the main accent color, friendly Korean characters'],
  ['soft3d','귀여운 3D','cute soft 3D clay render illustration, rounded shapes, pastel lighting, plain light background, ACC as the accent color, friendly Korean characters'],
- ['photo','사진처럼','natural realistic photo, soft daylight, shallow depth of field, Korean people and places, clean composition with space around the subject']];
+ ['photo','사진처럼','natural realistic photo, soft daylight, shallow depth of field, Korean people and places, clean composition with space around the subject'],
+ ['water','수채화 애니','hand-painted watercolor anime illustration, thin clean ink outlines, simple clear colors on the characters, soft watercolor washes in the background with a few short visible brush strokes, warm lamplight, gentle everyday mood, original Korean characters']];
 const IMGURL={};
 /* 휴대폰 틀 자리 [왼쪽,위,너비,높이]: 사진 비율대로, 너무 넓거나 좁으면 휴대폰 비율까지만 */
 const telBox=s=>{const v=VERT(),h=v?1120:830,w=Math.round(h*Math.min(.62,Math.max(.42,+(s.img&&s.img.ar)||390/844)));return [Math.round((SW()-w)/2),v?210:44,w,h]};
