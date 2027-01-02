@@ -2013,8 +2013,8 @@ async function putImage(file,key='img'){
   const s=cur(); if(!file) return;
   if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){toast('PNG, JPG, WEBP, GIF 이미지만 올릴 수 있어요');return}
   toast('이미지를 올리는 중이에요…');
-  try{const as=await claude.use('assets');if(as){const r=await as.upload(file);s[key]={id:r.id,url:r.url};changed(true);toast('이미지를 넣었어요');return}}catch(e){if(e&&e.code==='unsupported_type'){toast(e.message);return}}
-  try{const bm=await createImageBitmap(file),sc=Math.min(1,1280/bm.width),cv=document.createElement('canvas');cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);s[key]={url:cv.toDataURL('image/jpeg',.8)};changed(true);toast('이미지를 넣었어요 (이 프로젝트 안에 작게 저장)')}catch{toast('이미지를 읽지 못했어요')}
+  try{const as=await claude.use('assets');if(as){const r=await as.upload(file);if(key==='img')delete s.imgEnd;s[key]={id:r.id,url:r.url};changed(true);toast('이미지를 넣었어요');return}}catch(e){if(e&&e.code==='unsupported_type'){toast(e.message);return}}
+  try{const bm=await createImageBitmap(file),sc=Math.min(1,1280/bm.width),cv=document.createElement('canvas');cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);if(key==='img')delete s.imgEnd;s[key]={url:cv.toDataURL('image/jpeg',.8)};changed(true);toast('이미지를 넣었어요 (이 프로젝트 안에 작게 저장)')}catch{toast('이미지를 읽지 못했어요')}
 }
 const insp=$('insp');
 function changed(full){
@@ -2047,7 +2047,7 @@ insp.addEventListener('change',e=>{
   else if(el.id==='fld-end'){s.endAsk=el.value;touch()}
   else if(el.id==='i2vTx'){s.i2v=el.value;touch()}
   else if(el.id==='i2vSec'){s.i2vSec=+el.value;const b=$('i2vGo');if(b)b.textContent=`영상 만들기 · ${won(I2V_RATE*s.i2vSec)}`;touch()}
-  else if(el.id==='imgFrom'&&el.value!==''){const src=P.scenes[+el.value];if(src&&src.img){s.img=JSON.parse(JSON.stringify(src.img));if(s.imgFit==null&&src.imgFit)s.imgFit=src.imgFit;changed(true);thLabel();t=0;playing=true;toast(`${+el.value+1}번 장면 사진을 가져왔어요. 움직임은 이 장면에서 따로 정해요`)}}
+  else if(el.id==='imgFrom'&&el.value!==''){const src=P.scenes[+el.value];if(src&&src.img){delete s.imgEnd;s.img=JSON.parse(JSON.stringify(src.img));if(s.imgFit==null&&src.imgFit)s.imgFit=src.imgFit;changed(true);thLabel();t=0;playing=true;toast(`${+el.value+1}번 장면 사진을 가져왔어요. 움직임은 이 장면에서 따로 정해요`)}}
   else if(el.id==='fld-font'){s.style.font=el.value;changed()}
   else if(el.id==='fld-mo'){s.style.motion=el.value;t=0;playing=true;mountMain();touch()}
   else if(el.id==='fld-zoom'){s.style.zoom=el.checked;changed()}
@@ -2101,7 +2101,7 @@ insp.addEventListener('click',e=>{
     if(k==='motion'){s.media='motion';s.tpl=s._mtpl&&TPL[s._mtpl]?s._mtpl:'title';s.f={...TPL[s.tpl].d,...(s._mf||{})}}
     else{if(was==='motion'){s._mtpl=s.tpl;s._mf=s.f}s.media=k;s.tpl='image';s.f={caption:s.f&&s.f.caption||''}}
     changed(true);thLabel();t=0;playing=true}
-  else if(b.id==='imgDel'){s.img=null;changed(true)}
+  else if(b.id==='imgDel'){s.img=null;delete s.imgEnd;changed(true)}
   else if(b.dataset.ifit){s.imgFit=['card','phone'].includes(b.dataset.ifit)?b.dataset.ifit:'cover';changed(true);t=0;playing=true}
   else if(b.dataset.mvp!=null){const v={...MV_PRE[+b.dataset.mvp][1]};mvSet(b.dataset.mvk,v,true)}
   else if(b.id==='ill1'){makeIlls([s],b)}
@@ -2708,8 +2708,14 @@ let illBusy=false;
 /* 아직 그림이 없는 장면만 한 번에 */
 const illLeft=()=>P.scenes.filter(x=>x.media==='ai'&&!imgSrc(x)&&!(x.img&&x.img.k));
 function illGoUI(){const b=$('illGo');if(!b||illBusy)return;const n=illLeft().length;b.hidden=!n;b.textContent=`남은 그림 ${n}장 만들기 · 약 ${(n*100).toLocaleString()}원`}
+/* 사람이 나오는 그림을 기준 인물 없이 그리면 장면마다 얼굴이 달라져요. 첫 인물 그림 한 장은 그냥 그려요 */
+const hasFolk=s=>/\b(men|man|women|woman|people|person|boys?|girls?|child(ren)?|kids?|couple|owners?|soldiers?|customers?|chef|staff|family|he|she|they)\b|사람|사장|손님|군인|직원|남자|여자|부부|아이|가족|학생/i.test(String(s.imgPrompt||s.narration||'').replace(/\b(no|without( any)?)( \w+)? (people|person|players?|customers?)\b|\bnobody\b/gi,''));
+const noRef=list=>{if(P.ref&&P.ref.k)return false;const f=list.filter(hasFolk);return f.length>1||f.length===1&&P.scenes.some(x=>x!==f[0]&&x.media==='ai'&&x.img&&x.img.k&&hasFolk(x))};
+/* 시작 그림이 바뀌면 옛날 끝 그림은 빼고 앞 그림과 함께 남겨요 */
+function newStart(s,k){const old=s.img&&s.img.k;if(old&&old!==k)s.imgPrev={k:old,...(s.imgEnd?{end:s.imgEnd}:{})};delete s.imgEnd}
 async function makeIlls(list,btn){
   if(illBusy)return;list=list.filter(x=>(x.media||'motion')==='ai');if(!list.length){toast('그림이 필요한 장면이 없어요. 장면의 표현 방식을 「AI 이미지」로 바꾸면 그림을 만들 수 있어요');return}
+  if(noRef(list)&&!confirm('기준 인물이 꺼져 있어요. 장면마다 얼굴이 달라질 수 있어요.\n그래도 그림을 만들까요?'))return;
   illBusy=true;const lbl=btn&&btn.innerHTML,pid=P.id;if(btn)btn.disabled=true;let n=0;
   const st=ILLS.find(x=>x[0]===(P.ill||'line'))||ILLS[0];
   const say=m=>{if(btn)btn.textContent=m;const e=$('aiProg');if(e&&step===1)e.textContent=m};
@@ -2724,7 +2730,7 @@ async function makeIlls(list,btn){
       const prompt=`${ref?`${only?'The attached image is a style reference only. Draw a completely new scene and do not include the people, clothes or objects shown in it. Use the same painting style,':'The attached image is the character and style reference. Draw a completely new scene with the same person or people shown in it: identical faces, ages, hairstyles, body builds and clothes, and the same painting style,'} line weight, colors and paper texture, with the painting fading into blank paper margins at the top and bottom in the same way and at the same size. Do not copy the pose or the composition of the reference. `:''}Create one ${ref?'9:16 vertical':'16:9'} illustration for a YouTube explainer video scene. Style: ${st[2].replace('ACC',(sc.style&&sc.style.ac)||'#03C75A')}. Keep the same style as the other scenes of this video. Scene: ${desc}. Do not draw any text, letters, numbers, logos or watermarks. Leave calm empty space so captions can sit at the bottom.`;
       const blob=await shrink(await illFetch(prompt,w=>say(`제미나이 한도 때문에 ${Math.round(w)}초 기다리는 중… (${n}/${list.length})`),ref?{parts:ref}:{}));
       if(P.id!==pid)throw {message:'다른 영상을 열어서 그림 만들기를 멈췄어요'};sc=P.scenes.find(x=>x.id===sc0.id);if(!sc)continue;
-      const k='img:'+uid();await idbPut(k,{blob});const old=sc.img&&sc.img.k;IMGURL[k]=URL.createObjectURL(blob);if(old)sc.imgPrev={k:old};sc.img={k};
+      const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);newStart(sc,k);sc.img={k};
       n++;await toonTops();touch();if(sc===cur()){mountMain();if(ED()){renderInsp();drawThumb(sel)}}else if(ED())renderThumbs();if(step===3)pvRedraw([sc]);
     }
     say('');toast(`그림 ${n}장을 만들었어요`);
@@ -2740,7 +2746,7 @@ async function editIll(s,btn){
     const u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result));f.onerror=no;f.readAsDataURL(r.blob)}),m=u.match(/^data:([^;]+);base64,(.*)$/);
     const blob=await shrink(await illFetch(`Edit the attached illustration. Change only this: ${ask}. Keep everything else exactly as it is: the same character and identity, pose, clothes, objects, composition, background, lighting, colors, outlines and painting style. Do not add any text, letters, numbers, logos or watermarks.`,w=>{btn.textContent=`${Math.round(w)}초 기다리는 중…`},{parts:[{inlineData:{mimeType:m[1],data:m[2]}}]}));
     if(P.id!==id||!P.scenes.includes(s))throw {message:'다른 영상으로 옮겨서 고친 그림을 넣지 못했어요'};
-    const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);s.imgPrev={k:old};s.img={...s.img,k};s.imgAsk='';await toonTops();touch();
+    const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);newStart(s,k);s.img={...s.img,k};s.imgAsk='';await toonTops();touch();
     if(s===cur())mountMain();if(ED())renderThumbs();toast('그림을 고쳤어요');
   }catch(e){toast(e&&e.message||'그림을 고치지 못했어요')}
   finally{illBusy=false;if(btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}if(ED())renderInsp();if(step===3)renderList()}
@@ -2748,7 +2754,7 @@ async function editIll(s,btn){
 async function illBack(s){
   const k=s.imgPrev&&s.imgPrev.k;if(illBusy||!k)return;
   if(!IMGURL[k]){const r=await idbGet(k);if(!r||!r.blob){toast('앞 그림을 찾지 못했어요');return}IMGURL[k]=URL.createObjectURL(r.blob)}
-  const now=s.img&&s.img.k;s.img={...(s.img||{}),k};s.imgPrev=now?{k:now}:null;touch();if(s===cur()){mountMain();renderInsp()}renderThumbs();if(step===3)renderList()
+  const end=s.imgPrev.end;newStart(s,k);s.img={...(s.img||{}),k};if(end)s.imgEnd=end;touch();if(s===cur()){mountMain();renderInsp()}renderThumbs();if(step===3)renderList()
 }
 /* ---------- 소리: TTS 목소리 · 배경음 · 효과음 ---------- */
 const NAR_OFF=0.3, NAR_TAIL=0.4, SR=44100;
