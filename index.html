@@ -694,11 +694,11 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="gdsync.js?v=19"></script>
 <script src="quick.js?v=4"></script>
 <script src="hub.js?v=18"></script>
-<script src="board.js?v=39"></script>
+<script src="board.js?v=40"></script>
 <script src="thumb.js?v=11"></script>
 <script src="ytseo.js?v=1"></script>
 <script src="yt.js?v=20"></script>
-<script src="imglib.js?v=2"></script><script src="cardstyle.js?v=3"></script><script src="card.js?v=12"></script>
+<script src="imglib.js?v=2"></script><script src="cardstyle.js?v=3"></script><script src="card.js?v=13"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
@@ -3584,6 +3584,7 @@ IMGLIB.init({esc,toast:(...a)=>toast(...a),blob:async k=>{const r=await idbGet(k
 CSTYLE.init({ask:(q,o)=>ask(q,null,o),esc,toast:(...a)=>toast(...a),paint:async(q,o)=>shrink(await illFetch(q,()=>{},o))});
 CARD.init({P:()=>P,touch,ask:p=>ask(p),rule:()=>writerOf(),toast:(...a)=>toast(...a),esc,uid,zip,dl:(b,n)=>dlBlob(b,`${safeName()}_${n}`),insta:()=>!!(chGet(P.chan)||{}).insta,
   news:()=>{const n=newsSt(),on=newsOn(),nm=on?n.name:(chGet(P.chan)||{}).n||'';return {name:nm,dt:on?n.dt:''}},
+  newsOf:p=>withP(p,()=>{const n=newsSt(),on=newsOn();return {name:on?n.name:(chGet(P.chan)||{}).n||'',dt:on?n.dt:''}}),shut:()=>{if(step===0)BOARD.home()},
   blob:async k=>{const r=await idbGet(k);return r&&r.blob||null},style:(k,ac)=>(ILLS.find(x=>x[0]===k)||ILLS[2])[2].replace(/ACC/g,ac).replace(/plain (white|light) background/,'soft pastel green background'),paint:{gemini:async(q,o)=>shrink(await illFetch(q,()=>{},o))},b64:async b=>{const d=await blobB64(b);return {mimeType:d.mime,data:d.data}},
   put:async blob=>{const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);return k}});
 /* 가로는 언제나, 세로는 플레이스 뉴스일 때 썸네일을 만들어요 */

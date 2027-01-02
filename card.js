@@ -132,7 +132,7 @@ const flat=t=>String(t||'').replace(/\*\*/g,'').trim(),bare=t=>flat(t).replace(/
 const words=(c,d)=>c.look==='dark'&&d.k==='body'?d.n??(d.x||brief1(d.say)):d.x||'';
 /* 요약하기 전에는 나레이션에서 짧은 한 문장만 */
 const brief1=t=>{const l=String(t||'').split(/(?<=[.?!])\s+/).filter(Boolean);return l.find(x=>x.length<=36)||l[0]||''};
-const nightPal=c=>{const A=HEX.test(c.acc||'')?c.acc:'';return {bg:'#11151C',ink:'#FFFFFF',sub:'#C6CDD8',acc:A||'#4FDB8B',fill:A||'#03C75A',box:'#222936',line:'#323B4B',onbox:'#FFFFFF'}};
+const nightPal=c=>{const A=HEX.test(c.acc||'')?c.acc:'';return {bg:'#11151C',ink:'#FFFFFF',sub:'#C6CDD8',acc:A||'#4FDB8B',fill:A||'#03C75A',box:'#222936',line:'#323B4B',onbox:'#FFFFFF',...(A&&lum(A)>.45?{chk:'#11151C'}:{})}};
 /* 그라데이션 테마: 색 흐름의 방향과 구간이 카드마다 달라지고, 뒤의 무늬도 바뀌어요 */
 const GR={aur:['#8A2BE2','#3F74D0','#00A0AE','#00A646'],sun:['#5B2BD9','#C2338F','#EE5A4F','#F08A24'],sea:['#101B5C','#1F4FD0','#0B8FD0','#12B0A0'],ber:['#1B1464','#6A2BD9','#B437C9','#F0508C']};
 const gradPal=c=>{const A=HEX.test(c.acc||'')?c.acc:'';return {gr:GR[c.look],bg:'#14181F',ink:'#FFFFFF',sub:'#FFFFFF',acc:A||'#FFF27A',fill:'#FFFFFF',chk:mix(GR[c.look][1],'#101B3A',.25),box:'rgba(255,255,255,.17)',onbox:'#FFFFFF'}};
@@ -478,7 +478,7 @@ function mount(){
 #cdS{overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:4px 18px 28px}#cdS section{padding:14px 0 18px;border-bottom:1px solid var(--line)}#cdS section:last-child{border:0}#cdS h2{font-size:16px;margin:0 0 10px}#cdS h2 span{font-size:14px;color:var(--mute);margin-left:4px}#cdS textarea{display:block;margin-bottom:8px}#cdS .row{display:flex;gap:8px}#cdS .grow{flex:1;min-width:0}
 .cdch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.cdch [aria-pressed=true],#cdS [data-do=logo][aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.cdcol{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.cdcol input[type=color]{width:28px;height:24px;padding:0;border:0;background:none;cursor:pointer}#cdMsg{margin:10px 0 0;font-weight:700}#cdMsg:empty{display:none}#cdMsg.bad{color:light-dark(#b91c1c,#fca5a5)}
 @media(max-width:900px){#cdEd{display:block;overflow-y:auto}#cdEd[hidden]{display:none}#cdEd header{position:sticky;top:0;z-index:1}#cdL{flex-direction:row;overflow:auto hidden}#cdL button{width:84px}#cdM{padding:4px 18px 14px}#cdBig{max-height:60vh}#cdS{border:0}}`;document.head.appendChild(st);
-  el=document.createElement('section');el.id='cdEd';el.hidden=true;el.setAttribute('aria-label','카드뉴스');el.innerHTML='<header><button type="button" class="btn" data-do="close">← 영상으로</button><b></b></header><div id="cdL"></div><div id="cdM"><canvas id="cdBig" width="1080" height="1350" aria-label="고른 카드"></canvas></div><div id="cdS"></div>';document.body.appendChild(el);
+  el=document.createElement('section');el.id='cdEd';el.hidden=true;el.setAttribute('aria-label','카드뉴스');el.innerHTML='<header><button type="button" class="btn" data-do="close">← 돌아가기</button><b></b></header><div id="cdL"></div><div id="cdM"><canvas id="cdBig" width="1080" height="1350" aria-label="고른 카드"></canvas></div><div id="cdS"></div>';document.body.appendChild(el);
   DO.close=shut;
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
     if(d.cd!=null)pick(+d.cd);else if(d.look){C().look=d.look;X.touch();side();pics()}else if(d.ai){C().ai=d.ai;X.touch();redo()}else if(d.ill){const s=d.ill.startsWith('u:')&&CSTYLE.get(d.ill.slice(2));if(s)wear(s);else{const c=C();c.ill=d.ill;if(c.look==='sty')c.look='mint';X.touch();redo();pics()}}else if(d.ls){C().l[sel].ls=d.ls;X.touch();redo();pics()}else if(d.lay){const c=C().l[sel];c.lay=d.lay;if(d.lay==='list'&&!c.it)c.it='';X.touch();side();pics()}else if(d.do)DO[d.do]()});
@@ -489,8 +489,11 @@ function mount(){
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cdAsk'&&!e.isComposing){e.preventDefault();DO.ai()}});
   addEventListener('beforeunload',e=>{if(busy==='go'){e.preventDefault();e.returnValue=''}});
 }
-function shut(){if(busy==='go'){X.toast('인스타에 올리는 중이에요. 잠시만요');return}el.hidden=true;document.documentElement.classList.remove('cdon')}
-window.CARD={init:x=>{X=x},make,draw,async open(){
+function shut(){if(busy==='go'){X.toast('인스타에 올리는 중이에요. 잠시만요');return}el.hidden=true;document.documentElement.classList.remove('cdon');X.shut&&X.shut()}
+window.CARD={init:x=>{X=x},make,draw,
+  /* 목록에 보일 1면 */
+  async cover(v,p){const o={...opt(),...X.newsOf(p)},t=document.createElement('canvas'),c=JSON.parse(JSON.stringify(p.card)),d=c.l[0],k=d.img&&d.img.k;if(k&&!IMG[k]){const b=await X.blob(k);if(b)try{IMG[k]=await createImageBitmap(b)}catch{}}await fonts();draw(t,c,0,o);await Promise.all(IW);draw(t,c,0,o);v.width=324;v.height=405;const g=v.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(t,0,0,324,405)},
+  async open(){
   if(!el)mount();P0=X.P();if(!P0.card||!Array.isArray(P0.card.l)||P0.card.l.length<3){P0.card=make();P0.card.nt=1;X.touch()}else if(lighten(P0.card))X.touch();
   sel=0;say='';bad=false;el.querySelector('header b').textContent=P0.title||'카드뉴스';el.hidden=false;document.documentElement.classList.add('cdon');const p=P0;await fonts();await imgs();if(P0!==p||el.hidden)return;strip();pick(0);if(p.card.nt){delete p.card.nt;DO.sum()}}};
 })();
