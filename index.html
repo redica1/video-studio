@@ -4137,7 +4137,7 @@ JSON 하나만 출력: {"scenes":[{"no":${over[0]+1},"tpl":"...","f":{...}}]}`);
 /* 뉴스 틀 영상은 날짜 인사와 제목 장면으로 시작해요 */
 const newsOpen=st=>{const n=newsSt(),hi=`${newsSay(n.dt||newsDt())} ${n.name}`.trim(),raw=noTitle()?'':String(P.title||'').replace(/[{}]/g,'').trim(),ti=raw.replace(/[\s.?!]+$/,''),ws=ti.split(/\s+/);
   const s={...blankScene('title'),narration:`${hi}입니다.${ti?/\?\s*$/.test(raw)?` ${ti}?`:` 오늘은 ${ti}, 알려드릴게요.`:''}`,style:{...DSTYLE,...st},f:{kicker:hi,headline:ws.length>2?`${ws.slice(0,-2).join(' ')} {${ws.slice(-2).join(' ')}}`:`{${ti||n.name}}`,sub:''}};
-  setLook(s,'rich');s.style.kin=false;s.sfx='auto';return s};
+  setLook(s,'rich');s.style.kin=false;return s};
 /* 끝맺음 말과 브랜드를 정한 프로젝트는 마지막 장면을 늘 「끝맺음 말 + 밑에 브랜드」로 끝내요 */
 const endKey=t=>String(t||'').replace(/[\s{}.?!~…]+/g,'');
 const endOf=()=>{const c=chGet(P&&P.chan);return c&&c.brand&&endKey(c.ending)?c:null};
@@ -4167,7 +4167,7 @@ async function makeScenes(){
   if(st.bg==='accent')st.bg=(catOf(P).presets[P.preset|0]||catOf(P).presets[0]).style.bg;
   const scenes=all.map(({n,x})=>{if(x&&vis!=='ai')x={...x,media:'motion'};
     const s=safeScene(x,{id:uid(),narration:n,dur:null,style:{...st}},ok);
-    if(vis==='rich'){setLook(s,'rich');s.sfx='auto';if(x&&x.big===true&&s.tpl==='title'&&bigs<1){s.style.bg='accent';bigs++}}
+    if(vis==='rich'){setLook(s,'rich');if(x&&x.big===true&&s.tpl==='title'&&bigs<1){s.style.bg='accent';bigs++}}
     else if(s.style.look==='rich'&&typeof setLook==='function')setLook(s,'');
     return s});
   /* 원고 사진 넣기 */
@@ -4179,7 +4179,7 @@ async function makeScenes(){
   varyBg(scenes,vis==='rich');
   if(newsOn()&&noTitle()){say('제목을 짓고 있어요…');try{const o=await ask(`[시나리오]\n${story}\n\n이 영상의 제목을 지어. 30자 이내, 내용에 있는 사실만, 시청자가 궁금해할 말로. 「오늘은 (제목), 알려드릴게요」로 읽으니 명사로 끝내고, 네이버 플레이스 이야기면 「플레이스」를 넣어.\nJSON 하나만 출력: {"title":""}`);samePrj(id);if(o.title){P.title=v.autoTitle=String(o.title).trim();$('ptitle').value=P.title}}catch(e){samePrj(id);console.warn('제목 짓기 실패',e)}}
   if(newsOn()&&!String(scenes[0]&&scenes[0].narration||'').includes(newsSt().name))scenes.unshift(newsOpen(st));
-  if(end){const s={...blankScene('title'),narration:endSay(end),style:{...st},f:endF(end)};if(vis==='rich'){setLook(s,'rich');s.sfx='auto'}scenes.push(s)}
+  if(end){const s={...blankScene('title'),narration:endSay(end),style:{...st},f:endF(end)};if(vis==='rich'){setLook(s,'rich')}scenes.push(s)}
   P.scenes=scenes;
   v.made=1;v.stage='review';v.confirmed=null;v.designed=Date.now();sel=0;t=D(cur());say('');renderWiz();touch();if(step===1){setStep(3);window.scrollTo(0,0)}
   toast(`장면 ${P.scenes.length}개를 만들었어요${pics?` · 사진 ${pics}장`:''}${left?` · 맞는 장면이 없는 이미지 ${left}장`:''}${miss?` · 원고 사진 ${miss}장은 가져오지 못했어요`:''}`,'되돌리기',()=>{openProject(old);touch();setStep(1)});
