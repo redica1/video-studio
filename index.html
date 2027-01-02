@@ -698,7 +698,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="thumb.js?v=11"></script>
 <script src="ytseo.js?v=1"></script>
 <script src="yt.js?v=20"></script>
-<script src="card.js?v=1"></script>
+<script src="card.js?v=2"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
@@ -3581,7 +3581,9 @@ $('ytUp').onclick=()=>upVid('yt');
 $('igCard').onclick=()=>{if(!vidBusy&&!auBusy)CARD.open()}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 (card.js) */
 CARD.init({P:()=>P,touch,ask:p=>ask(p),rule:()=>writerOf(),toast:(...a)=>toast(...a),esc,uid,zip,dl:(b,n)=>dlBlob(b,`${safeName()}_${n}`),insta:()=>!!(chGet(P.chan)||{}).insta,
   news:()=>{const n=newsSt(),on=newsOn(),nm=on?n.name:(chGet(P.chan)||{}).n||'';return {name:nm,dt:on?n.dt:''}},
-  blob:async k=>{const r=await idbGet(k);return r&&r.blob||null},put:async blob=>{const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);return k}});
+  blob:async k=>{const r=await idbGet(k);return r&&r.blob||null},icon:t=>{const n=ICX.find('',t)||ICX.find(t,t);return n&&n!=='sparkles'?n:/펜션|민박|게스트하우스|숙소|숙박|한옥|호텔/.test(t)?'house':/서비스|안내/.test(t)?'bell':/목록|검색/.test(t)?'search':'image'},has:n=>!!ICONS[n],svg:n=>`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24" fill="none" stroke="#000" color="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||ICONS.sparkles}</svg>`,
+  style:(k,ac)=>(ILLS.find(x=>x[0]===k)||ILLS[2])[2].replace(/ACC/g,ac).replace(/plain (white|light) background/,'soft pastel green background'),paint:{gemini:async(q,o)=>shrink(await illFetch(q,()=>{},o))},b64:async b=>{const d=await blobB64(b);return {mimeType:d.mime,data:d.data}},
+  put:async blob=>{const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);return k}});
 /* 가로는 언제나, 세로는 플레이스 뉴스일 때 썸네일을 만들어요 */
 const thOn=()=>!VERT()||newsOn(),thBrand=()=>({skin:skinOf(),...(VERT()?{name:newsSt().name,dt:newsSt().dt}:{fmt:'wide',news:newsOn(),name:newsOn()?newsSt().name:(chGet(P.chan)||{}).n||'',dt:newsSt().dt})});
 function upBtns(){$('ytSee').hidden=!thOn();$('igCard').hidden=!(VERT()&&newsOn()&&(chGet(P.chan)||{}).insta)}

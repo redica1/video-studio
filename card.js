@@ -1,13 +1,17 @@
-/* 카드뉴스 편집기: 영상 장면으로 카드 초안을 만들고 디자인 → 문구 → 캡션 → 해시태그를 다듬어 인스타에 올려요.
+/* 카드뉴스 편집기: 영상 장면으로 카드 초안을 만들고 디자인 → 그림·문구 → 캡션 → 해시태그를 다듬어 인스타에 올려요.
+   그림이 주인공: 위 2/3는 그림(사진 · AI 그림 · 아이콘 · 날짜 · 검색 화면), 아래에 제목 한두 줄. 자세한 말은 캡션에.
    카드는 P.card 에 저장돼요 (드라이브에 같이). 올리기만 지오래빗 서버를 거쳐요 (YTUP.sendCards).
-   P.card = {look, acc, l:[{id,k:'cover'|'body'|'end',lay,chip,d,q,t,it,x,img:{k}}], cap, tags} · 강조는 {중괄호} */
+   P.card = {v:2, look, acc, ill:그림체, l:[{id,k:'cover'|'body'|'end',lay,chip,d,q,t,it,ics:목록 아이콘,x,ic,say:장면 나레이션(AI 그림 참고),img:{k,ai},fit}], cap, tags} · 강조는 {중괄호} */
 (()=>{
 const W=1080,H=1350,M=84,FF="Pretendard,'Noto Sans KR',sans-serif",MAX=10;
 const LOOKS=[['mint','연두'],['cream','미색'],['block','초록 번갈아'],['dark','어둡게']];
-const LAYS=[['text','글'],['day','날짜'],['list','목록'],['search','검색창'],['photo','사진']];
+const LAYS=[['text','그림'],['list','아이콘 목록'],['day','날짜'],['search','검색 화면']];
+const ILL=[['soft3d','귀여운 3D'],['water','수채화'],['flat','플랫'],['photo','사진처럼']],WON=100;
+/* 그림 그리는 AI. 챗GPT는 자리만 있어요: index.html CARD.init 의 paint.gpt 에 (지시문,{ar,parts})=>Blob 함수를 넣으면 버튼이 켜져요 */
+const AIS=[['gemini','제미나이'],['gpt','챗GPT']],aiOf=c=>X.paint[c.ai]?c.ai:'gemini';
 /* 카드마다 쓰는 칸 */
-const FIELDS={text:['t','x'],day:['d','t','x'],list:['t','it','x'],search:['q','t','x'],photo:['t','x']};
-const LAB={chip:'작은 머리말',d:'날짜',q:'검색어',t:'제목',it:'목록 (한 줄에 하나)',x:'글'};
+const FIELDS={text:['t','x'],day:['d','t','x'],list:['t','it','x'],search:['q','t','x']};
+const LAB={chip:'작은 머리말',d:'날짜',q:'검색어',t:'제목',it:'아이콘 목록 (한 줄에 하나, 6개까지)',x:'덧붙이는 한 줄'};
 const HEX=/^#[0-9a-f]{6}$/i;
 function pal(c,i,n){
   const A=HEX.test(c.acc||'')?c.acc:'',g=A||'#03C75A';
@@ -33,59 +37,70 @@ function draw(cv,c,i,o){
     while(out.length&&!out[out.length-1].length)out.pop();return out};
   const put=(L,x,y,s,w,lh,col,acc,al)=>{font(s,w);L.forEach((ln,k)=>{const l=ln[ln.length-1],wd=l?l.x+g.measureText(l.s).width:0,x0=al==='c'?x-wd/2:x;for(const r of ln){g.fillStyle=r.em?acc:col;g.fillText(r.s,x0+r.x,y+k*s*lh+s*lh/2+s*.355)}})};
   const box=(x,y,w,h,r,col)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=col;g.fill()};
-  const cover=d.k==='cover',end=d.k==='end',al=end?'c':'',X0=end?W/2:M,lay=end?'text':d.lay||'text',im=lay==='photo'&&o.img&&o.img(d);
-  /* 머리줄 */
-  font(36,700);g.fillStyle=p.ink;if(o.name)g.fillText(o.name,M,118);if(o.dt){g.textAlign='right';g.fillText(o.dt,W-M,118);g.textAlign='left'}
-  const top=170,bot=H-120,room=bot-top;
-  /* 위에서 아래로 쌓을 덩어리. f: 넘칠 때 줄이는 비율 */
-  const stack=f=>{const B=[],add=(h,fn,gap=0)=>{if(B.length)B.push({h:gap*f});B.push({h,fn})};
-    const txt=(t,s,w,lh,col,gap,max=cw)=>{s*=f;const L=lines(t,s,w,max);if(L.length)add(L.length*s*lh,y=>put(L,X0,y,s,w,lh,col,p.acc,al),gap)};
-    if(cover&&d.chip){font(36*f,800);const w=g.measureText(d.chip).width+56*f,h=68*f;add(h,y=>{box(M,y,w,h,h/2,p.fill);font(36*f,800);g.fillStyle='#fff';g.fillText(d.chip,M+28*f,y+h/2+36*f*.355)})}
-    if(lay==='day'){const s0=210*f;font(s0,900);const t=String(d.d||''),s=Math.min(s0,s0*(cw-96)/Math.max(1,g.measureText(t).width)),sub=lines(d.t,60*f,800,cw-96),h=56*f+s*1.12+(sub.length?24*f+sub.length*60*f*1.35:0)+60*f;
-      add(h,y=>{box(M,y,cw,h,44,p.box);font(s,900);g.fillStyle=c.look==='block'&&cover?p.bg:p.acc;g.textAlign='center';g.fillText(t,W/2,y+56*f+s*.56+s*.355);g.textAlign='left';put(sub,W/2,y+56*f+s*1.12+24*f,60*f,800,1.35,on,c.look==='block'&&cover?p.bg:p.acc,'c')},30)}
-    else{if(lay==='search'){const s=56*f,h=132*f;font(s,700);let q=String(d.q||'');while(q.length>1&&g.measureText(q).width>cw-190*f)q=q.slice(0,-1);
-        add(h,y=>{box(M,y,cw,h,34*f,p.box);g.lineWidth=7*f;g.strokeStyle=p.fill;g.stroke();font(s,700);g.fillStyle=on;g.fillText(q,M+44*f,y+h/2+s*.355);
-          const cx=W-M-78*f,cy=y+h/2-5*f,r=21*f;g.lineWidth=8*f;g.lineCap='round';g.beginPath();g.arc(cx,cy,r,0,7);g.moveTo(cx+r*.72,cy+r*.72);g.lineTo(cx+r*1.6,cy+r*1.6);g.stroke()},30)}
-      txt(d.t,end?124:cover?(im||lay==='search'?104:132):88,900,1.2,p.ink,cover?48:lay==='search'?56:0)}
-    if(lay==='list'){const it=String(d.it||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,7);it.forEach((t,k)=>{const s=50*f,L=lines(t,s,750,cw-176*f),h=Math.max(112*f,L.length*s*1.32+52*f);
-        add(h,y=>{box(M,y,cw,h,30*f,p.box);const r=27*f,cx=M+62*f,cy=y+h/2;g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle=p.fill;g.fill();g.lineWidth=6.5*f;g.lineCap=g.lineJoin='round';g.strokeStyle='#fff';g.beginPath();g.moveTo(cx-r*.42,cy+r*.03);g.lineTo(cx-r*.1,cy+r*.35);g.lineTo(cx+r*.45,cy-r*.3);g.stroke();
-          put(L,M+116*f,y+(h-L.length*s*1.32)/2,s,750,1.32,on,cover&&c.look==='block'?p.bg:p.acc)},k?20:44)})}
-    const xs=d.x&&(cover?48:50);if(xs&&lay!=='photo')txt(d.x,xs,550,1.5,p.sub,end?36:44);
-    if(lay==='photo'){if(d.x)txt(d.x,46,550,1.48,p.sub,30);
-      const used=B.reduce((a,b)=>a+b.h,0),left=room-used-44*f;
-      if(left<330)return null;
-      if(im){const k=Math.min(cw/im.width,left/im.height),w=im.width*k,h=im.height*k;add(h,y=>{g.save();g.beginPath();g.roundRect((W-w)/2,y,w,h,28);g.clip();g.drawImage(im,(W-w)/2,y,w,h);g.restore()},44)}
-      else add(Math.min(left,560),y=>{const h=Math.min(left,560);box(M,y,cw,h,28,p.box);font(44,700);g.fillStyle=p.sub;g.textAlign='center';g.fillText('사진',W/2,y+h/2+16);g.textAlign='left'},44)}
-    return B};
-  let B=null;for(let f=1;f>=.45;f-=.05){const b=stack(f);if(b){B=b;if(b.reduce((a,x)=>a+x.h,0)<=room)break}}
-  if(B){const h=B.reduce((a,x)=>a+x.h,0);let y=top+Math.max(0,(room-h)*(end?.46:cover?.42:.36));for(const b of B){if(b.fn)b.fn(y);y+=b.h}}
-  if(!cover&&!end){font(34,700);g.globalAlpha=.55;g.fillStyle=p.ink;g.textAlign='right';g.fillText(`${i+1} / ${n}`,W-M,H-62);g.textAlign='left';g.globalAlpha=1}
+  const cover=d.k==='cover',end=d.k==='end',lay=end?'text':d.lay||'text',im=!end&&lay==='text'&&o.img&&o.img(d);
+  const head=(c1,sh)=>{font(36,700);g.save();if(sh){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=14}g.fillStyle=c1;if(o.name)g.fillText(o.name,M,104);if(o.dt){g.textAlign='right';g.fillText(o.dt,W-M,104)}g.restore();g.textAlign='left'};
+  const pic=(x,y,w,h)=>{const fill=d.img&&d.img.ai||d.fit==='cover';if(!fill){const k=Math.max(w/im.width,h/im.height)*1.15;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.filter='blur(36px) brightness(.72)';g.drawImage(im,x+(w-im.width*k)/2,y+(h-im.height*k)/2,im.width*k,im.height*k);g.restore();
+      const px=x+70,py=y+150,pw=w-140,ph=h-210,z=Math.min(pw/im.width,ph/im.height),iw=im.width*z,ih=im.height*z;g.save();g.beginPath();g.roundRect(px+(pw-iw)/2,py+(ph-ih)/2,iw,ih,24);g.clip();g.drawImage(im,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);g.restore();return}
+    const k=Math.max(w/im.width,h/im.height),iw=im.width*k,ih=im.height*k;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih);g.restore()};
+  /* 글 덩어리: 넘치면 줄여요. 높이를 돌려주고, y 를 주면 그려요 */
+  const words=(s1,s2,max,col,sub,acc,al)=>{let T,X,f=1;for(;f>=.5;f-=.05){T=lines(d.t,s1*f,900,cw);X=lines(d.x,s2*f,600,cw);if(T.length*s1*f*1.2+(X.length?s2*f*(.5+X.length*1.42):0)<=max)break}
+    const h1=T.length*s1*f*1.2,h=h1+(X.length?s2*f*(.5+X.length*1.42):0);return {h,at:y=>{const x0=al==='c'?W/2:M;put(T,x0,y,s1*f,900,1.2,col,acc,al);put(X,x0,y+h1+s2*f*.5,s2*f,600,1.42,sub,acc,al)}}};
+  const chip=(y,bg,ink)=>{if(!d.chip)return;font(34,800);const w=g.measureText(d.chip).width+52;box(M,y-84,w,62,31,bg);g.fillStyle=ink;font(34,800);g.fillText(d.chip,M+26,y-84+43)};
+  if(end){g.fillStyle=p.bg;const t=words(128,48,700,p.ink,p.sub,p.acc,'c');t.at((H-t.h)*.47);head(p.ink);return}
+  /* 표지에 그림이 있으면 한 장 가득 + 아래에 큰 제목 */
+  if(cover&&im&&(d.img.ai||d.fit==='cover')){pic(0,0,W,H);let q=g.createLinearGradient(0,H*.42,0,H);q.addColorStop(0,'rgba(6,18,11,0)');q.addColorStop(.55,'rgba(6,18,11,.72)');q.addColorStop(1,'rgba(6,18,11,.9)');g.fillStyle=q;g.fillRect(0,0,W,H);q=g.createLinearGradient(0,0,0,220);q.addColorStop(0,'rgba(6,18,11,.5)');q.addColorStop(1,'rgba(6,18,11,0)');g.fillStyle=q;g.fillRect(0,0,W,220);
+    const t=words(128,46,560,'#fff','rgba(255,255,255,.9)','#6BF0A4'),y=H-96-t.h;t.at(y);chip(y,p.fill,'#fff');head('#fff',true);return}
+  const t=words(cover?116:88,44,cover?430:330,p.ink,p.sub,p.acc),vh=Math.max(700,Math.min(cover?900:940,H-t.h-170));
+  if(im){pic(0,0,W,vh);const q=g.createLinearGradient(0,0,0,220);q.addColorStop(0,'rgba(6,18,11,.5)');q.addColorStop(1,'rgba(6,18,11,0)');g.fillStyle=q;g.fillRect(0,0,W,220);head('#fff',true)}
+  else{const dk=c.look==='dark'||p.bg==='#0B3B22',q=g.createLinearGradient(0,0,W,vh);if(p.bg===p.fill){q.addColorStop(0,'#0B3B22');q.addColorStop(1,'#14633A')}else if(dk){q.addColorStop(0,p.box);q.addColorStop(1,mix(p.fill,'#06140C',.45))}else{q.addColorStop(0,p.fill);q.addColorStop(1,mix(p.fill,'#063D22',.32))}
+    g.fillStyle=q;g.fillRect(0,0,W,vh);g.fillStyle='rgba(255,255,255,.09)';for(const [x,y,z] of [[W*.9,vh*.16,250],[W*.06,vh*.94,300]]){g.beginPath();g.arc(x,y,z,0,7);g.fill()}
+    const my=(150+vh-50)/2,ico=(n,x,y,z,col)=>{const m=o.ico&&o.ico(n);if(!m)return;const v=document.createElement('canvas');v.width=v.height=Math.ceil(z);const k=v.getContext('2d');k.drawImage(m,0,0,z,z);k.globalCompositeOperation='source-in';k.fillStyle=col;k.fillRect(0,0,z,z);g.drawImage(v,x-z/2,y-z/2)},G=mix(p.fill,'#06351D',.18),K='#14231A';
+    const card=(x,y,w,h,z)=>{g.save();g.shadowColor='rgba(3,40,20,.28)';g.shadowBlur=44;g.shadowOffsetY=18;box(x,y,w,h,z,'#fff');g.restore()};
+    if(lay==='day'){font(230,900);const tx=String(d.d||''),z=Math.min(230,230*(cw-20)/Math.max(1,g.measureText(tx).width));font(z,900);g.fillStyle='#fff';g.textAlign='center';g.fillText(tx,W/2,my+z*.355);g.textAlign='left'}
+    else if(lay==='search'){const w=640,x=(W-w)/2,y=176;card(x,y,w,vh-y+80,58);g.save();g.beginPath();g.rect(0,0,W,vh);g.clip();font(46,750);let q=String(d.q||'');while(q.length>1&&g.measureText(q).width>w-190)q=q.slice(0,-1);
+      box(x+36,y+44,w-72,112,30,'#fff');g.lineWidth=7;g.strokeStyle=p.fill;g.stroke();g.fillStyle=K;g.fillText(q,x+70,y+100+46*.355);ico('search',x+w-88,y+100,58,G);
+      for(let k=0;k<4;k++){const yy=y+196+k*168;box(x+36,yy,140,136,24,k?'#E3F4EA':mix(p.fill,'#ffffff',.72));ico(d.ic||'image',x+106,yy+68,66,G);box(x+204,yy+26,k%2?280:330,30,15,k?'#DCE6E0':'#B9DCC8');box(x+204,yy+80,k%2?200:160,24,12,'#E9EFEB')}g.restore()}
+    else if(lay==='list'){const it=String(d.it||'').split('\n').map(x=>x.replace(/[{}]/g,'').trim()).filter(Boolean).slice(0,6),n=it.length||1,cl=n<2?1:n===2||n===4?2:3,rw=Math.ceil(n/cl),gp=28,tw=Math.min(430,(cw-gp*(cl-1))/cl),th=Math.min(tw*1.02,(vh-210-gp*(rw-1))/rw),y0=my-(th*rw+gp*(rw-1))/2+4;
+      it.forEach((t,k)=>{const r0=k/cl|0,inR=Math.min(cl,n-r0*cl),x=(W-(inR*tw+(inR-1)*gp))/2+(k%cl)*(tw+gp),y=y0+r0*(th+gp);card(x,y,tw,th,40);ico(d.ics&&d.ics[t]||o.icn(t),x+tw/2,y+th*.4,Math.min(tw,th)*.44,G);let z=cl===3?42:48;font(z,800);const m=g.measureText(t).width;if(m>tw-36){z*=(tw-36)/m;font(z,800)}g.fillStyle=K;g.textAlign='center';g.fillText(t,x+tw/2,y+th*.79+z*.355);g.textAlign='left'})}
+    else{const z=Math.min(470,vh-300);card((W-z)/2,my-z/2,z,z,110);ico(d.ic||o.icn(bare(d.t)+' '+bare(d.say||d.x)),W/2,my,z*.58,G)}
+    head('#fff')}
+  const ty=vh+(H-vh-t.h)/2-(cover||n<2?0:8);t.at(ty);
+  if(!cover){font(30,700);g.globalAlpha=.5;g.fillStyle=p.ink;g.textAlign='right';g.fillText(`${i+1} / ${n}`,W-M,H-38);g.textAlign='left';g.globalAlpha=1}
 }
+const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>{const x=hx(a),y=hx(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const fonts=()=>Promise.all([550,700,750,800,900].map(w=>document.fonts.load(`${w} 60px Pretendard`,'가A1'))).catch(()=>{});
 /* ---------- 장면 → 카드 초안 ---------- */
 const flat=t=>String(t||'').replace(/\*\*/g,'').trim(),bare=t=>flat(t).replace(/[{}]/g,'');
 function fromScene(s){
-  const f=s.f||{},say=String(s.narration||'').replace(/\s+/g,' ').trim(),c={id:X.uid(),k:'body',lay:'text',t:'',x:say},tp=s.tpl;
+  const f=s.f||{},say=String(s.narration||'').replace(/\s+/g,' ').trim(),c={id:X.uid(),k:'body',lay:'text',t:'',x:'',say},tp=s.tpl;
   const it=String(f.items||'').split('\n').map(x=>flat(x)).filter(Boolean);
   c.t=flat(tp==='warn'?f.text:tp==='strike'?f.after:f.headline||f.title||f.q||f.text||f.label||f.name||'')||say.split(/(?<=[.?!])\s/)[0].slice(0,40);
   if(tp==='cal'){const [d,...w]=bare(it[0]).split('|').map(x=>x.trim()),m=bare(f.month);if(m&&/^\d+$/.test(d))Object.assign(c,{lay:'day',d:`${m} ${d}일`,t:w[0]||c.t})}
   else if(tp==='search'&&f.query)Object.assign(c,{lay:'search',q:bare(f.query),t:f.title?c.t:bare(it[0])||c.t});
-  else if(['check','iconrow','flow','steps','words','blocks','rank','memo','funnel'].includes(tp)&&it.length>1&&it.length<8)Object.assign(c,{lay:'list',it:it.map(x=>x.split('|').map(y=>y.trim()).filter(Boolean).slice(tp==='iconrow'?-1:0).join(' · ')).join('\n')});
-  if(s.img&&s.img.k&&c.lay==='text'){c.lay='photo';c.img={k:s.img.k}}
+  else if(['check','iconrow','flow','steps','words','blocks','rank','memo','funnel'].includes(tp)&&it.length>1&&it.length<7)Object.assign(c,{lay:'list',it:it.map(x=>x.split('|').map(y=>y.trim()).filter(Boolean).slice(tp==='iconrow'?-1:0).join(' · ')).join('\n'),...(tp==='iconrow'?{ics:Object.fromEntries(it.filter(x=>x.includes('|')).map(x=>x.split('|').map(y=>bare(y))).filter(x=>x[0]&&x[1]))}:{})});
+  if(s.img&&s.img.k&&(c.lay==='text'||c.lay==='search')){c.lay='text';c.img={k:s.img.k}}
   return c}
 function splitCap(t){const tags=[],cap=String(t||'').replace(/\r/g,'').split('\n').filter(l=>{if(!/^\s*(#[^\s#]+\s*)+$/.test(l))return true;tags.push(...l.match(/#[^\s#]+/g));return false}).join('\n').replace(/\n{3,}/g,'\n\n').trim();return {cap,tags:[...new Set(tags)].slice(0,5).join(' ')}}
 function make(){
   const P=X.P(),S=P.scenes.filter(s=>String(s.narration||'').trim()),h=P.ytTh&&(P.ytTh.list||[])[P.ytTh.sel];
   let l=S.slice(/뉴스/.test((S[0]||{}).narration||'')?1:0,S.length>2?-1:undefined).map(fromScene);
-  /* 10장까지: 넘치면 빼지 않고 짧은 이웃 글 카드끼리 합쳐요. 날짜·목록·사진은 되도록 따로 둬요 */
-  while(l.length>MAX-2){let m=0,best=1e9;for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],z=a.x.length+b.x.length+[a,b].reduce((q,c)=>q+({day:1e5,photo:1e4,list:1e3,search:1e3}[c.lay]||0),0);if(z<best){best=z;m=i}}
-    const a=l[m],b=l[m+1],k=a.lay==='text'&&b.lay!=='text'?b:a;l.splice(m,2,{...k,x:a.x+'\n'+b.x})}
-  return {look:'mint',acc:'',l:[{id:X.uid(),k:'cover',lay:'text',chip:'',t:h?h.lines.map((t,i)=>i===h.hl?`{${t}}`:t).join('\n'):P.title||'',x:''},...l,{id:X.uid(),k:'end',lay:'text',t:'사장님 최고!',x:'지오래빗 플레이스 마케팅'}],...splitCap(P.igCap||P.ytCap)}}
+  /* 10장까지: 넘치면 빼지 않고 짧은 이웃 카드끼리 합쳐요(뒤 제목은 덧붙이는 한 줄로). 날짜·목록·사진은 되도록 따로 둬요 */
+  while(l.length>MAX-2){let m=0,best=1e9;for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],z=a.say.length+b.say.length+[a,b].reduce((q,c)=>q+({day:1e5,list:1e3,search:1e3}[c.lay]||0)+(c.img?1e4:0)+(c.x?500:0),0);if(z<best){best=z;m=i}}
+    const a=l[m],b=l[m+1],k=a.lay==='text'&&!a.img&&(b.lay!=='text'||b.img)?b:a,o=k===a?b:a;l.splice(m,2,{...k,say:a.say+' '+b.say,x:[k.x,bare(o.t).replace(/\n/g,' '),o.x].filter(Boolean).join(' · ')})}
+  return {v:2,look:'mint',acc:'',ill:'soft3d',l:[{id:X.uid(),k:'cover',lay:'text',chip:'',t:h?h.lines.map((t,i)=>i===h.hl?`{${t}}`:t).join('\n'):P.title||'',x:'',say:P.title||''},...l,{id:X.uid(),k:'end',lay:'text',t:'사장님 최고!',x:'지오래빗 플레이스 마케팅'}],...splitCap(P.igCap||P.ytCap)}}
+/* 글이 많던 처음 판(v 없음)으로 만든 카드: 나레이션을 그대로 옮긴 글만 걷어 내요. 직접 고친 글은 그대로 */
+function lighten(c){
+  if(c.v===2)return false;const say=X.P().scenes.map(s=>String(s.narration||'').replace(/\s+/g,' ').trim());
+  for(const d of c.l){if(d.lay==='photo')d.lay='text';if(d.k!=='body')continue;const L=String(d.x||'').split('\n');d.say=d.x;if(L.every(t=>!t||say.includes(t)))d.x=''}
+  c.v=2;c.ill=c.ill||'soft3d';return true}
 /* ---------- 화면 ---------- */
-let X=null,el=null,sel=0,busy='',P0=null,IMG={},say='',bad=false,tm=0;
+let X=null,el=null,sel=0,busy='',P0=null,IMG={},ICO={},say='',bad=false,tm=0,halt=false,prog='';
 const $=q=>el.querySelector(q),C=()=>P0.card,esc=t=>X.esc(String(t??''));
-const opt=()=>({...X.news(),img:c=>c.img&&IMG[c.img.k]});
-async function imgs(){for(const c of C().l){const k=c.img&&c.img.k;if(k&&!IMG[k]){const b=await X.blob(k);if(b)try{IMG[k]=await createImageBitmap(b)}catch{}}}}
+const opt=()=>({...X.news(),img:c=>c.img&&IMG[c.img.k],icn:t=>X.icon(t),ico:n=>{if(ICO[n]===undefined){ICO[n]=null;const m=new Image();m.onload=()=>{ICO[n]=m;if(el&&!el.hidden)pics()};m.src='data:image/svg+xml,'+encodeURIComponent(X.svg(n));IW.push(m.decode().catch(()=>{}))}return ICO[n]}});
+const IW=[];
+async function imgs(){for(const c of C().l){const k=c.img&&c.img.k;if(k&&!IMG[k]){const b=await X.blob(k);if(b)try{IMG[k]=await createImageBitmap(b)}catch{}}}
+  /* 쓰는 아이콘도 미리 받아요 */
+  const v=document.createElement('canvas');C().l.forEach((c,i)=>draw(v,C(),i,opt()));await Promise.all(IW);await new Promise(r=>setTimeout(r));}
 function big(){draw($('#cdBig'),C(),sel,opt())}
 function thumb(i){const v=$(`[data-cd="${i}"] canvas`);if(!v)return;const t=document.createElement('canvas');draw(t,C(),i,opt());v.width=270;v.height=338;const g=v.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(t,0,0,270,338)}
 function strip(){$('#cdL').innerHTML=C().l.map((c,i)=>`<button type="button" data-cd="${i}" aria-label="${i+1}번 카드" aria-pressed="${i===sel}"><canvas width="270" height="338"></canvas></button>`).join('');C().l.forEach((c,i)=>thumb(i))}
@@ -95,10 +110,13 @@ function side(){
   const c=C(),d=c.l[sel],n=c.l.length,body=d.k==='body',lay=d.k==='end'?'text':d.lay,ins=X.insta(),dis=busy?' disabled':'',link=(P0.ig||{}).carousel;
   const fl=[...(d.k==='cover'?['chip']:[]),...FIELDS[lay]];
   $('#cdS').innerHTML=`<section><h2>디자인</h2><div class="cdch" role="group" aria-label="모양">${LOOKS.map(([k,t])=>`<button type="button" class="btn sm" data-look="${k}" aria-pressed="${c.look===k}">${t}</button>`).join('')}</div>
-   <div class="cdch"><label class="btn sm cdcol">강조색 <input type="color" data-acc value="${HEX.test(c.acc||'')?c.acc:'#03c75a'}"></label>${c.acc?'<button type="button" class="btn sm" data-do="acc0">기본색</button>':''}</div></section>
-  <section><h2>문구 · ${sel+1}번 카드</h2>${d.k==='end'?'':`<div class="cdch" role="group" aria-label="카드 종류">${LAYS.map(([k,t])=>`<button type="button" class="btn sm" data-lay="${k}" aria-pressed="${lay===k}">${t}</button>`).join('')}</div>`}
-   ${fl.map(k=>`<label class="f" for="cdf-${k}">${LAB[k]}${k==='t'?' · 강조는 {중괄호}':''}</label>${['t','x','it'].includes(k)?`<textarea id="cdf-${k}" data-cf="${k}" rows="${k==='t'?3:k==='it'?5:4}">${esc(d[k])}</textarea>`:`<input type="text" id="cdf-${k}" data-cf="${k}" value="${esc(d[k])}">`}`).join('')}
-   ${lay==='photo'?`<label class="btn sm cdcol" style="margin-top:8px">${d.img?'사진 바꾸기':'사진 올리기'}<input type="file" accept="image/*" data-pic hidden></label>`:''}
+   <div class="cdch"><label class="btn sm cdcol">강조색 <input type="color" data-acc value="${HEX.test(c.acc||'')?c.acc:'#03c75a'}"></label>${c.acc?'<button type="button" class="btn sm" data-do="acc0">기본색</button>':''}</div>
+   <label class="f">그림 AI</label><div class="cdch" role="group" aria-label="그림 AI">${AIS.map(([k,t])=>`<button type="button" class="btn sm" data-ai="${k}" aria-pressed="${aiOf(c)===k}"${X.paint[k]?'':' disabled'}>${t}${X.paint[k]?'':' · 준비 중'}</button>`).join('')}</div>
+   <label class="f">그림체</label><div class="cdch" role="group" aria-label="그림체">${ILL.map(([k,t])=>`<button type="button" class="btn sm" data-ill="${k}" aria-pressed="${c.ill===k}">${t}</button>`).join('')}</div>
+   ${busy==='pics'?`<button type="button" class="btn" data-do="halt">${halt?'지금 것까지만 그려요…':`그리는 중… ${prog} · 멈추기`}</button>`:left().length?`<button type="button" class="btn" data-do="pics"${dis}>남은 카드 ${left().length}장 그림 만들기 · 약 ${(left().length*WON).toLocaleString()}원</button>`:''}</section>
+  ${d.k==='end'?'':`<section><h2>그림 · ${sel+1}번 카드</h2><div class="cdch" role="group" aria-label="카드 종류">${LAYS.map(([k,t])=>`<button type="button" class="btn sm" data-lay="${k}" aria-pressed="${lay===k}">${t}</button>`).join('')}</div>${lay==='text'?`<div class="cdch"><button type="button" class="btn sm" data-do="pic1"${dis}>${busy==='pic1'?'그리는 중…':`${d.img&&d.img.ai?'AI로 다시 그리기':'AI로 그리기'} · 약 ${WON}원`}</button><label class="btn sm cdcol">사진 올리기<input type="file" accept="image/*" data-pic hidden></label>${d.img?`${d.img.ai?'':`<button type="button" class="btn sm" data-do="fit">${d.fit==='cover'?'사진 전체 보이기':'사진 꽉 채우기'}</button>`}<button type="button" class="btn sm danger" data-do="nopic">그림 빼기</button>`:''}</div><label class="f" for="cdPr">그릴 모습</label><textarea id="cdPr" rows="2" placeholder="비워 두면 AI가 정해요">${esc(d.pr)}</textarea>${d.img?'':`<label class="f" for="cdIc">아이콘</label><input type="text" id="cdIc" placeholder="예: 집, 리뷰, 지도" value="${esc(d.icw)}">`}`:''}</section>`}
+  <section><h2>문구 · ${sel+1}번 카드</h2>
+   ${fl.map(k=>`<label class="f" for="cdf-${k}">${LAB[k]}${k==='t'?' · 강조는 {중괄호}':''}</label>${['t','x','it'].includes(k)?`<textarea id="cdf-${k}" data-cf="${k}" rows="${k==='it'?5:2}">${esc(d[k])}</textarea>`:`<input type="text" id="cdf-${k}" data-cf="${k}" value="${esc(d[k])}">`}`).join('')}
    <div class="cdch" style="margin-top:10px"><button type="button" class="btn sm" data-do="up"${body&&sel>1?'':' disabled'}>← 앞으로</button><button type="button" class="btn sm" data-do="down"${body&&sel<n-2?'':' disabled'}>뒤로 →</button><button type="button" class="btn sm" data-do="add"${n<MAX?'':' disabled'}>카드 추가</button><button type="button" class="btn sm danger" data-do="del"${body&&n>3?'':' disabled'}>삭제</button></div>
    <label class="f" for="cdAsk">AI로 문구 고치기</label><div class="row"><input type="text" id="cdAsk" class="grow" placeholder="예: 전체를 더 짧게"><button type="button" class="btn" data-do="ai"${dis}>${busy==='ai'?'고치는 중…':'고치기'}</button></div></section>
   <section><h2>캡션</h2><textarea id="cdCap" rows="9" maxlength="2000" aria-label="캡션">${esc(c.cap)}</textarea><button type="button" class="btn sm" data-do="cap"${dis}>${busy==='cap'?'쓰는 중…':c.cap?'캡션 다시 만들기':'캡션 만들기'}</button></section>
@@ -110,16 +128,30 @@ function msg(t,b){say=t||'';bad=!!b;const m=$('#cdMsg');if(m){m.textContent=say;
 /* 고르고 나서도 쓰던 칸과 스크롤을 지켜요 */
 function redo(){const s=$('#cdS'),y=s.scrollTop,at=$('#cdAt')&&$('#cdAt').value,a=document.activeElement,f=a&&a.id&&s.contains(a)?a.id:'';side();s.scrollTop=y;if(at&&$('#cdAt'))$('#cdAt').value=at;if(f){const e=document.getElementById(f);if(e)e.focus({preventScroll:true})}}
 function pick(i){sel=Math.max(0,Math.min(C().l.length-1,i));el.querySelectorAll('[data-cd]').forEach((b,k)=>b.setAttribute('aria-pressed',k===sel));side();$('#cdS').scrollTop=0;big();const b=$(`[data-cd="${sel}"]`);if(b)b.scrollIntoView({block:'nearest',inline:'nearest'})}
-const text=()=>C().l.map((c,i)=>`${i+1}. ${[c.chip,c.d,c.q&&'검색어: '+c.q,c.t,c.it,c.x].filter(Boolean).map(bare).join(' / ')}`).join('\n');
-async function work(k,fn){if(busy)return;const p=P0;busy=k;msg('');redo();try{await fn(p)}catch(e){if(P0===p)msg(e&&e.message||'다시 눌러 주세요',true);else X.toast(e&&e.message||'카드뉴스를 마치지 못했어요')}finally{busy='';if(!el.hidden){strip();redo();big()}}}
-const jpgs=async p=>{await fonts();await imgs();const out=[],n=p.card.l.length,c=JSON.parse(JSON.stringify(p.card)),o=opt();for(let i=0;i<n;i++){const v=document.createElement('canvas');draw(v,c,i,o);out.push({blob:await new Promise((ok,no)=>v.toBlob(b=>b?ok(b):no({message:'이미지를 만들지 못했어요'}),'image/jpeg',.94)),title:bare([c.l[i].d,c.l[i].t].filter(Boolean).join(' ')).replace(/\s+/g,' ').slice(0,80),text:bare(c.l[i].x).slice(0,220)})}return out};
+const text=()=>C().l.map((c,i)=>`${i+1}. ${[c.chip,c.d,c.q&&'검색어: '+c.q,c.t,c.it,c.x].filter(Boolean).map(bare).join(' / ')}${c.say?` (${c.say})`:''}`).join('\n');
+async function work(k,fn){if(busy)return;const p=P0;busy=k;msg('');redo();try{await fn(p)}catch(e){if(P0===p)msg(e&&e.message||'다시 눌러 주세요',true);else X.toast(e&&e.message||'카드뉴스를 마치지 못했어요')}finally{busy='';if(!el.hidden){await imgs();strip();redo();big()}}}
+const jpgs=async p=>{await fonts();await imgs();const out=[],n=p.card.l.length,c=JSON.parse(JSON.stringify(p.card)),o=opt();for(let i=0;i<n;i++){const v=document.createElement('canvas');draw(v,c,i,o);out.push({blob:await new Promise((ok,no)=>v.toBlob(b=>b?ok(b):no({message:'이미지를 만들지 못했어요'}),'image/jpeg',.94)),title:bare([c.l[i].d,c.l[i].t].filter(Boolean).join(' ')).replace(/\s+/g,' ').slice(0,80),text:bare(c.l[i].x||c.l[i].it||'').slice(0,220)})}return out};
+/* ---------- AI 그림 ---------- */
+const left=()=>C().l.filter(d=>d.k!=='end'&&(d.lay||'text')==='text'&&!d.img);
+async function plan(p,l){const q=l.filter(d=>!(d.pr||'').trim());if(!q.length)return;
+  const o=await X.ask(`인스타그램 카드뉴스에 넣을 그림을 장면마다 하나씩 정해 줘. 그림만 봐도 무슨 이야기인지 알 수 있어야 해.\n\n[카드뉴스 제목]\n${p.title}\n\n[카드]\n${q.map(d=>`${p.card.l.indexOf(d)+1}. ${bare(d.t).replace(/\n/g,' ')} / ${d.say||d.x||''}`).join('\n')}\n\n- 카드마다 눈에 보이는 장면 하나를 한국어 한 문장(50자 안팎)으로. 누가 어디서 무엇을 하는지, 주인공이 되는 물건이나 장소를 또렷하게.\n- 카드끼리 장면과 구도가 겹치지 않게. 표지는 가장 눈길을 끄는 장면으로.\n- 글자·숫자·로고·실제 앱 화면은 그리지 않아. 휴대폰 화면은 그림과 색 덩어리로만.\n- 카드에 없는 사실(할인, 금액, 순위)을 그림으로 지어내지 마.\nJSON 하나만 출력: {"pics":[{"no":1,"pic":""}]}`);
+  for(const a of Array.isArray(o.pics)?o.pics:[]){const d=p.card.l[+a.no-1];if(d&&q.includes(d)&&typeof a.pic==='string')d.pr=a.pic.trim()}}
+async function paint(p,d){
+  const ref=p.card.l.find(x=>x!==d&&x.img&&x.img.ai&&x.img.ill===p.card.ill),parts=[];if(ref){const b=await X.blob(ref.img.k);if(b)parts.push({inlineData:await X.b64(b)})}
+  const cover=d.k==='cover',b=await X.paint[aiOf(p.card)](`${ref?'The attached image is a style reference only: use the same rendering style, lighting and color mood, but draw a completely new scene and do not copy its people or objects. ':''}${X.style(p.card.ill,p.card.acc||'#03C75A')}. Scene: ${(d.pr||'').trim()||bare(d.t)+'. '+(d.say||'')}. One clear main subject, large in the frame, simple uncluttered background that fills the whole picture edge to edge${cover?', main subject in the upper half, calm darker area in the lower third':''}. Absolutely no text, letters, numbers, logos, watermarks or user-interface words anywhere.`,{ar:cover?'4:5':'5:4',parts});
+  const k=await X.put(b);if(!p.card.l.includes(d))return;d.img={k,ai:1,ill:p.card.ill}}
 const DO={
+ pic1(){const d=C().l[sel];work('pic1',async p=>{await plan(p,[d]);await paint(p,d);X.touch()})},
+ pics(){halt=false;prog='';work('pics',async p=>{const l=left();let n=0;try{await plan(p,l);X.touch();for(const d of l){if(halt||P0!==p)break;prog=`${n+1}/${l.length}`;redo();if(d.img||!p.card.l.includes(d))continue;await paint(p,d);n++;if(X.P()===p)X.touch();if(P0===p&&!el.hidden){await imgs();pics()}}}catch(e){throw {message:(e&&e.message||'그림을 만들지 못했어요')+(n?` (${n}장은 만들었어요)`:'')}}})},
+ halt(){halt=true;redo()},
+ fit(){const d=C().l[sel];d.fit=d.fit==='cover'?'':'cover';X.touch();redo();pics()},
+ nopic(){const d=C().l[sel],o=d.img,p=P0;delete d.img;X.touch();side();pics();X.toast('그림을 뺐어요','되돌리기',()=>{d.img=o;X.touch();if(P0===p&&!el.hidden){side();pics()}})},
  acc0(){C().acc='';X.touch();redo();pics()},
  up(){mv(-1)},down(){mv(1)},
  add(){const l=C().l,i=Math.min(sel+1,l.length-1);l.splice(i,0,{id:X.uid(),k:'body',lay:'text',t:'',x:''});X.touch();sel=i;strip();pick(i);$('#cdf-t').focus()},
  del(){const l=C().l,i=sel,c=l[i],p=P0;if(c.k!=='body'||l.length<4)return;l.splice(i,1);X.touch();strip();pick(i);X.toast(`${i+1}번 카드를 지웠어요`,'되돌리기',()=>{p.card.l.splice(Math.min(i,p.card.l.length-1),0,c);X.touch();if(P0===p&&!el.hidden){strip();pick(i)}})},
  ai(){const q=$('#cdAsk').value.trim();if(!q){$('#cdAsk').focus();return}
-  work('ai',async p=>{const was=JSON.stringify(p.card.l),o=await X.ask(`${X.rule()}\n\n인스타그램 카드뉴스의 문구를 고쳐 줘. 글은 소리 내어 읽는 말이 아니라 카드에서 눈으로 읽는 짧은 글이야.\n\n[카드]\n${JSON.stringify(p.card.l.map((c,i)=>({no:i+1,...Object.fromEntries([...(c.k==='cover'?['chip']:[]),...FIELDS[c.k==='end'?'text':c.lay]].map(k=>[k,c[k]||'']))})))}\n[카드 끝]\n\n칸 뜻: t 제목, x 글, it 목록(한 줄에 하나), d 날짜, q 검색어, chip 작은 머리말. {중괄호}는 강조할 말이야.\n\n[고칠 것]\n${q}\n\n- 시킨 것만 고치고, 나머지 칸은 글자 그대로 둬.\n- 카드 수와 번호는 그대로. 없는 사실·숫자·날짜는 만들지 마.\n- 제목은 한 줄 12자 안팎, 글은 90자 이내로.\nJSON 하나만 출력: {"cards":[{"no":1,"t":"","x":""}]}`);
+  work('ai',async p=>{const was=JSON.stringify(p.card.l),o=await X.ask(`${X.rule()}\n\n인스타그램 카드뉴스의 문구를 고쳐 줘. 그림이 주인공이고 글은 한눈에 읽혀야 해.\n\n[카드]\n${JSON.stringify(p.card.l.map((c,i)=>({no:i+1,...Object.fromEntries([...(c.k==='cover'?['chip']:[]),...FIELDS[c.k==='end'?'text':c.lay]].map(k=>[k,c[k]||'']))})))}\n[카드 끝]\n\n칸 뜻: t 제목, x 덧붙이는 한 줄(없어도 돼), it 아이콘 목록(한 줄에 하나), d 날짜, q 검색어, chip 작은 머리말. {중괄호}는 강조할 말이야.\n\n[고칠 것]\n${q}\n\n- 시킨 것만 고치고, 나머지 칸은 글자 그대로 둬.\n- 카드 수와 번호는 그대로. 없는 사실·숫자·날짜는 만들지 마.\n- 제목은 두 줄까지, 한 줄 11자 안팎. 덧붙이는 한 줄은 25자 이내.\nJSON 하나만 출력: {"cards":[{"no":1,"t":"","x":""}]}`);
    if(JSON.stringify(p.card.l)!==was)throw {message:'고치는 동안 카드가 바뀌어서 그대로 뒀어요. 다시 눌러 주세요'};
    let n=0;for(const a of Array.isArray(o.cards)?o.cards:[]){const c=p.card.l[+a.no-1];if(!c)continue;for(const k of [...(c.k==='cover'?['chip']:[]),...FIELDS[c.k==='end'?'text':c.lay]])if(typeof a[k]==='string'&&a[k]!==(c[k]||'')&&(a[k].trim()||k==='x')){c[k]=a[k];n++}}
    X.touch();if(!n)throw {message:'바뀐 것이 없어요. 조금 더 자세히 적어 주세요'};
@@ -132,7 +164,7 @@ const DO={
 function mv(d){const l=C().l,j=sel+d;if(l[sel].k!=='body'||!l[j]||l[j].k!=='body')return;[l[sel],l[j]]=[l[j],l[sel]];X.touch();sel=j;strip();pick(j)}
 function send(at){
   const c=C(),cap=c.cap.trim(),n=nTag();
-  const i=c.l.findIndex(d=>!bare(d.t)&&!(d.lay==='day'&&d.d)||d.k==='body'&&d.lay==='photo'&&!(d.img&&d.img.k));
+  const i=c.l.findIndex(d=>!bare(d.t)&&!(d.lay==='day'&&d.d));
   if(i>=0){pick(i);msg(`${i+1}번 카드에 빠진 것이 있어요`,true);return}
   if(!cap){msg('캡션을 적어 주세요',true);$('#cdCap').focus();return}if(n>5){msg('해시태그는 5개까지예요',true);$('#cdTag').focus();return}
   if(!confirm(at?`카드 ${c.l.length}장을 ${at.replace('T',' ')}에 예약할까요?`:`카드 ${c.l.length}장을 지금 인스타에 올릴까요?`))return;
@@ -149,16 +181,16 @@ function mount(){
   el=document.createElement('section');el.id='cdEd';el.hidden=true;el.setAttribute('aria-label','카드뉴스');el.innerHTML='<header><button type="button" class="btn" data-do="close">← 영상으로</button><b></b></header><div id="cdL"></div><div id="cdM"><canvas id="cdBig" width="1080" height="1350" aria-label="고른 카드"></canvas></div><div id="cdS"></div>';document.body.appendChild(el);
   DO.close=shut;
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-    if(d.cd!=null)pick(+d.cd);else if(d.look){C().look=d.look;X.touch();redo();pics()}else if(d.lay){const c=C().l[sel];c.lay=d.lay;if(d.lay==='list'&&!c.it)c.it='';X.touch();side();pics()}else if(d.do)DO[d.do]()});
-  el.addEventListener('input',e=>{const t=e.target,c=C();if(t.dataset.cf){c.l[sel][t.dataset.cf]=t.value;X.touch();pics()}else if(t.dataset.acc!=null){c.acc=t.value;X.touch();pics()}else if(t.id==='cdCap'){c.cap=t.value;X.touch()}else if(t.id==='cdTag'){c.tags=t.value;X.touch();$('#cdN').textContent=nTag()+'/5'}});
+    if(d.cd!=null)pick(+d.cd);else if(d.look){C().look=d.look;X.touch();redo();pics()}else if(d.ai){C().ai=d.ai;X.touch();redo()}else if(d.ill){C().ill=d.ill;X.touch();redo()}else if(d.lay){const c=C().l[sel];c.lay=d.lay;if(d.lay==='list'&&!c.it)c.it='';X.touch();side();pics()}else if(d.do)DO[d.do]()});
+  el.addEventListener('input',e=>{const t=e.target,c=C();if(t.dataset.cf){c.l[sel][t.dataset.cf]=t.value;X.touch();pics()}else if(t.dataset.acc!=null){c.acc=t.value;X.touch();pics()}else if(t.id==='cdPr'){c.l[sel].pr=t.value;X.touch()}else if(t.id==='cdIc'){const q=c.l[sel];q.icw=t.value;q.ic=t.value.trim()?X.icon(t.value.trim()):'';X.touch();pics()}else if(t.id==='cdCap'){c.cap=t.value;X.touch()}else if(t.id==='cdTag'){c.tags=t.value;X.touch();$('#cdN').textContent=nTag()+'/5'}});
   el.addEventListener('change',async e=>{const t=e.target;if(t.dataset.acc!=null){redo();return}if(t.dataset.pic==null||!t.files[0])return;const p=P0,c=C().l[sel];
     try{const b=await createImageBitmap(t.files[0]),k=Math.min(1,2000/Math.max(b.width,b.height)),v=document.createElement('canvas');v.width=Math.round(b.width*k);v.height=Math.round(b.height*k);const g=v.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,v.width,v.height);g.drawImage(b,0,0,v.width,v.height);
-      c.img={k:await X.put(await new Promise(r=>v.toBlob(r,'image/jpeg',.93)))};X.touch();await imgs();if(P0===p&&!el.hidden){side();pics()}}catch{X.toast('이 사진은 열 수 없어요')}});
+      delete c.fit;c.img={k:await X.put(await new Promise(r=>v.toBlob(r,'image/jpeg',.93)))};X.touch();await imgs();if(P0===p&&!el.hidden){side();pics()}}catch{X.toast('이 사진은 열 수 없어요')}});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cdAsk'&&!e.isComposing){e.preventDefault();DO.ai()}});
   addEventListener('beforeunload',e=>{if(busy==='go'){e.preventDefault();e.returnValue=''}});
 }
 function shut(){if(busy==='go'){X.toast('인스타에 올리는 중이에요. 잠시만요');return}el.hidden=true;document.documentElement.classList.remove('cdon')}
 window.CARD={init:x=>{X=x},make,draw,async open(){
-  if(!el)mount();P0=X.P();if(!P0.card||!Array.isArray(P0.card.l)||P0.card.l.length<3){P0.card=make();X.touch()}
+  if(!el)mount();P0=X.P();if(!P0.card||!Array.isArray(P0.card.l)||P0.card.l.length<3){P0.card=make();X.touch()}else if(lighten(P0.card))X.touch();
   sel=0;say='';bad=false;el.querySelector('header b').textContent=P0.title||'카드뉴스';el.hidden=false;document.documentElement.classList.add('cdon');const p=P0;await fonts();await imgs();if(P0!==p||el.hidden)return;strip();pick(0)}};
 })();
