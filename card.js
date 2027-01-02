@@ -501,6 +501,9 @@ function mount(){
     try{const b=await createImageBitmap(t.files[0]),k=Math.min(1,2000/Math.max(b.width,b.height)),v=document.createElement('canvas');v.width=Math.round(b.width*k);v.height=Math.round(b.height*k);const g=v.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,v.width,v.height);g.drawImage(b,0,0,v.width,v.height);
       delete c.fit;c.img={k:await X.put(await new Promise(r=>v.toBlob(r,'image/jpeg',.93)))};X.touch();await imgs();if(P0===p&&!el.hidden){side();pics()}}catch{X.toast('이 사진은 열 수 없어요')}});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cdAsk'&&!e.isComposing){e.preventDefault();DO.ai()}});
+  /* 화살표 키: ↓ → 다음 카드, ↑ ← 앞 카드. 글을 쓰는 중이거나 다른 창이 떠 있으면 그대로 둬요 */
+  addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d||el.hidden||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;
+    e.preventDefault();const i=sel+d;if(i<0||i>=C().l.length)return;pick(i);const b=$(`[data-cd="${sel}"]`);if(b)b.focus({preventScroll:true})});
   addEventListener('beforeunload',e=>{if(busy==='go'){e.preventDefault();e.returnValue=''}});
 }
 function shut(){if(busy==='go'){X.toast('인스타에 올리는 중이에요. 잠시만요');return}el.hidden=true;document.documentElement.classList.remove('cdon');X.shut&&X.shut()}
