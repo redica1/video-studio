@@ -5,13 +5,14 @@
 (()=>{
 const W=1080,H=1350,M=84,FF="Pretendard,'Noto Sans KR',sans-serif",MAX=10;
 const LOOKS=[['mint','알록달록'],['block','초록'],['cream','미색'],['dark','다크'],['pop','팝 · 그린맨'],['neon','네온'],['line','라인'],['aur','오로라'],['sun','노을'],['sea','바다'],['ber','베리']];
-const LAYS=[['text','그림'],['list','목록'],['day','날짜'],['search','검색 화면']];
+const LAYS=[['text','그림'],['list','목록'],['day','날짜'],['search','검색 화면'],['ui','화면 따라 하기']];
 const ILL=[['soft3d','귀여운 3D'],['water','수채화'],['flat','플랫'],['photo','사진처럼']],WON=100;
 /* 그림 그리는 AI. 챗GPT는 자리만 있어요: index.html CARD.init 의 paint.gpt 에 (지시문,{ar,parts})=>Blob 함수를 넣으면 버튼이 켜져요 */
 const AIS=[['gemini','제미나이'],['gpt','챗GPT']],aiOf=c=>X.paint[c.ai]?c.ai:'gemini';
 /* 카드마다 쓰는 칸 */
-const FIELDS={text:['t','x'],day:['d','t','x'],list:['t','it','x'],search:['q','t','x']};
-const LAB={chip:'작은 머리말',d:'날짜',q:'검색어',t:'제목',it:'목록 (한 줄에 하나, 6개까지)',x:'덧붙이는 한 줄'};
+const FIELDS={text:['t','x'],day:['d','t','x'],list:['t','it','x'],search:['q','t','x'],ui:['t','q','it','x']};
+const UIL={q:'화면 제목',it:'화면 내용 (한 줄에 하나 · 짚을 곳은 {중괄호} · [버튼] · - 글)'},deepLook=c=>c.look==='dark'||!!GR[c.look];
+const LAB={chip:'작은 머리말',d:'날짜',q:'검색어',t:'제목',it:'목록 (한 줄에 하나, 6개까지)',x:'덧붙이는 한 줄',cta:'댓글 안내',cta2:'댓글 안내 아래 글'};
 const HEX=/^#[0-9a-f]{6}$/i;
 /* 카드마다 바탕색이 바뀌어요: [바탕, 글자, 강조, 동그라미] */
 const SETS={mint:[['#FFE27A','#1B2A1F','#00803A','#FFF0B3'],['#0B4A2A','#FFFFFF','#7DF5AE','#14663C'],['#BDE7FF','#12283A','#0A66C2','#DDF3FF'],['#FFD0BD','#33190F','#C43D12','#FFE5DA'],['#C9F5D9','#10301D','#00803A','#E6FCEE'],['#D9CCFF','#231640','#5B34C9','#EDE6FF']],
@@ -31,6 +32,7 @@ const each=L=>{const u=new Set();return L.map(x=>{let e=typed(x)[0];if(!e){const
 const typed=t=>String(t||'').match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu)||[];
 /* ---------- 그리기 ---------- */
 function draw(cv,c,i,o){
+  if(c.l[i].lay==='ui'&&c.l[i].k==='body'){const P=screen(c.l[i]),f=o.img;c={...c,l:c.l.map((d,k)=>k===i?{...d,lay:'text',it:'',q:'',img:{k:'ui',ui:1}}:d)};o={...o,img:d=>d.img&&d.img.ui?P:f&&f(d)}}
   if(c.look==='pop'||c.look==='neon')return pop(cv,c,i,o);if(c.look==='line')return liner(cv,c,i,o);
   if(c.look==='dark'||GR[c.look])return night(cv,c,i,o);
   cv.width=W;cv.height=H;const g=cv.getContext('2d'),n=c.l.length,d=c.l[i],p=pal(c,i,n),cw=W-M*2;
@@ -174,15 +176,20 @@ function night(cv,c0,i,o){
     else{if(lay==='search'){const s=56*f,h=132*f;font(s,700);let q=String(d.q||'');while(q.length>1&&g.measureText(q).width>cw-190*f)q=q.slice(0,-1);
         add(h,y=>{box(M,y,cw,h,34*f,p.box);g.lineWidth=7*f;g.strokeStyle=p.fill;g.stroke();font(s,700);g.fillStyle=on;g.fillText(q,M+44*f,y+h/2+s*.355);
           const cx=W-M-78*f,cy=y+h/2-5*f,r=21*f;g.lineWidth=8*f;g.lineCap='round';g.beginPath();g.arc(cx,cy,r,0,7);g.moveTo(cx+r*.72,cy+r*.72);g.lineTo(cx+r*1.6,cy+r*1.6);g.stroke()},30)}
-      txt(d.t,end?124:cover?(im||lay==='search'?104:132):88,900,1.2,p.ink,cover?48:lay==='search'?56:0)}
+      if(!cover&&!end&&d.chip&&lay!=='search')txt(`{${bare(d.chip)}}`,46,850,1.3,p.ink,0);
+      txt(d.t,end?124:cover?(im||lay==='search'?104:132):88,900,1.2,p.ink,cover?48:lay==='search'?56:d.chip&&!end?8:0)}
     if(lay==='list'){const it=String(d.it||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,7);
-      if(p.gr&&i%2&&it.length>2&&it.length<7){const ic=each(it.map(bare)),R=Math.ceil(it.length/2),gp=24*f,tw=(cw-gp)/2,th=Math.min(300,(it.length>4?250:300))*f;
+      if(it.length&&it.every(x=>x.includes('|')))it.forEach((t,k)=>{const h=(it.length>5?104:118)*f,[a,b]=bare(t).split(/\s*[|]\s*/),on=/\{/.test(t);add(h,y=>{const z=46*f,m=y+h/2,x=M+4;g.beginPath();g.roundRect(x,m-z/2,z,z,10*f);g.lineWidth=5*f;g.strokeStyle=p.acc;g.stroke();g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(x+z*.25,m+z*.02);g.lineTo(x+z*.43,m+z*.2);g.lineTo(x+z*.76,m-z*.2);g.stroke();
+          const fitT=(t,x,s,w,col,mx)=>{font(s,w);while(s>24&&g.measureText(t).width>mx){s-=2;font(s,w)}g.fillStyle=col;g.fillText(t,x,m+s*.355)};g.globalAlpha=.75;fitT(a,M+78*f,42*f,600,p.sub,250*f);g.globalAlpha=1;fitT(b||'',M+350*f,48*f,800,on?p.acc:p.ink,cw-350*f);if(k<it.length-1){g.globalAlpha=.2;g.fillStyle=p.ink;g.fillRect(M,y+h-1,cw,2);g.globalAlpha=1}},k?0:36)});
+      else if(p.gr&&i%2&&it.length>2&&it.length<7){const ic=each(it.map(bare)),R=Math.ceil(it.length/2),gp=24*f,tw=(cw-gp)/2,th=Math.min(300,(it.length>4?250:300))*f;
         add(R*th+(R-1)*gp,y=>it.forEach((t,k)=>{const last=it.length%2&&k===it.length-1,x=M+(last?0:k%2*(tw+gp)),yy=y+(k>>1)*(th+gp),w=last?cw:tw,z=th*.5,m=o.em&&o.em(ic[k]);box(x,yy,w,th,40*f,p.box);let s=50*f;while(s>28*f&&(font(s,800),g.measureText(bare(t)).width>w-50*f))s-=2;
           if(last){if(m)g.drawImage(m,x+44*f,yy+(th-z)/2,z,z);put(lines(t,s,800,9999),x+44*f+z+36*f,yy+th/2-s*.66,s,800,1.32,on,p.acc)}else{if(m)g.drawImage(m,x+(w-z)/2,yy+th*.11,z,z);put(lines(t,s,800,9999),x+w/2,yy+th*.68,s,800,1.32,on,p.acc,'c')}}),44)}
       else it.forEach((t,k)=>{const s=50*f,L=lines(t,s,750,cw-176*f),h=Math.max(112*f,L.length*s*1.32+52*f);
         add(h,y=>{box(M,y,cw,h,30*f,p.box);const r=27*f,cx=M+62*f,cy=y+h/2;g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle=p.fill;g.fill();g.lineWidth=6.5*f;g.lineCap=g.lineJoin='round';g.strokeStyle=p.chk||'#fff';g.beginPath();g.moveTo(cx-r*.42,cy+r*.03);g.lineTo(cx-r*.1,cy+r*.35);g.lineTo(cx+r*.45,cy-r*.3);g.stroke();
           put(L,M+116*f,y+(h-L.length*s*1.32)/2,s,750,1.32,on,cover&&c.look==='block'?p.bg:p.acc)},k?20:44)})}
     const xs=d.x&&(cover?48:50);if(xs&&lay!=='photo')txt(d.x,xs,550,1.5,p.sub,end?36:44);
+    if(end&&d.cta){const h=(d.cta2?190:140)*f;add(h,y=>{g.beginPath();g.roundRect(M,y,cw,h,28*f);g.fillStyle=p.box;g.fill();g.lineWidth=4;g.strokeStyle=p.acc;g.stroke();const x=M+52*f,bh=84*f,bw=58*f,t=y+(h-bh)/2;g.fillStyle=p.acc;g.beginPath();g.moveTo(x,t);g.lineTo(x+bw,t);g.lineTo(x+bw,t+bh);g.lineTo(x+bw/2,t+bh*.74);g.lineTo(x,t+bh);g.closePath();g.fill();
+        const tx=x+bw+44*f,mw=cw-(tx-M)-40*f;let s=54*f,L=lines(d.cta,s,850,9999);while(s>28&&L[0]&&L[0].length&&(font(s,850),L[0][L[0].length-1].x+g.measureText(L[0][L[0].length-1].s).width)>mw){s-=2;L=lines(d.cta,s,850,9999)}put(L.slice(0,1),tx,y+(d.cta2?44*f:(h-s*1.2)/2),s,850,1.2,on,p.acc);if(d.cta2){let q=38*f;font(q,550);while(q>24&&g.measureText(bare(d.cta2)).width>mw){q-=2;font(q,550)}g.fillStyle=p.sub;g.fillText(bare(d.cta2),tx,y+146*f)}},64)}
     if(lay==='photo'){if(d.x)txt(d.x,46,550,1.48,p.sub,30);
       const used=B.reduce((a,b)=>a+b.h,0),left=room-used-44*f;
       if(left<330)return null;
@@ -193,6 +200,20 @@ function night(cv,c0,i,o){
   if(B){const h=B.reduce((a,x)=>a+x.h,0);let y=top+Math.max(0,(room-h)*(end?.46:cover?.42:.36));for(const b of B){if(b.fn)b.fn(y);y+=b.h}}
   if(!cover&&!end){font(34,700);g.globalAlpha=.55;g.fillStyle=p.ink;g.textAlign='right';g.fillText(`${i+1} / ${n}`,W-M,H-62);g.textAlign='left';g.globalAlpha=1}
 }
+/* 화면 따라 하기: 흰 화면 그림. {중괄호} 줄은 고른 상태로 빨간 네모, [버튼], 「- 」로 시작하면 그냥 글, 나머지는 선택 항목(이름 | 설명) */
+function screen(d){
+  const Z=2,w=912,v=document.createElement('canvas'),g=v.getContext('2d'),{font,lines,one}=kit(g),RED='#F0433A',ink='#1B2026',P=46;
+  const R=String(d.it||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8).map(x=>{const on=/\{/.test(x),t=x.replace(/[{}]/g,'').trim(),b=t.match(/^\[(.+)\]$/);return b?{k:'b',t:b[1],on,h:116}:/^-\s/.test(t)?{k:'t',t:t.slice(2),on,h:0}:{k:'o',t,on,h:88}});
+  for(const q of R)if(q.k==='t'){q.L=lines(q.t,40,600,w-P*2);q.h=q.L.length*58+18}
+  const top=d.q?118:30,h=Math.max(260,top+R.reduce((a,q)=>a+q.h,0)+34);v.width=w*Z;v.height=h*Z;g.scale(Z,Z);g.textBaseline='alphabetic';g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  if(d.q){one(bare(d.q),P,62,46,850,ink,w-P*2);g.fillStyle=ink;g.fillRect(P,100,w-P*2,3.5)}
+  let y=top;for(const q of R){const m=y+q.h/2,red=(x,yy,ww,hh)=>{g.beginPath();g.roundRect(x,yy,ww,hh,16);g.lineWidth=6;g.strokeStyle=RED;g.stroke()};
+    if(q.k==='b'){g.beginPath();g.roundRect(P,y+14,w-P*2,q.h-28,16);g.lineWidth=2.5;g.strokeStyle='#CBD2D9';g.stroke();one(q.t,w/2,m,40,750,ink,w-P*2-60,'center');if(q.on)red(P-10,y+4,w-P*2+20,q.h-8)}
+    else if(q.k==='t'){font(40,600);g.fillStyle=ink;q.L.forEach((l,k)=>{for(const e of l)g.fillText(e.s,P+e.x,y+9+k*58+29+14)});if(q.on)red(P-18,y,w-P*2+36,q.h)}
+    else{const cx=P+22;g.beginPath();g.arc(cx,m,20,0,7);g.lineWidth=3.5;g.strokeStyle=q.on?'#03C75A':'#B6BEC6';g.stroke();if(q.on){g.beginPath();g.arc(cx,m,11,0,7);g.fillStyle='#03C75A';g.fill()}
+      const [a,b]=q.t.split(/\s*[|]\s*/),x=P+62,aw=one(a,x,m,42,q.on?850:750,ink,b?440:w-x-P),bw=b?one(b,x+aw+20,m,32,500,'#7A838C',w-x-aw-20-P):0;if(q.on)red(P-16,m-38,x+aw+(b?20+bw:0)-P+44,76)}
+    y+=q.h}
+  return v}
 /* ---------- 팝(입체 인물) · 라인(번호 타임라인) 테마 ---------- */
 function kit(g){
   const font=(s,w)=>{g.font=`${w} ${s}px ${FF}`;g.letterSpacing=(s*-.035).toFixed(2)+'px'};
@@ -325,15 +346,15 @@ function pics(){big();clearTimeout(tm);tm=setTimeout(()=>{if(!el.hidden)C().l.fo
 const nTag=()=>(C().tags.match(/#[^\s#]+/g)||[]).length;
 function side(){
   const c=C(),d=c.l[sel],n=c.l.length,body=d.k==='body',lay=d.k==='end'?'text':d.lay,ins=X.insta(),dis=busy?' disabled':'',link=(P0.ig||{}).carousel;
-  const fl=[...(d.k==='cover'?['chip']:[]),...FIELDS[lay]];
+  const fl=[...(d.k==='cover'||body&&deepLook(c)&&lay!=='search'&&lay!=='day'?['chip']:[]),...FIELDS[lay],...(d.k==='end'&&deepLook(c)?['cta','cta2']:[])];
   $('#cdS').innerHTML=`<section><h2>디자인</h2><div class="cdch" role="group" aria-label="모양">${[...LOOKS,...(learned(c)?[['sty','그림체 디자인']]:[])].map(([k,t])=>`<button type="button" class="btn sm" data-look="${k}" aria-pressed="${c.look===k}">${t}</button>`).join('')}</div>
    ${styled(c)?'':`<div class="cdch"><label class="btn sm cdcol">강조색 <input type="color" data-acc value="${HEX.test(c.acc||'')?c.acc:'#03c75a'}"></label>${c.acc?'<button type="button" class="btn sm" data-do="acc0">기본색</button>':''}</div>`}
    <label class="f">그림 AI</label><div class="cdch" role="group" aria-label="그림 AI">${AIS.map(([k,t])=>`<button type="button" class="btn sm" data-ai="${k}" aria-pressed="${aiOf(c)===k}"${X.paint[k]?'':' disabled'}>${t}${X.paint[k]?'':' · 준비 중'}</button>`).join('')}</div>
    <label class="f">그림체</label><div class="cdch" role="group" aria-label="그림체">${[...CSTYLE.all().map(x=>['u:'+x.id,x.name]),...ILL].map(([k,t])=>`<button type="button" class="btn sm" data-ill="${k}" aria-pressed="${c.ill===k}">${esc(t)}</button>`).join('')}<button type="button" class="btn sm" data-do="study"${dis}>그림체 학습</button></div>
    ${busy==='pics'?`<button type="button" class="btn" data-do="halt">${halt?'지금 것까지만 그려요…':`그리는 중… ${prog} · 멈추기`}</button>`:left().length?`<button type="button" class="btn" data-do="pics"${dis}>남은 카드 ${left().length}장 그림 만들기 · 약 ${(left().length*WON).toLocaleString()}원</button>`:''}</section>
-  ${d.k==='end'&&!styled(c)&&!['pop','neon','line'].includes(c.look)?'':`<section><h2>그림 · ${sel+1}번 카드</h2>${d.k==='end'?'':`<div class="cdch" role="group" aria-label="카드 종류">${LAYS.map(([k,t])=>`<button type="button" class="btn sm" data-lay="${k}" aria-pressed="${lay===k}">${t}</button>`).join('')}</div>`}${lay==='text'||styled(c)||['pop','neon','line'].includes(c.look)?`<div class="cdch"><button type="button" class="btn sm" data-do="pic1"${dis}>${busy==='pic1'?'그리는 중…':`${d.img&&d.img.ai?'AI로 다시 그리기':'AI로 그리기'} · 약 ${WON}원`}</button><label class="btn sm cdcol">사진 올리기<input type="file" accept="image/*" data-pic hidden></label><button type="button" class="btn sm" data-do="lib"${dis}>라이브러리</button>${d.img?`${d.img.ai&&learned(c)?`<button type="button" class="btn sm" data-do="teach"${dis}>학습에 추가</button>`:''}${d.img.ai||styled(c)||['dark','pop','neon','line'].includes(c.look)||GR[c.look]?'':`<button type="button" class="btn sm" data-do="fit">${d.fit==='cover'?'사진 전체 보이기':'사진 꽉 채우기'}</button>`}<button type="button" class="btn sm danger" data-do="nopic">그림 빼기</button>`:''}</div><label class="f" for="cdPr">그릴 모습</label><textarea id="cdPr" rows="2" placeholder="비워 두면 AI가 정해요">${esc(d.pr)}</textarea>${d.img||c.look==='dark'?'':`<label class="f" for="cdIc">입체 그림 · 이모지</label><input type="text" id="cdIc" placeholder="예: 🏡 🔍 📱" value="${esc(d.icw)}">`}`:''}</section>`}
+  ${d.k==='end'&&!styled(c)&&!['pop','neon','line'].includes(c.look)?'':`<section><h2>그림 · ${sel+1}번 카드</h2>${d.k==='end'?'':`<div class="cdch" role="group" aria-label="카드 종류">${LAYS.map(([k,t])=>`<button type="button" class="btn sm" data-lay="${k}" aria-pressed="${lay===k}">${t}</button>`).join('')}</div>`}${lay==='text'||styled(c)&&lay!=='ui'||['pop','neon','line'].includes(c.look)&&lay!=='ui'?`<div class="cdch"><button type="button" class="btn sm" data-do="pic1"${dis}>${busy==='pic1'?'그리는 중…':`${d.img&&d.img.ai?'AI로 다시 그리기':'AI로 그리기'} · 약 ${WON}원`}</button><label class="btn sm cdcol">사진 올리기<input type="file" accept="image/*" data-pic hidden></label><button type="button" class="btn sm" data-do="lib"${dis}>라이브러리</button>${d.img?`${d.img.ai&&learned(c)?`<button type="button" class="btn sm" data-do="teach"${dis}>학습에 추가</button>`:''}${d.img.ai||styled(c)||['dark','pop','neon','line'].includes(c.look)||GR[c.look]?'':`<button type="button" class="btn sm" data-do="fit">${d.fit==='cover'?'사진 전체 보이기':'사진 꽉 채우기'}</button>`}<button type="button" class="btn sm danger" data-do="nopic">그림 빼기</button>`:''}</div><label class="f" for="cdPr">그릴 모습</label><textarea id="cdPr" rows="2" placeholder="비워 두면 AI가 정해요">${esc(d.pr)}</textarea>${d.img||c.look==='dark'?'':`<label class="f" for="cdIc">입체 그림 · 이모지</label><input type="text" id="cdIc" placeholder="예: 🏡 🔍 📱" value="${esc(d.icw)}">`}`:''}</section>`}
   <section><h2>문구 · ${sel+1}번 카드</h2>
-   ${fl.map(k=>`<label class="f" for="cdf-${k}">${k==='x'&&c.look==='dark'&&body?'설명 글':LAB[k]}${k==='t'?' · 강조는 {중괄호}':''}</label>${['t','x','it'].includes(k)?`<textarea id="cdf-${k}" data-cf="${k}" rows="${k==='it'?5:k==='x'&&c.look==='dark'?4:2}">${esc(k==='x'?words(c,d):d[k])}</textarea>`:`<input type="text" id="cdf-${k}" data-cf="${k}" value="${esc(d[k])}">`}`).join('')}
+   ${fl.map(k=>`<label class="f" for="cdf-${k}">${k==='x'&&c.look==='dark'&&body?'설명 글':lay==='ui'&&UIL[k]||LAB[k]}${k==='t'||k==='cta'?' · 강조는 {중괄호}':''}</label>${['t','x','it'].includes(k)?`<textarea id="cdf-${k}" data-cf="${k}" rows="${k==='it'?5:k==='x'&&c.look==='dark'?4:2}">${esc(k==='x'?words(c,d):d[k])}</textarea>`:`<input type="text" id="cdf-${k}" data-cf="${k}" value="${esc(d[k])}">`}`).join('')}
    ${d.k==='cover'?`<button type="button" class="btn sm" data-do="ttl"${dis} style="margin-top:8px">${busy==='ttl'?'만드는 중…':'「요약 정리」 제목으로'}</button>`:''}<div class="cdch" style="margin-top:10px"><button type="button" class="btn sm" data-do="up"${body&&sel>1?'':' disabled'}>← 앞으로</button><button type="button" class="btn sm" data-do="down"${body&&sel<n-2?'':' disabled'}>뒤로 →</button><button type="button" class="btn sm" data-do="add"${n<MAX?'':' disabled'}>카드 추가</button><button type="button" class="btn sm danger" data-do="del"${body&&n>3?'':' disabled'}>삭제</button></div>
    <label class="f" for="cdAsk">AI로 문구 고치기</label><div class="row"><input type="text" id="cdAsk" class="grow" placeholder="예: 전체를 더 짧게"><button type="button" class="btn" data-do="ai"${dis}>${busy==='ai'?'고치는 중…':'고치기'}</button></div></section>
   <section><h2>캡션</h2><textarea id="cdCap" rows="9" maxlength="2000" aria-label="캡션">${esc(c.cap)}</textarea><button type="button" class="btn sm" data-do="cap"${dis}>${busy==='cap'?'쓰는 중…':c.cap?'캡션 다시 만들기':'캡션 만들기'}</button></section>
@@ -349,7 +370,7 @@ const text=()=>C().l.map((c,i)=>`${i+1}. ${[c.chip,c.d,c.q&&'검색어: '+c.q,c.
 async function work(k,fn){if(busy)return;const p=P0;busy=k;msg('');redo();try{await fn(p)}catch(e){if(P0===p)msg(e&&e.message||'다시 눌러 주세요',true);else X.toast(e&&e.message||'카드뉴스를 마치지 못했어요')}finally{busy='';if(!el.hidden){await imgs();strip();redo();big()}}}
 const jpgs=async p=>{await fonts();await imgs();const out=[],n=p.card.l.length,c=JSON.parse(JSON.stringify(p.card)),o=opt();for(let i=0;i<n;i++){const v=document.createElement('canvas');draw(v,c,i,o);out.push({blob:await new Promise((ok,no)=>v.toBlob(b=>b?ok(b):no({message:'이미지를 만들지 못했어요'}),'image/jpeg',.94)),title:bare([c.l[i].d,c.l[i].t].filter(Boolean).join(' ')).replace(/\s+/g,' ').slice(0,80),text:bare(words(c,c.l[i])||c.l[i].it||'').slice(0,220)})}return out};
 /* ---------- AI 그림 ---------- */
-const left=()=>C().l.filter(d=>(styled(C())||['pop','neon','line'].includes(C().look)||d.k!=='end'&&(d.lay||'text')==='text')&&(!d.img||d.img.ai&&d.img.ill!==C().ill));
+const left=()=>C().l.filter(d=>d.lay!=='ui'&&(styled(C())||['pop','neon','line'].includes(C().look)||d.k!=='end'&&(d.lay||'text')==='text')&&(!d.img||d.img.ai&&d.img.ill!==C().ill));
 async function plan(p,l){const q=l.filter(d=>!(d.pr||'').trim());if(!q.length)return;
   const o=await X.ask(`인스타그램 카드뉴스에 넣을 그림을 장면마다 하나씩 정해 줘. 그림만 봐도 무슨 이야기인지 알 수 있어야 해.\n\n[카드뉴스 제목]\n${p.title}\n\n[카드]\n${q.map(d=>`${p.card.l.indexOf(d)+1}. ${bare(d.t).replace(/\n/g,' ')} / ${d.say||d.x||''}`).join('\n')}\n\n- 카드마다 눈에 보이는 장면 하나를 한국어 한 문장(50자 안팎)으로. 누가 어디서 무엇을 하는지, 주인공이 되는 물건이나 장소를 또렷하게.\n- 카드끼리 장면과 구도가 겹치지 않게. 표지는 가장 눈길을 끄는 장면으로.\n- 글자·숫자·로고·실제 앱 화면은 그리지 않아. 휴대폰 화면은 그림과 색 덩어리로만.\n- 카드에 없는 사실(할인, 금액, 순위)을 그림으로 지어내지 마.\nJSON 하나만 출력: {"pics":[{"no":1,"pic":""}]}`);
   for(const a of Array.isArray(o.pics)?o.pics:[]){const d=p.card.l[+a.no-1];if(d&&q.includes(d)&&typeof a.pic==='string')d.pr=a.pic.trim()}}
@@ -364,6 +385,7 @@ async function paint(p,d){
   const cover=d.k==='cover',b=await X.paint[aiOf(p.card)](`${ref?'The attached image is a style reference only: use the same rendering style, lighting and color mood, but draw a completely new scene and do not copy its people or objects. ':''}${X.style(p.card.ill,p.card.acc||'#03C75A')}. Scene: ${(d.pr||'').trim()||bare(d.t)+'. '+(d.say||'')}. One clear main subject, large in the frame, simple uncluttered background that fills the whole picture edge to edge${cover?', main subject in the upper half, calm darker area in the lower third':''}. Absolutely no text, letters, numbers, logos, watermarks or user-interface words anywhere.`,{ar:cover?'4:5':'5:4',parts});
   const k=await X.put(b);if(!p.card.l.includes(d))return;d.img={k,ai:1,ill:p.card.ill}}
 const wear=s=>{const c=C();c.ill='u:'+s.id;c.sty={id:s.id,pal:{...s.pal},deco:s.deco};if(c.look!=='dark')c.look='sty';X.touch();if(!el.hidden){redo();pics()}};
+const AIF=(c,d)=>[...(d.k==='cover'||d.k==='body'&&deepLook(c)?['chip']:[]),...FIELDS[d.k==='end'?'text':d.lay],...(d.k==='end'&&deepLook(c)?['cta','cta2']:[])];
 const DO={
  lib(){const p=P0,d=C().l[sel];IMGLIB.open(async(b,x)=>{try{const q=x.ch?await new Promise(async r=>(await IMGLIB.crop(b)).toBlob(r,'image/png')):await IMGLIB.plate(b),k=await X.put(q);if(!p.card.l.includes(d))return;d.img={k,...(x.ch?{cut:1}:{})};X.touch();if(P0===p&&!el.hidden){await imgs();side();pics()}}catch(e){X.toast('이미지를 넣지 못했어요')}})},
  ttl(){work('ttl',async p=>{await cover(p);X.touch()})},
@@ -379,9 +401,9 @@ const DO={
  add(){const l=C().l,i=Math.min(sel+1,l.length-1);l.splice(i,0,{id:X.uid(),k:'body',lay:'text',t:'',x:''});X.touch();sel=i;strip();pick(i);$('#cdf-t').focus()},
  del(){const l=C().l,i=sel,c=l[i],p=P0;if(c.k!=='body'||l.length<4)return;l.splice(i,1);X.touch();strip();pick(i);X.toast(`${i+1}번 카드를 지웠어요`,'되돌리기',()=>{p.card.l.splice(Math.min(i,p.card.l.length-1),0,c);X.touch();if(P0===p&&!el.hidden){strip();pick(i)}})},
  ai(){const q=$('#cdAsk').value.trim();if(!q){$('#cdAsk').focus();return}
-  work('ai',async p=>{const was=JSON.stringify(p.card.l),o=await X.ask(`${X.rule()}\n\n인스타그램 카드뉴스의 문구를 고쳐 줘. 글은 한눈에 읽혀야 해.\n\n[카드]\n${JSON.stringify(p.card.l.map((c,i)=>({no:i+1,...Object.fromEntries([...(c.k==='cover'?['chip']:[]),...FIELDS[c.k==='end'?'text':c.lay]].map(k=>[k,(k==='x'?words(p.card,c):c[k])||'']))})))}\n[카드 끝]\n\n칸 뜻: t 제목, x 덧붙이는 한 줄(없어도 돼), it 아이콘 목록(한 줄에 하나), d 날짜, q 검색어, chip 작은 머리말. {중괄호}는 강조할 말이야.\n\n[고칠 것]\n${q}\n\n- 시킨 것만 고치고, 나머지 칸은 글자 그대로 둬.\n- 카드 수와 번호는 그대로. 없는 사실·숫자·날짜는 만들지 마.\n- 제목은 두 줄까지, 한 줄 11자 안팎. ${p.card.look==='dark'?'x는 카드 아래에 들어가는 설명 글이야. 두세 문장까지.':'덧붙이는 한 줄은 25자 이내.'}\nJSON 하나만 출력: {"cards":[{"no":1,"t":"","x":""}]}`);
+  work('ai',async p=>{const was=JSON.stringify(p.card.l),o=await X.ask(`${X.rule()}\n\n인스타그램 카드뉴스의 문구를 고쳐 줘. 글은 한눈에 읽혀야 해.\n\n[카드]\n${JSON.stringify(p.card.l.map((c,i)=>({no:i+1,...Object.fromEntries([...AIF(p.card,c)].map(k=>[k,(k==='x'?words(p.card,c):c[k])||'']))})))}\n[카드 끝]\n\n칸 뜻: t 제목, x 덧붙이는 한 줄(없어도 돼), it 아이콘 목록(한 줄에 하나), d 날짜, q 검색어, chip 작은 머리말(예: STEP 1), cta 마지막 장의 댓글 안내, cta2 그 아래 글. q가 화면 제목이고 it가 화면 내용인 카드는 한 줄에 하나씩, 짚어 줄 줄만 {중괄호}, [버튼], 「- 」는 그냥 글이야. {중괄호}는 강조할 말이야.\n\n[고칠 것]\n${q}\n\n- 시킨 것만 고치고, 나머지 칸은 글자 그대로 둬.\n- 카드 수와 번호는 그대로. 없는 사실·숫자·날짜는 만들지 마.\n- 제목은 두 줄까지, 한 줄 11자 안팎. ${p.card.look==='dark'?'x는 카드 아래에 들어가는 설명 글이야. 두세 문장까지.':'덧붙이는 한 줄은 25자 이내.'}\nJSON 하나만 출력: {"cards":[{"no":1,"t":"","x":""}]}`);
    if(JSON.stringify(p.card.l)!==was)throw {message:'고치는 동안 카드가 바뀌어서 그대로 뒀어요. 다시 눌러 주세요'};
-   let n=0;for(const a of Array.isArray(o.cards)?o.cards:[]){const c=p.card.l[+a.no-1];if(!c)continue;for(const k of [...(c.k==='cover'?['chip']:[]),...FIELDS[c.k==='end'?'text':c.lay]])if(typeof a[k]==='string'&&a[k]!==((k==='x'?words(p.card,c):c[k])||'')&&(a[k].trim()||k==='x')){c[k==='x'&&p.card.look==='dark'&&c.k==='body'?'n':k]=a[k];n++}}
+   let n=0;for(const a of Array.isArray(o.cards)?o.cards:[]){const c=p.card.l[+a.no-1];if(!c)continue;for(const k of [...AIF(p.card,c)])if(typeof a[k]==='string'&&a[k]!==((k==='x'?words(p.card,c):c[k])||'')&&(a[k].trim()||['x','chip','cta','cta2'].includes(k))){c[k==='x'&&p.card.look==='dark'&&c.k==='body'?'n':k]=a[k];n++}}
    X.touch();if(!n)throw {message:'바뀐 것이 없어요. 조금 더 자세히 적어 주세요'};
    X.toast('문구를 고쳤어요','되돌리기',()=>{p.card.l=JSON.parse(was);X.touch();if(P0===p&&!el.hidden){strip();pick(sel)}})})},
  cap(){work('cap',async p=>{const was=p.card.cap,o=await X.ask(`${X.rule()}\n\n[카드뉴스]\n${text()}\n[카드뉴스 끝]\n\n이 카드뉴스를 인스타그램에 올릴 때 쓸 캡션을 써.\n- 첫 줄은 사장님이 겪는 일이나 얻는 것을 한 문장으로.\n- 이어서 무엇이 달라졌는지 한두 문장, 핵심 2~4가지는 줄마다 「✔ 」로 시작하는 짧은 말로.\n- 끝에 지금 해 볼 일 한 가지를 한 문장으로.\n- 문단 사이는 한 줄 띄우고 전체 350자 안팎. 해시태그와 주소는 쓰지 마.\n- 카드에 있는 사실과 날짜·숫자만 써.\nJSON 하나만 출력: {"caption":"줄바꿈은 \\n"}`),t=splitCap(o.caption).cap;if(!t)throw {message:'캡션을 쓰지 못했어요. 다시 눌러 주세요'};if(p.card.cap!==was)return;p.card.cap=t;X.touch();if(was)X.toast('캡션을 새로 썼어요','되돌리기',()=>{p.card.cap=was;X.touch();if(P0===p&&!el.hidden)redo()})})},
