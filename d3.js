@@ -147,7 +147,7 @@ async function start(){
       const o=S.one&&q.d3&&q.d3.kf?q.d3:{kf:[],sg:[],dr:[]},idx=x=>q.scenes.findIndex(y=>y.id===x.sid);if(!S.one)X.drop(q);
       const G=[...o.sg.filter(x=>x.sid!==S.one),...sg].sort((a,b)=>idx(a)-idx(b)||a.part-b.part),K=[...o.kf,...kf],ids=[...new Set(G.flatMap(x=>[x.a,x.b]))];
       q.d3={...base,kf:ids.map(k=>K.find(x=>x.id===k)).filter(Boolean),sg:G,dr:[...(o.dr||[]).filter(x=>x.sid!==S.one),...dr].sort((a,b)=>idx(a)-idx(b)),...(S.one&&!q.m3&&(!q.d3||q.d3.one)?{one:1}:{})}});
-    else{const q=JSON.parse(JSON.stringify(src));q.id=X.uid();q.title=`${src.title} (3D)`;q.updatedAt=Date.now();for(const k of ['yt','ig','igCap','ytTh','final','isSample','memo'])delete q[k];q.scenes.forEach(x=>{delete x.memo});
+    else{const q=JSON.parse(JSON.stringify(src));q.id=X.uid();q.title=`${src.title} (3D)`;q.updatedAt=Date.now();for(const k of ['yt','ig','card','igCap','ytTh','final','isSample','memo'])delete q[k];q.scenes.forEach(x=>{delete x.memo});
       q.flow={...(q.flow||{}),ok:(q.flow||{}).ok||Date.now(),hide:0};q.d3={...base,kf,sg,dr};await X.put(q);S.cp=q.id}
     if(own)S.cp=src.id;
     let n=0;for(const x of og.filter(y=>!y.own)){S.busy=`원본 그림 넣는 중… ${++n}`;draw();await X.orig(S.cp,x.sid,x.pic)}

@@ -149,7 +149,7 @@ function reelSend(o,step){return new Promise((ok,no)=>{
   let t=0;const end=(fn,v)=>{clearTimeout(t);removeEventListener('message',on);f.remove();fn(v)},late=ms=>{clearTimeout(t);t=setTimeout(()=>end(no,{message:'지오래빗이 답하지 않아요. 인스타에 올라갔는지 확인하고 다시 눌러 주세요'}),ms)};
   const org=window.HUB&&HUB.frame?HUB.frame(X.pk(),f.name,'/admin/instagram/studio/'):'';
   function on(e){if(e.source!==f.contentWindow||e.origin!==org||!e.data)return;const m=e.data;
-    if(m.t==='zri-ready'){late(9*6e4);f.contentWindow.postMessage({t:'zri-data',kind:'reel',title:o.title,caption:o.caption,seconds:o.seconds,video:o.video,cover:o.cover},org);f.contentWindow.postMessage({t:'zri-go',at:o.at||''},org)}
+    if(m.t==='zri-ready'){late(9*6e4);f.contentWindow.postMessage({t:'zri-data',kind:o.cards?'carousel':'reel',title:o.title,caption:o.caption,seconds:o.seconds,video:o.video,cover:o.cover},org);if(o.cards)f.contentWindow.postMessage({t:'zri-cards',cards:o.cards},org);f.contentWindow.postMessage({t:'zri-go',at:o.at||''},org)}
     else if(m.t==='zri-step'){late(9*6e4);step(String(m.text||''))}
     else if(m.t==='zri-done')end(ok,{link:String(m.link||''),sched:String(m.at||'')});
     else if(m.t==='zri-fail')end(no,{message:String(m.error||'인스타에 올리지 못했어요')});
@@ -216,7 +216,7 @@ window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnV
 window.YTUP={init:x=>{X=x},async open(blob,id){
   mount();if(dlg.open)return;use(X.pk());cur=blob;look=id==='look';mode=id==='carousel'?id:'';okd={};{const d=X.dest(),P=X.P();to={yt:!X.vert()||!X.insta()||d.includes('yt')&&!(P.yt&&P.yt.id),ig:d.includes('ig')&&!(P.ig&&P.ig.reel)}}only=look||mode?'':id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
   $('#ytT').value=y.title||X.title();$('#ytD').value=lead(y.desc!=null?y.desc:d||'');$('#ytP').value=y.pub?'public':y.priv||'public';$('#ytW').value='now';$('#ytAt').value='';$('#ytIc').value=P.igCap||noUrl(d||'');line('yt','');line('ig','');thDraw();draw('');dlg.showModal();if(thOn())thMake();
-  if(!mode)loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,
+  if(!mode)loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,sendCards:reelSend, /* {cards:[{blob,title,text}],title,caption,at} */
   /* 이 프로젝트로 로그인해 둔 유튜브로 읽어요. 로그인 전이면 {scope:true} */
   async get(k,path){const t=k===key?{tok,exp}:TK[k]||{};if(!t.tok||Date.now()>t.exp-60e3)throw {scope:true};const r=await fetch(API+path,{headers:{Authorization:'Bearer '+t.tok}}),j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:(j.error||{}).message||''};return j}};
 })();

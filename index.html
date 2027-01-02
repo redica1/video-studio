@@ -696,13 +696,14 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="hub.js?v=18"></script>
 <script src="board.js?v=39"></script>
 <script src="thumb.js?v=11"></script>
-<script src="yt.js?v=18"></script>
+<script src="yt.js?v=19"></script>
+<script src="card.js?v=1"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
 <script src="shnew.js?v=3"></script>
 <script src="drawp.js?v=1"></script>
-<script src="d3.js?v=4"></script>
+<script src="d3.js?v=5"></script>
 <script src="plan.js?v=1"></script>
 <script src="goods.js?v=2"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
@@ -3557,7 +3558,10 @@ $('mkVid').onclick=()=>{ytWant='';exportVideo()};
 $('ytSee').onclick=()=>YTUP.open(null,'look');
 const upVid=async m=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=m;try{await exportVideo()}finally{if(!vidBusy)ytWant=''}};
 $('ytUp').onclick=()=>upVid('yt');
-$('igCard').onclick=()=>{if(!vidBusy&&!auBusy)YTUP.open(null,'carousel')}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 */
+$('igCard').onclick=()=>{if(!vidBusy&&!auBusy)CARD.open()}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 (card.js) */
+CARD.init({P:()=>P,touch,ask:p=>ask(p),rule:()=>writerOf(),toast:(...a)=>toast(...a),esc,uid,zip,dl:(b,n)=>dlBlob(b,`${safeName()}_${n}`),insta:()=>!!(chGet(P.chan)||{}).insta,
+  news:()=>{const n=newsSt(),on=newsOn(),nm=on?n.name:(chGet(P.chan)||{}).n||'';return {name:nm,dt:on?n.dt:''}},
+  blob:async k=>{const r=await idbGet(k);return r&&r.blob||null},put:async blob=>{const k='img:'+uid();await idbPut(k,{blob});IMGURL[k]=URL.createObjectURL(blob);return k}});
 /* 가로는 언제나, 세로는 플레이스 뉴스일 때 썸네일을 만들어요 */
 const thOn=()=>!VERT()||newsOn(),thBrand=()=>({skin:skinOf(),...(VERT()?{name:newsSt().name,dt:newsSt().dt}:{fmt:'wide',news:newsOn(),name:newsOn()?newsSt().name:(chGet(P.chan)||{}).n||'',dt:newsSt().dt})});
 function upBtns(){$('ytSee').hidden=!thOn();$('igCard').hidden=!(VERT()&&newsOn()&&(chGet(P.chan)||{}).insta)}
