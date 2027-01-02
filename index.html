@@ -709,6 +709,7 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
 <script src="icons.js?v=6"></script>
 <script src="filmdb.js?v=2"></script>
+<script src="voicecheck.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -766,7 +767,7 @@ async function claudeText(prompt,onLen,opt){
 }
 async function gemini(prompt,onLen,opt={}){
   const g=gGet();
-  if(g.provider==='claude'&&(!opt.parts||opt.parts.every(p=>p.inlineData))) return claudeText(prompt,onLen,{...opt,img:(opt.parts||[]).map(p=>p.inlineData)});
+  if(!opt.gem&&g.provider==='claude'&&(!opt.parts||opt.parts.every(p=>p.inlineData))) return claudeText(prompt,onLen,{...opt,img:(opt.parts||[]).map(p=>p.inlineData)});
   if(!g.key){openAiDlg();throw {message:'먼저 AI 설정에 제미나이 API 키를 넣어 주세요.'}}
   const first=g.model||GDEF[0][0],alts=[first,...['gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-pro'].filter(m=>m!==first)];
   for(let k=0;;k++){
@@ -780,7 +781,7 @@ async function gemini1(prompt,onLen,opt,model){
   const tick=opt.onTick&&setInterval(()=>opt.onTick(Math.round((Date.now()-t0)/1000)),1000);
   try{
   const r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},
-    body:JSON.stringify({contents:[{role:'user',parts:[...(opt.parts||[]),{text:prompt}]}],...(opt.tools?{tools:opt.tools}:{}),generationConfig:opt.json===false?{temperature:.7}:{responseMimeType:'application/json',temperature:.9}})});
+    body:JSON.stringify({contents:[{role:'user',parts:[...(opt.parts||[]),{text:prompt}]}],...(opt.tools?{tools:opt.tools}:{}),generationConfig:opt.json===false?{temperature:.7}:{responseMimeType:'application/json',temperature:opt.temp??.9}})});
   if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch{}
     if(r.status===503||r.status===500||(r.status===429&&!/per ?day|PerDay/i.test(m)&&/demand|overload/i.test(m)))throw {busy:true,message:'제미나이가 지금 붐벼요. 잠시 뒤 다시 눌러 주세요.'};
     throw {message:r.status===400&&/API key/i.test(m)?'API 키가 맞지 않아요. AI 설정에서 다시 확인해 주세요.':r.status===429?'제미나이 사용 한도에 걸렸어요. 잠시 뒤 다시 눌러 주세요.':r.status===404?'이 모델을 쓸 수 없어요. AI 설정에서 다른 모델을 골라 주세요.':`제미나이 오류 (${r.status}) ${m}`.trim()}}
@@ -1500,7 +1501,7 @@ let pvT=0;
 /* 문장 하나 = 한 행: 문장 · 고칠 요청 · 시간 · 버튼 */
 const pvBusy=new Set();
 function pvRow(s,i){const w=pvBusy.has(s),bt=(k,ic,tt,c='')=>`<button data-pv="${k}" title="${tt}" aria-label="${tt}"${c}>${ic}</button>`;
-  return `<div class="pvc${w?' fixing':''}${phFrom===s?' src':''}${i===sel?' cur':''}" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><div class="box" role="button" tabindex="0" draggable="true" aria-label="${i+1}번 장면 꾸미기"><div class="stage"></div>${planOn(s)?`<div class="plan"><b>AI 영상 · ${+s.t2vSec||4}초 · ${won(planUsd(s))}</b><p>${esc(s.t2v)}</p></div>`:''}<button class="capin" data-cap="${i}" aria-label="${i+1}번 장면에 캡처 넣기">넣기</button></div><textarea rows="1" aria-label="${i+1}번 문장" placeholder="나레이션을 적어 주세요"${w?' readonly':''}>${esc(s.narration||'')}</textarea><div class="pvq"><input type="text" class="pvreq" aria-label="${i+1}번 장면 고칠 요청" placeholder="고칠 요청" value="${esc(s.req||'')}"${w?' readonly':''}><button data-pv="fix"${w||!String(s.req||'').trim()?' disabled':''}>${w?'고치는 중…':'고치기'}</button></div><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt"><button data-pv="edit" class="pvedit">꾸미기</button>${bt('say',ttsOk(s)?'▶':'▷',ttsOk(s)?'만든 목소리 듣기':'미리 듣기')}${bt('add','+','아래에 문장 추가')}${bt('cut','✂','커서 자리에서 나누기')}${bt('join','⤓','다음 문장과 합치기',i<P.scenes.length-1?'':' disabled')}${bt('del','✕','삭제',' class="pvdel"')}<details class="pvm"><summary aria-label="더보기" title="더보기">⋯</summary><div class="pvmenu"><button data-pv="find">사진 찾기</button>${s.img||hasCuts(s)?`<button data-pv="pcopy">${phFrom===s?'사진 복제 끝내기':'사진 복제'}</button>`:''}<button data-pv="up"${i?'':' disabled'}>위로 옮기기</button><button data-pv="down"${i<P.scenes.length-1?'':' disabled'}>아래로 옮기기</button><button data-pv="dup">장면 복제</button></div></details></div>${s.was!=null||s.pre?`<div class="pvwas"><s>${esc(s.was||'')}</s><button data-pv="undo">되돌리기</button><button data-pv="keep">확인</button></div>`:(m=>m?`<p class="pvmiss">${m}</p>`:'')(pvMiss(s))}</div>`}
+  return `<div class="pvc${w?' fixing':''}${phFrom===s?' src':''}${i===sel?' cur':''}" data-i="${i}"><div class="pvn"><b>${i+1}</b></div><div class="box" role="button" tabindex="0" draggable="true" aria-label="${i+1}번 장면 꾸미기"><div class="stage"></div>${planOn(s)?`<div class="plan"><b>AI 영상 · ${+s.t2vSec||4}초 · ${won(planUsd(s))}</b><p>${esc(s.t2v)}</p></div>`:''}<button class="capin" data-cap="${i}" aria-label="${i+1}번 장면에 캡처 넣기">넣기</button></div><textarea rows="1" aria-label="${i+1}번 문장" placeholder="나레이션을 적어 주세요"${w?' readonly':''}>${esc(s.narration||'')}</textarea><div class="pvq"><input type="text" class="pvreq" aria-label="${i+1}번 장면 고칠 요청" placeholder="고칠 요청" value="${esc(s.req||'')}"${w?' readonly':''}><button data-pv="fix"${w||!String(s.req||'').trim()?' disabled':''}>${w?'고치는 중…':'고치기'}</button></div><div class="pvr"><span class="pvsec"><i>${D(s).toFixed(0)}</i>초</span><u class="pvc0"></u><em class="pvwon"></em></div><div class="pvbt"><button data-pv="edit" class="pvedit">꾸미기</button>${bt('say',ttsOk(s)?'▶':'▷',ttsOk(s)?'만든 목소리 듣기':'미리 듣기')}${bt('add','+','아래에 문장 추가')}${bt('cut','✂','커서 자리에서 나누기')}${bt('join','⤓','다음 문장과 합치기',i<P.scenes.length-1?'':' disabled')}${bt('del','✕','삭제',' class="pvdel"')}<details class="pvm"><summary aria-label="더보기" title="더보기">⋯</summary><div class="pvmenu"><button data-pv="find">사진 찾기</button>${s.img||hasCuts(s)?`<button data-pv="pcopy">${phFrom===s?'사진 복제 끝내기':'사진 복제'}</button>`:''}<button data-pv="up"${i?'':' disabled'}>위로 옮기기</button><button data-pv="down"${i<P.scenes.length-1?'':' disabled'}>아래로 옮기기</button><button data-pv="dup">장면 복제</button></div></details></div>${s.was!=null||s.pre?`<div class="pvwas"><s>${esc(s.was||'')}</s><button data-pv="undo">되돌리기</button><button data-pv="keep">확인</button></div>`:(m=>m?`<p class="pvmiss">${m}</p>`:'')([pvMiss(s),vcOf(s)?`${esc(vcOf(s))} <button class="btn sm" data-pv="revo">다시 읽기</button>`:''].filter(Boolean).join('<br>'))}</div>`}
 /* 사진이나 소재 파일이 빠진 장면 */
 const pvMiss=s=>(s.media||'motion')!=='motion'&&!imgSrc(s)?(s.media==='ai'?'그림을 아직 안 만들었어요':'사진을 아직 안 올렸어요'):(s.cuts||[]).some(c=>!cutSrc(c)&&!cutThumb(c))?'소재 파일을 찾지 못했어요':'';
 const planOn=s=>modeOf(s)==='video'&&!hasCuts(s)&&!!String(s.t2v||'').trim(),planUsd=s=>I2V_RATE*(+s.t2vSec||4);
@@ -1631,6 +1632,7 @@ $('pvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');i
   if(rs&&pvBusy.has(rs)||pvBusy.size&&['up','down','dup'].includes(b.dataset.pv))return;
   if(b.dataset.pv==='edit'){scnOpen(P.scenes.indexOf(rs));return}
   if(b.dataset.pv==='fix'){pvFix([rs],b);return}
+  if(b.dataset.pv==='revo'){reVoice(rs,b);return}
   if(b.dataset.pv==='undo'||b.dataset.pv==='keep'){if(b.dataset.pv==='undo'){vbUndo(rs);return}delete rs.was;delete rs.pre;touch();pvRedraw([rs]);return}
   if(b.dataset.pv==='ok'){$('pvConti').click();return}
   if(['find','pcopy','up','down','dup'].includes(b.dataset.pv)){const a=b.dataset.pv,S=P.scenes,i=S.indexOf(rs);
@@ -2953,6 +2955,22 @@ async function makeBatch(ss,onWait){
   for(let k=0;k<ss.length;k++){await idbPut(keys[k],parts[k]);const b=pcmBuf(parts[k]);MEM[keys[k]]=b;ss[k].tts={k:keys[k],d:+b.duration.toFixed(3)}}
   return true;
 }
+/* 만든 목소리 검사: 걸린 장면은 s.vc에 적어 두고, 목소리가 바뀌면 저절로 사라져요 */
+const vcOf=s=>s.vc&&ttsOk(s)&&s.vc.k===s.tts.k?s.vc.m:'';
+async function checkVoices(list){
+  const S=P.scenes,pid=P.id,pace=VCHK.pace(S.filter(ttsOk).map(s=>({t:sayText(narNorm(s)),d:s.tts.d}))),it=[];
+  for(const s of list){if(!ttsOk(s))continue;const rec=await idbGet(s.tts.k);if(rec&&rec.pcm)it.push({s,k:s.tts.k,n:S.indexOf(s)+1,rec})}
+  let h={},ok=true;try{h=await VCHK.hear(it,(p,parts)=>gemini(p,null,{parts,gem:1,temp:0}))}catch{ok=false}
+  if(P.id!==pid)return null;const bad=[];
+  for(const {s,k,n} of it){if(!ttsOk(s)||s.tts.k!==k)continue;const near=[n-1,n+1].filter(x=>S[x-1]).map(x=>[x,sayText(narNorm(S[x-1]))]),t=sayText(narNorm(s));
+    const m=(n in h?VCHK.diff(t,h[n],near):'')||pace(t,s.tts.d);if(m){s.vc={k,m};bad.push(n)}else delete s.vc}
+  touch();return {bad,ok}}
+const vcMsg=r=>!r?'':r.bad.length?` 확인할 장면: ${r.bad.join(', ')}번`:r.ok?'':' 받아쓰기 검사는 못 했어요.';
+/* 이 장면만 다시 읽기: 안 되면 전 목소리를 그대로 둬요 */
+async function reVoice(s,btn){if(auBusy){toast('목소리를 만드는 중이에요. 잠시만요');return}pvStopAll();auBusy=true;const old=s.tts;if(btn){btn.disabled=true;btn.textContent='읽는 중…'}ttsVer=Date.now().toString(36);
+  try{await makeVoice(s);ttsVer='';const r=await checkVoices([s]);auMsg(`${P.scenes.indexOf(s)+1}번 목소리를 다시 만들었어요.${vcMsg(r)}`)}
+  catch(e){s.tts=s.tts||old;toast(e&&e.message||'목소리를 만들지 못했어요')}
+  finally{auBusy=false;ttsVer='';touch();if(step===3)renderList();auRender()}}
 let auBusy=false;
 async function makeAllVoices(only){
   if(auBusy) return;
@@ -2979,8 +2997,9 @@ async function makeAllVoices(only){
       if(grp.length>1&&await makeBatch(grp,wait)){n+=grp.length;i+=grp.length;after();continue}
       for(const s of grp){auMsg(`목소리 만드는 중… ${n+1} / ${list.length} 장면`);await makeVoice(s,wait);n++;i++;after()}
     }
-    auMsg(`목소리 ${n}개를 만들었어요${only==null&&n>1?(whole?' (전체를 한 번에 읽혀 톤을 맞췄어요)':' (전체 한 번에는 잘 안 잘려서 나눠서 만들었어요)'):''}.`);
+    const done=`목소리 ${n}개를 만들었어요${only==null&&n>1?(whole?' (전체를 한 번에 읽혀 톤을 맞췄어요)':' (전체 한 번에는 잘 안 잘려서 나눠서 만들었어요)'):''}.`;
     if(only==null&&n)vhRecord(ttsVer,whole?'한 번에':'나눠서',n);
+    auMsg('목소리 검사하는 중…');auMsg(done+vcMsg(await checkVoices(list)));if(step===3)renderList();
     if(step===2){renderThumbs();renderInsp()}mountMain();
   }catch(e){auMsg((e&&e.message||'목소리를 만들지 못했어요')+(n?` (${n}개는 만들었어요. 다시 누르면 나머지만 만들어요.)`:''));toast(e&&e.message||'목소리를 만들지 못했어요')}
   finally{auBusy=false;ttsVer='';if(btn){btn.disabled=false;btn.textContent=lbl}auRender()}
