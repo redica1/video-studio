@@ -691,14 +691,14 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=10"></script>
-<script src="gdsync.js?v=18"></script>
+<script src="gdsync.js?v=19"></script>
 <script src="quick.js?v=4"></script>
 <script src="hub.js?v=18"></script>
 <script src="board.js?v=39"></script>
 <script src="thumb.js?v=11"></script>
 <script src="ytseo.js?v=1"></script>
 <script src="yt.js?v=20"></script>
-<script src="cardstyle.js?v=2"></script><script src="card.js?v=6"></script>
+<script src="imglib.js?v=1"></script><script src="cardstyle.js?v=3"></script><script src="card.js?v=7"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
@@ -1932,7 +1932,7 @@ function renderInsp(){bgmSels();if(step!==2&&!ONE())return;inspS=cur();{const s=
   ${s.bgImg?`<label class="f" for="fld-bgb">흐림 ${s.bgBlur??16}px</label><input type="range" id="fld-bgb" min="0" max="60" step="2" value="${s.bgBlur??16}">
   <label class="f" for="fld-bgd">글자가 잘 보이게 덮기 ${Math.round((s.bgDim??.55)*100)}%</label><input type="range" id="fld-bgd" min="0" max="0.9" step="0.05" value="${s.bgDim??.55}">`:''}`:`
   <label class="f">사진 넣는 법</label><div class="chips"><button class="chip" data-media="real" aria-pressed="${media==='real'}">직접 올리기</button><button class="chip" data-media="ai" aria-pressed="${media==='ai'}">AI로 그리기</button></div>
-  <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="imgDrive">드라이브에서 찾기</button>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
+  <label class="f">사진</label><div class="row"><label class="btn sm" for="fld-img" style="cursor:pointer">${s.img?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="fld-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><button class="btn sm" id="imgLib">라이브러리</button><button class="btn sm" id="imgDrive">드라이브에서 찾기</button>${s.img?'<button class="btn sm ghost" id="imgDel">빼기</button>':''}</div>
   ${(()=>{const o=P.scenes.map((x,i)=>[x,i]).filter(([x,i])=>i!==sel&&imgSrc(x));return o.length?`<div class="row" style="margin-top:6px"><select id="imgFrom" class="grow" aria-label="다른 장면 사진 가져오기"><option value="">다른 장면 사진 가져오기…</option>${o.map(([x,i])=>`<option value="${i}">${i+1}번 장면 사진${i===sel-1?' (바로 앞)':''}</option>`).join('')}</select></div>`:''})()}
   ${media==='ai'?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="ill1">${s.img?'그림 다시 만들기':'이 장면 그림 만들기'}</button></div>${s.img?`<label class="f" for="fld-ie">이 그림에서 고치기</label><div class="row"><input type="text" id="fld-ie" class="grow" value="${esc(s.imgAsk||'')}" placeholder="예: 얼굴만 조금 젊게"><button class="btn sm pri" id="illEd">고치기 · 약 100원</button></div>`:''}${s.img?`<div class="row" style="margin-top:6px"><button class="btn sm" id="refSet" aria-pressed="${!!(P.ref&&P.ref.k===s.img.k)}">${P.ref&&P.ref.k===s.img.k?'✓ 기준 인물로 쓰는 중':'이 그림을 기준 인물로'}</button></div>`:''}${s.imgPrev&&s.imgPrev.k?'<div class="row" style="margin-top:6px"><button class="btn sm" id="illBack">앞 그림으로 되돌리기</button></div>':''}<label class="f" for="fld-ip">그림 설명 (AI가 이걸 보고 그려요)</label><textarea id="fld-ip" rows="3" placeholder="예: a tidy desk with a laptop showing a video timeline, soft daylight, no text">${esc(s.imgPrompt||'')}</textarea><div class="row" style="margin-top:6px"><button class="btn sm" id="ipCopy">프롬프트 복사</button></div>`:`<p class="hint">앱·사이트 화면 캡처나 실제 사진을 올려요.</p>`}
   ${phFlat(s)?`<div class="row" style="margin-top:8px"><button class="btn sm pri grow" id="phF1">말에 맞춰 움직이기</button><button class="btn sm grow" id="phFA">모든 사진에</button></div>`:''}
@@ -2078,6 +2078,7 @@ let frT=0;
 insp.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const s=cur();
   if(b.id==='imgDrive'){driveOpen();return}
+  if(b.id==='imgLib'){const s0=cur();IMGLIB.open(async(q,x)=>{if(cur()!==s0)return;const f=x.ch?q:await IMGLIB.plate(q);putImage(new File([f],(x.name||'image')+'.png',{type:f.type||'image/png'}))});return}
   if(b.id==='bgDrive'){driveOpen('bgImg');return}
   if(b.id==='bgDel'){delete s.bgImg;changed(true);return}
   if(b.dataset.frt||b.dataset.frs||b.dataset.frc){const f=frSt();if(b.dataset.frt)f.tpos=b.dataset.frt;if(b.dataset.frs)f.spos=b.dataset.frs;if(b.dataset.frc)f.card=b.dataset.frc==='1';P.frame=f;changed(true);renderThumbs();return}
@@ -3579,6 +3580,7 @@ $('ytSee').onclick=()=>YTUP.open(null,'look');
 const upVid=async m=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=m;try{await exportVideo()}finally{if(!vidBusy)ytWant=''}};
 $('ytUp').onclick=()=>upVid('yt');
 $('igCard').onclick=()=>{if(!vidBusy&&!auBusy)CARD.open()}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 (card.js) */
+IMGLIB.init({esc,toast:(...a)=>toast(...a),blob:async k=>{const r=await idbGet(k);return r&&r.blob||null},put:async blob=>{const k='img:'+uid();await idbPut(k,{blob});return k}});
 CSTYLE.init({ask:(q,o)=>ask(q,null,o),esc,toast:(...a)=>toast(...a),paint:async(q,o)=>shrink(await illFetch(q,()=>{},o))});
 CARD.init({P:()=>P,touch,ask:p=>ask(p),rule:()=>writerOf(),toast:(...a)=>toast(...a),esc,uid,zip,dl:(b,n)=>dlBlob(b,`${safeName()}_${n}`),insta:()=>!!(chGet(P.chan)||{}).insta,
   news:()=>{const n=newsSt(),on=newsOn(),nm=on?n.name:(chGet(P.chan)||{}).n||'';return {name:nm,dt:on?n.dt:''}},
