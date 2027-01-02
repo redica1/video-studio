@@ -2846,7 +2846,22 @@ const NB={};
 function nbuf(s){if(!ttsOk(s))return null;const raw=MEM[s.tts.k];if(!raw)return null;const r=nRate(),v=nVol();if(r===1&&v===1)return raw;
   const key=s.tts.k+'@'+r+'@'+v;if(NB[key])return NB[key];const st=wsola(raw.getChannelData(0),raw.sampleRate,r),b=AC().createBuffer(1,Math.max(1,st.length),raw.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<st.length;i++)d[i]=Math.max(-1,Math.min(1,st[i]*v));return NB[key]=b}
-function pcmBuf(rec){const i16=new Int16Array(rec.pcm),b=AC().createBuffer(1,Math.max(1,i16.length),rec.rate),d=b.getChannelData(0);for(let i=0;i<i16.length;i++)d[i]=i16[i]/32768;return b}
+/* 제미나이 목소리가 문단 사이 쉼에 넣는 「띵」(약 540Hz 한 음) 지우기. 길이는 그대로 두고 그 자리만 조용하게 해요.
+   조용하다가 시작하고, 거의 한 음이고, 점점 작아져 0.8초 안에 다시 조용해지는 소리만 골라요 */
+function deChime(x,r){
+  const fr=Math.round(r*.01),nf=Math.floor(x.length/fr),e=new Float32Array(nf);for(let f=0;f<nf;f++){let s=0;for(let i=f*fr;i<(f+1)*fr;i++)s+=x[i]*x[i];e[f]=Math.sqrt(s/fr)}
+  const pure=a=>{const n=Math.round(r*.08);if(a+n>x.length)return 0;let all=0,best=0;const v=new Float32Array(n);for(let i=0;i<n;i++){v[i]=x[a+i]*(.5-.5*Math.cos(2*Math.PI*i/n));all+=v[i]*v[i]}
+    for(let h=480;h<=620;h+=5){let c=0,s=0;const w=2*Math.PI*h/r;for(let i=0;i<n;i++){c+=v[i]*Math.cos(w*i);s+=v[i]*Math.sin(w*i)}best=Math.max(best,c*c+s*s)}return all?best*3/(all*n):0};
+  let out=x;
+  for(let f=0,q=99;f<nf;f++){if(e[f]<250){q++;continue}const ok=q>=8;q=0;if(!ok||pure((f+2)*fr)<.7)continue;
+    let pk=0,pf=f;for(let g=f;g<Math.min(nf,f+80);g++)if(g<f+12&&e[g]>pk){pk=e[g];pf=g}
+    let z=-1;for(let g=pf+8;g<Math.min(nf,f+80);g++){if(e[g]>pk*1.05)break;if(e[g]<pk*.12&&e[Math.min(nf-1,g+1)]<pk*.12&&e[Math.min(nf-1,g+2)]<pk*.12){z=g;break}}
+    if(z<0)continue;
+    /* 남은 울림까지: 말이 시작되기 바로 앞까지 */
+    const z0=z;while(z<nf-1&&z<f+120&&e[z+1]<pk*.15)z++;if(z<nf-1)z=Math.max(z0,z-5);
+    if(out===x)out=x.slice();const a=Math.max(0,(f-3)*fr),b=Math.min(x.length,z*fr),fd=Math.min(fr,b-a);out.fill(0,a,b-fd);for(let i=b-fd;i<b;i++)out[i]=x[i]*(1-(b-i)/fd);f=z;q=99}
+  return out}
+function pcmBuf(rec){const i16=deChime(new Int16Array(rec.pcm),rec.rate),b=AC().createBuffer(1,Math.max(1,i16.length),rec.rate),d=b.getChannelData(0);for(let i=0;i<i16.length;i++)d[i]=i16[i]/32768;return b}
 async function narBuf(s){if(!ttsOk(s))return null;const k=s.tts.k;if(!MEM[k]){const r=await idbGet(k);if(!r)return null;MEM[k]=pcmBuf(r)}return nbuf(s)}
 async function auPreload(){for(const s of P.scenes)if(ttsOk(s)&&!MEM[s.tts.k])await narBuf(s)}
 
@@ -2912,7 +2927,7 @@ async function makeVoice(s,onWait){
 }
 /* 한 번에 읽은 목소리를 문단마다 나누기: 문단 글자 수에 견준 말하는 시간과 쉼 길이를 함께 보고, 전체에서 가장 잘 맞는 자리를 골라요 */
 function splitBatch(rec,texts){
-  const i16=new Int16Array(rec.pcm),r=rec.rate,fr=Math.round(r*.01),nf=Math.floor(i16.length/fr),N=texts.length;if(nf<N*20)return null;
+  const r=rec.rate,i16=deChime(new Int16Array(rec.pcm),r),fr=Math.round(r*.01),nf=Math.floor(i16.length/fr),N=texts.length;if(nf<N*20)return null;
   const e=new Float32Array(nf);for(let f=0;f<nf;f++){let ss=0;for(let i=f*fr;i<(f+1)*fr;i++)ss+=i16[i]*i16[i];e[f]=Math.sqrt(ss/fr)}
   const th=Math.max(60,Float32Array.from(e).sort()[Math.floor(nf*.95)]*.03),voiced=new Float64Array(nf+1);for(let f=0;f<nf;f++)voiced[f+1]=voiced[f]+(e[f]>=th?.01:0);
   /* 자를 수 있는 자리: 0.2초 넘는 쉼 (f: 가운데 칸, d: 쉼 길이) */
