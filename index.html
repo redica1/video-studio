@@ -1214,7 +1214,8 @@ const richOwn=s=>richOn(s)&&RICH.has(s);
 const cutSfx=s=>hasCuts(s)?cutPlan(s).filter(r=>r.c.sfx).map(r=>[r.t0,r.c.sfx,1]):[];
 const sfxList=s=>[...sfxMain(s),...cutSfx(s)];
 const AUTO_V=.4; /* 자동 효과음은 목소리 밑에 작게 */
-const sfxMain=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(!richOn(s))return P.scenes[0]===s?[]:[[.05,'swish',.45*AUTO_V]];RICH.setup(richCtx);return RICH.sfx(s,D(s),P.scenes[0]===s).map(([t,k,v])=>[t,k,v*AUTO_V])};
+const AUTO_NO=['pop','ding','spark']; /* 종처럼 울리는 소리는 자동으로 넣지 않기 */
+const sfxMain=s=>{if(!s.sfx)return[];if(s.sfx!=='auto')return[[.05,s.sfx,1]];if(!richOn(s))return P.scenes[0]===s?[]:[[.05,'swish',.45*AUTO_V]];RICH.setup(richCtx);return RICH.sfx(s,D(s),P.scenes[0]===s).filter(x=>!AUTO_NO.includes(x[1])).map(([t,k,v])=>[t,k,v*AUTO_V])};
 /* 뉴스 틀 (모든 장면): on, name 이름, dt 날짜, dark 어두운 바탕 */
 /* 뉴스 날짜는 늘 2026.11.26 모양. 원문에 공지 날짜가 있으면 그 날짜로, 없을 때만 오늘 */
 const newsFmt=(y,m,d)=>`${y}.${String(m).padStart(2,'0')}.${String(d).padStart(2,'0')}`;
