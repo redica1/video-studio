@@ -123,7 +123,7 @@ const FX={
  review:(s,f,d)=>cues(s,lines(f.items),.7,d-.8).flatMap(c=>[[c,'swish',.45],[c+.34,'spark',.4]]),
  check:(s,f,d)=>cues(s,lines(f.items).map(x=>x.split(':').pop()),.8,d).flatMap(c=>[[c+.24,'pop',.5]]),
  chat:(s,f,d)=>{const tg=[...String(f.items).matchAll(/\{([^}]*)\}/g)].map(m=>m[1]);let l=0;return [[.85,'pop',.45],...tg.map(x=>{let c=cue(s,x,l);if(c==null)c=l+.6;l=c+.05;return [c+.26,'pop',.55]})]},
- title:(s,f)=>(s.style||{}).bg==='accent'?[[.5,'boom',.5],[1.05+.05*bare(f.headline).length,'ding',.28]]:[[.65,'pop',.45]],
+ title:(s,f)=>(s.style||{}).bg==='accent'?[[.5,'pop',.5],[1.05+.05*bare(f.headline).length,'ding',.28]]:[[.65,'pop',.45]],
  iconrow:(s,f,d)=>cues(s,lines(f.items).map(x=>C.icItem(x).lb),.7,d).map(c=>[c+.04,'pop',.5]),
  focus:()=>[[.2,'pop',.6],[.55,'spark',.3]],
  flow:(s,f,d)=>cues(s,nodes(s).map(x=>x.lb),.8,d).map(c=>[c+.02,'pop',.5]),
