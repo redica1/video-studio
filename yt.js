@@ -39,7 +39,7 @@ async function channel(){
   ch={id:c.id,name:c.snippet.title}}
 async function send(blob,o,onP){
   const r=await fetch(UP+'?uploadType=resumable&part=snippet,status',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':blob.type.split(';')[0]||'video/mp4','X-Upload-Content-Length':String(blob.size)},
-    body:JSON.stringify({snippet:{title:o.title,description:o.desc,categoryId:'22',defaultLanguage:'ko'},status:{privacyStatus:o.pub?'private':o.priv,...(o.pub?{publishAt:o.pub}:{}),selfDeclaredMadeForKids:false}})});
+    body:JSON.stringify({snippet:{title:o.title,description:o.desc,categoryId:o.cat||'27',defaultLanguage:'ko',defaultAudioLanguage:'ko',...(o.tags&&o.tags.length?{tags:o.tags}:{})},status:{privacyStatus:o.pub?'private':o.priv,...(o.pub?{publishAt:o.pub}:{}),selfDeclaredMadeForKids:false}})});
   if(!r.ok)throw fail(r.status,await r.json().catch(()=>({})));
   const loc=r.headers.get('Location');if(!loc)throw {message:'유튜브가 올릴 주소를 주지 않았어요. 다시 눌러 주세요'};
   return new Promise((ok,no)=>{const x=xhr=new XMLHttpRequest();x.open('PUT',loc);x.setRequestHeader('Content-Type',blob.type.split(';')[0]||'video/mp4');
@@ -100,16 +100,16 @@ function draw(msg,link){
     $('[data-to=ig]').hidden=!igCan();$('#ytIa').textContent=X.insta()?X.insta().n:'';
     $('#ytYf').hidden=all&&!y&&!okd.yt;$('#ytIf').hidden=!igCan()||!to.ig&&!okd.ig;$('#ytWf').hidden=!all;$('#ytAt').hidden=!at;$('#ytPf').hidden=!all||at||!y;$('#ytWh').textContent=!at?'':'한국 시각, 10분 단위'+(y?' · 유튜브에는 비공개로 올려 두고 그때 공개돼요':'')}
   {const y=X.prjYt(key);$('#ytCh').textContent=ch&&live()?ch.name:(y?y.name+' · ':'')+'연결 안 됨'}$('#ytPick').textContent=ch&&live()?'채널 바꾸기':'유튜브 연결';
-  const v=look||mode?'':only||X.P().yt&&X.P().yt.id;$('#ytOld').innerHTML=[v&&['https://youtu.be/'+v,'올린 영상 보기'],...igLinks()].filter(Boolean).map(l=>`<a href="${esc(l[0])}" target="_blank" rel="noopener">${l[1]}</a>`).join(' · ');
+  const v=look||mode?'':only||X.P().yt&&X.P().yt.id;$('#ytSeo').hidden=!!mode;$('#ytTs').style.display=mode?'none':'';$('#ytChF').hidden=X.vert();$('#ytOld').innerHTML=[v&&['https://youtu.be/'+v,'올린 영상 보기'],...igLinks()].filter(Boolean).map(l=>`<a href="${esc(l[0])}" target="_blank" rel="noopener">${l[1]}</a>`).join(' · ');
   {const k=[ytGoes()&&NM().yt,igGoes()&&NM().ig].filter(Boolean);$('#ytGo').textContent=only?'썸네일 바꾸기':!k.length?'올릴 곳을 골라 주세요':`${k.join(', ')}에 ${$('#ytW').value==='at'?'예약하기':'올리기'}`;$('#ytGo').hidden=!only&&!k.length&&(okd.yt||okd.ig)}$('#ytIg').hidden=!mode;$('#ytIg').disabled=thBusy||!th;$('#ytGo').disabled=busy||(only||ytGoes())&&!(ch&&live())||!only&&!ytGoes()&&!igGoes()||thOn()&&!th;$('#ytPick').disabled=busy;$('#ytBar').hidden=!busy||!!only||!ytGoes();$('#ytTh').querySelectorAll('button,textarea,input').forEach(e=>e.disabled=busy||thBusy||!th);$('#ytX').textContent=busy&&xhr?'멈추기':'닫기';$('#ytX').disabled=busy&&!xhr&&!only;
-  for(const q of ['#ytT','#ytD','#ytP','#ytCap','#ytIc','#ytW','#ytAt'])$(q).disabled=busy;
+  for(const q of ['#ytTag','#ytChap','#ytCat'])$(q).disabled=busy;for(const q of ['#ytT','#ytD','#ytP','#ytCap','#ytIc','#ytW','#ytAt'])$(q).disabled=busy;
   if(msg!=null)$('#ytMsg').innerHTML=esc(msg)+(link?` <a href="${esc(link)}" target="_blank" rel="noopener">켜러 가기</a>`:'')}
 function mount(){
-  if(dlg)return;const st=document.createElement('style');st.textContent=`dialog#ytDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);max-height:92vh;padding:20px}dialog#ytDlg::backdrop{background:rgba(0,0,0,.5)}#ytDlg h2{margin:0 0 10px;font-size:19px}#ytDlg textarea,#ytDlg input:not([type=checkbox]),#ytDlg select{width:100%}.ytto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 0}.ytto label{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:32px;cursor:pointer}.ytto input{width:20px;height:20px;accent-color:var(--ac)}.ytto small{font-size:14px;color:var(--mute)}.ytst{flex-basis:100%;margin:0;font-size:14px;color:light-dark(#15713f,#5fd38d)}.ytst.bad{color:light-dark(#b42318,#fca5a5)}.ytst:empty,#ytWh:empty{display:none}#ytWf .row{flex-wrap:nowrap}#ytWh{margin:6px 0 0;font-size:14px;color:var(--mute)}#ytDlg progress{width:100%;height:12px;accent-color:var(--ac);margin-top:14px}#ytThs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 10px}#ytThs button{aspect-ratio:2/3;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--mute);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 0 0 1px var(--line)}dialog#ytDlg.wide{width:min(860px,94vw)}#ytDlg.wide #ytThs button,#ytDlg.wide .wtst button{aspect-ratio:16/9}#ytDlg.wide .wtst{grid-template-columns:repeat(7,minmax(0,1fr))}#ytThs button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}#ytThs button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}#ytThs canvas{display:block;width:100%;height:100%;object-fit:cover}#ytDlg [hidden]{display:none}#ytDlg>.row:last-child{position:sticky;bottom:-20px;margin-bottom:-20px;padding:12px 0 20px;background:var(--panel)}#ytDlg a{color:var(--ac)}#ytMsg:empty,#ytOld:empty{display:none}#ytMsg,#ytOld{margin:12px 0 0}`;document.head.appendChild(st);
+  if(dlg)return;const st=document.createElement('style');st.textContent=`dialog#ytDlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);max-height:92vh;padding:20px}dialog#ytDlg::backdrop{background:rgba(0,0,0,.5)}#ytDlg h2{margin:0 0 10px;font-size:19px}#ytDlg textarea,#ytDlg input:not([type=checkbox]),#ytDlg select{width:100%}.ytto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 0}.ytto label{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:32px;cursor:pointer}.ytto input{width:20px;height:20px;accent-color:var(--ac)}.ytto small{font-size:14px;color:var(--mute)}.ytst{flex-basis:100%;margin:0;font-size:14px;color:light-dark(#15713f,#5fd38d)}.ytst.bad{color:light-dark(#b42318,#fca5a5)}.ytst:empty,#ytWh:empty{display:none}#ytWf .row{flex-wrap:nowrap}#ytWh{margin:6px 0 0;font-size:14px;color:var(--mute)}#ytDlg progress{width:100%;height:12px;accent-color:var(--ac);margin-top:14px}#ytThs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 10px}#ytThs button{aspect-ratio:2/3;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--mute);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 0 0 1px var(--line)}dialog#ytDlg.wide{width:min(860px,94vw)}#ytDlg.wide #ytThs button,#ytDlg.wide .wtst button{aspect-ratio:16/9}#ytDlg.wide .wtst{grid-template-columns:repeat(7,minmax(0,1fr))}#ytThs button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}#ytThs button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}#ytThs canvas{display:block;width:100%;height:100%;object-fit:cover}#ytDlg [hidden]{display:none}#ytDlg>.row:last-child{position:sticky;bottom:-20px;margin-bottom:-20px;padding:12px 0 20px;background:var(--panel)}#ytDlg a{color:var(--ac)}#ytTs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ytTs:empty{display:none}#ytTs button{text-align:left;white-space:normal;height:auto;min-height:36px}#ytMsg:empty,#ytOld:empty{display:none}#ytMsg,#ytOld{margin:12px 0 0}`;document.head.appendChild(st);
   dlg=document.createElement('dialog');dlg.id='ytDlg';dlg.setAttribute('aria-labelledby','ytH');
   dlg.innerHTML=`<h2 id="ytH">올리기</h2><div id="ytTo"><span class="f" id="ytToH">올릴 곳</span><div class="ytto" data-to="yt"><label><input type="checkbox"><b></b><small id="ytCh"></small></label><button class="btn sm" id="ytPick" type="button"></button><p class="ytst" role="status"></p></div><div class="ytto" data-to="ig"><label><input type="checkbox"><b>인스타 릴스</b><small id="ytIa"></small></label><p class="ytst" role="status"></p></div></div>
   <div id="ytTh"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytThT" style="margin:0">썸네일</label><button class="btn sm" id="ytThR" type="button">다시 만들기</button></div><div id="ytThs"></div><div id="ytThSt" class="wtst" role="group" aria-label="썸네일 틀"></div><textarea id="ytThT" rows="4" aria-label="썸네일 문장"></textarea><div id="ytThA" class="wtaf" role="group" aria-label="그림 속 글"></div></div>
-  <div id="ytF"><div id="ytYf"><label class="f" for="ytT">제목</label><input type="text" id="ytT" maxlength="100"><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytD" style="margin:0">설명</label><button class="btn sm" id="ytCap" type="button">설명 다시 쓰기</button></div><textarea id="ytD" rows="6"></textarea></div>
+  <div id="ytF"><div id="ytYf"><label class="f" for="ytT">제목</label><input type="text" id="ytT" maxlength="100"><div id="ytTs" role="group" aria-label="제목 후보"></div><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytD" style="margin:0">설명</label><button class="btn sm" id="ytCap" type="button">설명 다시 쓰기</button></div><textarea id="ytD" rows="6"></textarea><div id="ytSeo"><div id="ytChF"><label class="f" for="ytChap">챕터</label><textarea id="ytChap" rows="4"></textarea></div><div class="row" style="align-items:center;margin:12px 0 6px"><label class="f grow" for="ytTag" style="margin:0">태그</label><button class="btn sm" id="ytSeoR" type="button">제목 · 챕터 · 태그 다시 쓰기</button></div><textarea id="ytTag" rows="2"></textarea><label class="f" for="ytCat">카테고리</label><select id="ytCat"><option value="27">교육</option><option value="26">노하우 · 스타일</option><option value="22">인물 · 블로그</option><option value="24">엔터테인먼트</option><option value="1">영화 · 애니메이션</option><option value="25">뉴스 · 정치</option><option value="28">과학 · 기술</option></select></div></div>
   <div id="ytIf"><label class="f" for="ytIc">인스타 본문</label><textarea id="ytIc" rows="5" maxlength="2100"></textarea></div>
   <div id="ytWf"><label class="f" for="ytW">언제 올릴까요?</label><div class="row"><select id="ytW"><option value="now">지금 올리기</option><option value="at">예약하기</option></select><input type="datetime-local" id="ytAt" step="600" aria-label="예약 시각" hidden></div><p id="ytWh"></p></div>
   <div id="ytPf"><label class="f" for="ytP">유튜브 공개 범위</label><select id="ytP"><option value="public">공개</option><option value="unlisted">일부 공개</option><option value="private">비공개</option></select></div></div>
@@ -124,11 +124,19 @@ function mount(){
   $('#ytThSt').onclick=e=>{const b=e.target.closest('[data-st]'),t=thSel();if(!b||!t||busy)return;t.st=b.dataset.st;X.keepTh(th);thDraw();$(`[data-st="${t.st}"]`).focus()};
   $('#ytThT').oninput=e=>{const t=thSel();if(!t)return;if(!THUMB.edit(t,e.target.value))return;THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));THUMB.styles($('#ytThSt'),thOpt(t),'',busy);X.keepTh(th)};
   $('#ytThA').oninput=e=>{const t=thSel();if(!t||e.target.dataset.af==null)return;THUMB.setArt(t,e.target);if(e.target.type==='checkbox'){THUMB.fields($('#ytThA'),thOpt(t),busy);$('#ytThA [data-af=off]').focus()}THUMB.draw($(`[data-th="${th.sel}"] canvas`),thOpt(t));THUMB.styles($('#ytThSt'),thOpt(t),'',busy);X.keepTh(th)};
-  $('#ytCap').onclick=caption;
+  $('#ytCap').onclick=caption;$('#ytSeoR').onclick=seoMake;$('#ytTs').onclick=e=>{const b=e.target.closest('button');if(b&&!busy)$('#ytT').value=b.textContent};
+  for(const q of ['#ytTag','#ytChap','#ytCat'])$(q).addEventListener('input',seoKeep);
   $('#ytTo').onchange=e=>{const k=e.target.closest('[data-to]').dataset.to;to[k]=e.target.checked;line(k,'');draw('')};
   $('#ytW').onchange=()=>{if($('#ytW').value==='at'&&!$('#ytAt').value){const t=Math.ceil((Date.now()+36e5)/36e5)*36e5;$('#ytAt').value=kst(t)}$('#ytAt').min=kst(Date.now());$('#ytAt').max=kst(Date.now()+60*864e5);draw('');if($('#ytW').value==='at')$('#ytAt').focus()};
   $('#ytIc').oninput=()=>X.keepIg($('#ytIc').value);
   $('#ytGo').onclick=go;$('#ytIg').onclick=insta}
+/* 검색 설정: 제목 후보 · 챕터 · 태그 · 카테고리 */
+let seo={},seoN=0;
+function seoKeep(){seo={...seo,tags:$('#ytTag').value,chap:$('#ytChap').value,cat:$('#ytCat').value,sig:seo.sig||X.seoSig()};X.keepSeo(seo)}
+function seoShow(){$('#ytTag').value=seo.tags||'';$('#ytChap').value=seo.chap||'';$('#ytCat').value=seo.cat||'27';$('#ytTs').innerHTML=(seo.titles||[]).map(t=>`<button class="btn sm" type="button">${esc(t)}</button>`).join('')}
+async function seoMake(){const n=++seoN,pid=X.P().id,b=$('#ytSeoR'),was=$('#ytTag').value+'|'+$('#ytChap').value;b.disabled=true;b.textContent='쓰는 중…';
+  try{const sig=X.seoSig(),r=await X.seo();if(n!==seoN||X.P().id!==pid||busy||$('#ytTag').value+'|'+$('#ytChap').value!==was)return;seo={...r,cat:$('#ytCat').value,sig};X.keepSeo(seo);seoShow()}
+  catch(e){if(n===seoN)draw(e&&e.message||'태그를 쓰지 못했어요')}finally{if(n===seoN){b.disabled=busy;b.textContent='제목 · 챕터 · 태그 다시 쓰기'}}}
 let cur=null,capN=0;const capT=()=>(mode?'본문':'설명')+' 다시 쓰기';
 /* 인스타 카드뉴스: 지오래빗 관리자 창을 열고, 준비됐다는 말이 오면 영상·표지·카드를 건네요. 올리기는 그 창에서 사람이 눌러요 */
 let ig=null;
@@ -181,10 +189,10 @@ const thumbOf=()=>thOn()&&thSel()?thOpt(JSON.parse(JSON.stringify(thSel()))):nul
 async function goThumb(id,o,was){
   try{await setThumb(id,o,m=>draw(m));busy=false;draw(was?'영상과 썸네일을 올렸어요':'썸네일을 바꿨어요')}
   catch(e){busy=false;if(was)only=id;draw((was?'영상은 올렸어요. 썸네일은 넣지 못했어요: ':'')+(e&&e.message||'썸네일을 넣지 못했어요'),e&&e.link)}}
-async function goYt(o,title,desc,priv,at,pid){
+async function goYt(o,title,desc,priv,at,pid,more){
   let id='';
   try{line('yt','올리는 중… 0%');const pub=at?new Date(kms(at)).toISOString():'';
-    const j=await send(cur,{title,desc,priv,pub},p=>{$('#ytBar').value=p;line('yt',`올리는 중… ${Math.floor(p*100)}%`)});id=j.id;xhr=null;okd.yt=1;
+    const j=await send(cur,{title,priv,pub,...more},p=>{$('#ytBar').value=p;line('yt',`올리는 중… ${Math.floor(p*100)}%`)});id=j.id;xhr=null;okd.yt=1;
     if(X.P().id===pid)X.done({id,title,desc,priv:pub?'private':priv,pub,at:Date.now()});
     const fin=at?`${say(at)} 공개로 예약했어요`:'올렸어요';
     if(o){draw();await setThumb(id,o,m=>line('yt',`${fin} · ${m}`))}
@@ -200,15 +208,15 @@ async function go(){
   if(busy)return;stop=false;const o=thumbOf();
   if(only){if(!o)return;busy=true;draw('');await goThumb(only,o,false);return}
   if(!cur)return;const y=ytGoes(),g=igGoes();if(!y&&!g)return;
-  const title=plain($('#ytT').value).trim(),desc=plain($('#ytD').value),priv=$('#ytP').value,cap=$('#ytIc').value.trim(),at=when(),pid=X.P().id;
+  const title=plain($('#ytT').value).trim(),desc=plain($('#ytD').value),chap=X.vert()?'':plain($('#ytChap').value).trim(),full=chap?desc.trimEnd()+'\n\n'+chap:desc,priv=$('#ytP').value,cap=$('#ytIc').value.trim(),at=when(),pid=X.P().id;
   if(!title){draw('제목을 적어 주세요');return}
-  if(y&&bytes(desc)>LIM){draw('유튜브 설명이 너무 길어요');return}
+  if(y&&bytes(full)>LIM){draw('유튜브 설명이 너무 길어요');return}
   if($('#ytW').value==='at'){const m=timeBad(at);if(m){draw(m);$('#ytAt').focus();return}}
   if(g){const n=(cap.match(/#[^\s#]+/g)||[]).length,sec=X.secs();
     if(!cap){draw('인스타 본문을 적어 주세요');return}if(n>5){draw(`인스타 해시태그는 5개까지예요. 지금 ${n}개예요`);return}
     if(!/mp4/.test(cur.type)){draw('인스타에는 MP4 영상만 올릴 수 있어요. 인스타를 빼고 올리거나 크롬에서 다시 만들어 주세요');return}
     if(sec<3||sec>180){draw('인스타 릴스는 3초에서 3분까지예요');return}}
-  busy=true;$('#ytBar').value=0;const run=[y?goYt(o,title,desc,priv,at,pid):'',g?goIg(o,title,cap,at,pid):''];draw('');
+  busy=true;$('#ytBar').value=0;const run=[y?goYt(o,title,desc,priv,at,pid,{desc:full,tags:YTSEO.tags($('#ytTag').value),cat:$('#ytCat').value}):'',g?goIg(o,title,cap,at,pid):''];draw('');
   const [a,b]=await Promise.all(run);busy=false;
   if(a.startsWith('th:')&&!b)only=a.slice(3);
   draw(!a&&!b?'완료되었습니다':a.startsWith('th:')?'':'올리지 못한 곳은 다시 눌러 주세요. 올린 곳에는 또 올라가지 않아요',/^https:/.test(a)?a:'')}
@@ -216,7 +224,7 @@ window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnV
 window.YTUP={init:x=>{X=x},async open(blob,id){
   mount();if(dlg.open)return;use(X.pk());cur=blob;look=id==='look';mode=id==='carousel'?id:'';okd={};{const d=X.dest(),P=X.P();to={yt:!X.vert()||!X.insta()||d.includes('yt')&&!(P.yt&&P.yt.id),ig:d.includes('ig')&&!(P.ig&&P.ig.reel)}}only=look||mode?'':id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
   $('#ytT').value=y.title||X.title();$('#ytD').value=lead(y.desc!=null?y.desc:d||'');$('#ytP').value=y.pub?'public':y.priv||'public';$('#ytW').value='now';$('#ytAt').value='';$('#ytIc').value=P.igCap||noUrl(d||'');line('yt','');line('ig','');thDraw();draw('');dlg.showModal();if(thOn())thMake();
-  if(!mode)loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,sendCards:reelSend, /* {cards:[{blob,title,text}],title,caption,at} */
+  if(!mode)loadGsi().catch(e=>draw(e.message));seo=P.ytSeo||{};seoN++;$('#ytSeoR').disabled=false;$('#ytSeoR').textContent='제목 · 챕터 · 태그 다시 쓰기';seoShow();if(!only&&!look&&!mode&&seo.sig!==X.seoSig())seoMake();if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,sendCards:reelSend, /* {cards:[{blob,title,text}],title,caption,at} */
   /* 이 프로젝트로 로그인해 둔 유튜브로 읽어요. 로그인 전이면 {scope:true} */
   async get(k,path){const t=k===key?{tok,exp}:TK[k]||{};if(!t.tok||Date.now()>t.exp-60e3)throw {scope:true};const r=await fetch(API+path,{headers:{Authorization:'Bearer '+t.tok}}),j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:(j.error||{}).message||''};return j}};
 })();
