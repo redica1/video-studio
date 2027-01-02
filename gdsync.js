@@ -17,7 +17,7 @@ const API='https://www.googleapis.com/drive/v3/', UP='https://www.googleapis.com
 const GSI='https://accounts.google.com/gsi/client';
 const LK={on:'vs.gd.on',tok:'vs.gd.tok',dir:'vs.gd.dir',map:'vs.gd.map',med:'vs.gd.med',set:'vs.gd.set',last:'vs.gd.last',who:'vs.gd.who'};
 const GK='longform-studio.gemini';
-const SKEYS=[GK,'longform-studio.channels','longform-studio.vspeed','vs.mytemplates','vs.myicons','shorts-studio.channels','longform-studio.films','longform-studio.works','longform-studio.icons','vs.hub.cards','vs.hub.shorts','vs.hub.naver','vs.hub.d3','vs.hub.goods','vs.hub.music'];
+const SKEYS=[GK,'longform-studio.channels','longform-studio.vspeed','vs.mytemplates','vs.myicons','shorts-studio.channels','longform-studio.films','longform-studio.works','longform-studio.icons','vs.hub.cards','vs.hub.shorts','vs.hub.naver','vs.hub.d3','vs.hub.goods','vs.hub.music','vs.hub.cardstyle'];
 const KN={lf:'롱폼',sh:'쇼츠'};
 const lj=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch{return d}};
 const ls=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};

@@ -691,14 +691,14 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
 <script src="rich.js?v=10"></script>
-<script src="gdsync.js?v=17"></script>
+<script src="gdsync.js?v=18"></script>
 <script src="quick.js?v=4"></script>
 <script src="hub.js?v=18"></script>
 <script src="board.js?v=39"></script>
 <script src="thumb.js?v=11"></script>
 <script src="ytseo.js?v=1"></script>
 <script src="yt.js?v=20"></script>
-<script src="card.js?v=3"></script>
+<script src="cardstyle.js?v=1"></script><script src="card.js?v=4"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
@@ -3579,6 +3579,7 @@ $('ytSee').onclick=()=>YTUP.open(null,'look');
 const upVid=async m=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=m;try{await exportVideo()}finally{if(!vidBusy)ytWant=''}};
 $('ytUp').onclick=()=>upVid('yt');
 $('igCard').onclick=()=>{if(!vidBusy&&!auBusy)CARD.open()}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 (card.js) */
+CSTYLE.init({ask:(q,o)=>ask(q,null,o),esc,toast:(...a)=>toast(...a),paint:async(q,o)=>shrink(await illFetch(q,()=>{},o))});
 CARD.init({P:()=>P,touch,ask:p=>ask(p),rule:()=>writerOf(),toast:(...a)=>toast(...a),esc,uid,zip,dl:(b,n)=>dlBlob(b,`${safeName()}_${n}`),insta:()=>!!(chGet(P.chan)||{}).insta,
   news:()=>{const n=newsSt(),on=newsOn(),nm=on?n.name:(chGet(P.chan)||{}).n||'';return {name:nm,dt:on?n.dt:''}},
   blob:async k=>{const r=await idbGet(k);return r&&r.blob||null},style:(k,ac)=>(ILLS.find(x=>x[0]===k)||ILLS[2])[2].replace(/ACC/g,ac).replace(/plain (white|light) background/,'soft pastel green background'),paint:{gemini:async(q,o)=>shrink(await illFetch(q,()=>{},o))},b64:async b=>{const d=await blobB64(b);return {mimeType:d.mime,data:d.data}},
