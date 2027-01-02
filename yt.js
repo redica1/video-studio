@@ -216,7 +216,7 @@ window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnV
 window.YTUP={init:x=>{X=x},async open(blob,id){
   mount();if(dlg.open)return;use(X.pk());cur=blob;look=id==='look';mode=id==='carousel'?id:'';okd={};{const d=X.dest(),P=X.P();to={yt:!X.vert()||!X.insta()||d.includes('yt')&&!(P.yt&&P.yt.id),ig:d.includes('ig')&&!(P.ig&&P.ig.reel)}}only=look||mode?'':id||'';th=null;thBusy=false;thN++;const P=X.P(),y=P.yt||{},d=P.ytCap;
   $('#ytT').value=y.title||X.title();$('#ytD').value=lead(y.desc!=null?y.desc:d||'');$('#ytP').value=y.pub?'public':y.priv||'public';$('#ytW').value='now';$('#ytAt').value='';$('#ytIc').value=P.igCap||noUrl(d||'');line('yt','');line('ig','');thDraw();draw('');dlg.showModal();if(thOn())thMake();
-  if(!mode)loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,
+  if(!mode)loadGsi().catch(e=>draw(e.message));if(!only&&!look&&y.desc==null&&!d)caption()},busy:()=>busy,connect,caption:async()=>noUrl(await X.caption()),
   /* 이 프로젝트로 로그인해 둔 유튜브로 읽어요. 로그인 전이면 {scope:true} */
   async get(k,path){const t=k===key?{tok,exp}:TK[k]||{};if(!t.tok||Date.now()>t.exp-60e3)throw {scope:true};const r=await fetch(API+path,{headers:{Authorization:'Bearer '+t.tok}}),j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,message:(j.error||{}).message||''};return j}};
 })();

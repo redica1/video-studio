@@ -693,16 +693,16 @@ dialog#vxDlg{border:0;border-radius:14px;background:var(--panel);color:var(--ink
 <script src="rich.js?v=10"></script>
 <script src="gdsync.js?v=17"></script>
 <script src="quick.js?v=4"></script>
-<script src="hub.js?v=18"></script>
+<script src="hub.js?v=19"></script>
 <script src="board.js?v=39"></script>
 <script src="thumb.js?v=11"></script>
-<script src="yt.js?v=18"></script>
+<script src="yt.js?v=19"></script>
 <script src="com.js?v=1"></script>
 <script src="lab.js?v=1"></script>
 <script src="nblog.js?v=3"></script>
 <script src="shnew.js?v=3"></script>
 <script src="drawp.js?v=1"></script>
-<script src="d3.js?v=4"></script>
+<script src="d3.js?v=5"></script>
 <script src="plan.js?v=1"></script>
 <script src="goods.js?v=2"></script>
 <script src="tpls.js?v=9"></script><script src="caps.js?v=1"></script>
@@ -3557,7 +3557,26 @@ $('mkVid').onclick=()=>{ytWant='';exportVideo()};
 $('ytSee').onclick=()=>YTUP.open(null,'look');
 const upVid=async m=>{if(vidBusy||auBusy)return;const g=lastVid;if(g&&g.sig===vidSig()){YTUP.open(g.blob);return}ytWant=m;try{await exportVideo()}finally{if(!vidBusy)ytWant=''}};
 $('ytUp').onclick=()=>upVid('yt');
-$('igCard').onclick=()=>{if(!vidBusy&&!auBusy)YTUP.open(null,'carousel')}; /* 카드뉴스는 영상 파일 없이 장면으로 만들어요 */
+/* 카드뉴스: 장면마다 제목 + 내레이션을 고칠 수 있는 카드 글로 바꿔 지오래빗 카드뉴스 편집 화면에 넘겨요 */
+const igMark=t=>String(t||'').replace(/\*\*/g,'').replace(/\{([^{}]*)\}/g,'**$1**').replace(/[{}]/g,'').trim();
+function igScene(s){
+  const f=s.f||{},say=String(s.narration||'').replace(/\s+/g,' ').trim();
+  if(s.tpl==='cal'){const m=String(f.month||'').trim(),[d,...w]=String(f.items||'').split('\n')[0].split('|').map(x=>x.replace(/[{}]/g,'').trim());if(m&&/^\d+$/.test(d))return {day:true,title:`**${m} ${d}일**${w[0]?'\n'+w[0]:''}`,text:say}}
+  const t=s.tpl==='warn'?f.text:s.tpl==='strike'?f.after:f.headline||f.title||f.q||f.text||f.label||f.name||f.query||'';
+  return {title:igMark(t)||say.split(/(?<=[.?!])\s/)[0].slice(0,40),text:say}}
+async function igPhoto(s){const u=imgSrc(s);if(!u)return null;try{const b=await createImageBitmap(await (await fetch(u)).blob()),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}catch{return null}}
+async function igCards(){
+  await imgPreload();const n=newsSt(),L=P.scenes.filter(s=>String(s.narration||'').trim()),end=L.length>2?L[L.length-1]:null,h=P.ytTh&&(P.ytTh.list||[])[P.ytTh.sel];
+  let l=L.slice(/뉴스/.test((L[0]||{}).narration||'')?1:0,end?-1:undefined);l=await Promise.all(l.map(async s=>({...igScene(s),photo:await igPhoto(s)})));
+  /* 묶음은 10장까지: 넘치면 빼지 않고 짧은 이웃 카드끼리 합쳐요. 날짜 카드는 따로 둬요 */
+  while(l.length>8){let m=-1,best=1e9;for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],z=a.text.length+b.text.length+(a.day||b.day?1e4:0)+(a.photo&&b.photo?5e3:0);if(z<best){best=z;m=i}}
+    const a=l[m],b=l[m+1];l.splice(m,2,{day:a.day||b.day,title:b.day&&!a.day?b.title:a.title,text:a.text+'\n'+b.text,photo:a.photo||b.photo})}
+  return [{chip:`${n.dt?n.dt+' ':''}${n.name.replace(/^(네이버|지오래빗)\s*/,'')}`.slice(0,20),title:h?h.lines.map((t,i)=>i===h.hl?`**${t}**`:t).join('\n'):P.title,text:''},...l.map(({title,text,photo})=>({title,text,photo})),{title:'사장님 최고!',text:'지오래빗 플레이스 마케팅'}]}
+$('igCard').onclick=async()=>{
+  const b=$('igCard'),p=P,t=b.textContent;if(vidBusy||auBusy||b.disabled)return;b.disabled=true;b.textContent='준비하는 중…';
+  try{const cards=await igCards();let c=p.igCap||p.ytCap||'';if(!c)c=await YTUP.caption().catch(()=>'');if(P!==p)return;
+    HUB.video(prjOf(p),{post:p.igPost||0,title:p.title,caption:c,cards},o=>{p.igPost=o.id;if(o.link)p.ig={...p.ig,carousel:{link:o.link,sched:'',at:Date.now()}};if(P===p)touch()})}
+  catch(e){toast(e&&e.message||'카드뉴스로 넘기지 못했어요')}finally{b.disabled=false;b.textContent=t}};
 /* 가로는 언제나, 세로는 플레이스 뉴스일 때 썸네일을 만들어요 */
 const thOn=()=>!VERT()||newsOn(),thBrand=()=>({skin:skinOf(),...(VERT()?{name:newsSt().name,dt:newsSt().dt}:{fmt:'wide',news:newsOn(),name:newsOn()?newsSt().name:(chGet(P.chan)||{}).n||'',dt:newsSt().dt})});
 function upBtns(){$('ytSee').hidden=!thOn();$('igCard').hidden=!(VERT()&&newsOn()&&(chGet(P.chan)||{}).insta)}

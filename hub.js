@@ -136,14 +136,16 @@ function enter(S,target,session,next,code=''){
   for(const [k,v] of Object.entries({session,next,code})){const i=document.createElement('input');i.name=k;i.value=v;f.appendChild(i)}
   document.body.appendChild(f);f.submit();f.remove();
 }
-function shut(){ins.el.hidden=true;document.documentElement.classList.remove('hubin');docs();if(V){const d=DATA[V.pk];if(d)d.at=0;table();load(V.pk)}}
+function shut(){back('← '+ins.S.name);if(V&&V.tmp)V=null;ins.el.hidden=true;document.documentElement.classList.remove('hubin');docs();if(V){const d=DATA[V.pk];if(d)d.at=0;table();load(V.pk)}}
 addEventListener('message',e=>{
   if(!ins||e.origin!==ins.S.origin||!e.data)return;const d=e.data,mine=e.source===ins.el.querySelector('iframe').contentWindow;
-  if(d.type==='zr:code'&&typeof d.code==='string')go(ins.page,d.code);
+  if(d.type==='zr:code'&&typeof d.code==='string')go(ins.page,d.code,ins.path);
   if(!mine)return;
   if(d.type==='zr:link'){ins.ok=false;ins.el.querySelector('iframe').hidden=true;ins.el.querySelector('.hilink').hidden=false}
   if(d.type==='hub:login'){ins.ok=false;shut();GDS.relogin('다시 로그인해 주세요')}
   if(d.type==='hub:error')ins.ok=false;
+  if(d.type==='hub:cards-ready'&&vid)e.source.postMessage({type:'hub:video-cards',...vid.m},ins.S.origin);
+  if((d.type==='hub:video-card'||d.type==='hub:video-done')&&vid&&+d.id)vid.on({id:+d.id,link:d.type==='hub:video-done'?String(d.link||'#'):''});
   if(d.type==='hub:card'&&/^[a-z0-9-]{1,80}$/.test(d.slug))cardOn(ins.pk,d.slug);
   /* 렌토: 화면 안에서 넘어간 곳을 따라가요. 쓰던 글·단락·검토 화면은 새 글로 쳐서, 「블로그 글」을 다시 눌러도 그대로 나와요 (카드뉴스도 같아요) */
   if(d.type==='hub:page'){const p=ins.S.pages.find(x=>x[2]===d.path);ins.page=p?p[0]:/^\/studio\/[^/]+$/.test(d.path)?ins.S.card:ins.S.blog;ins.path=d.path;ins.slug=!p&&ins.page===ins.S.card?d.path.split('/').pop():'';ins.el.querySelectorAll('nav [data-hi]').forEach(b=>b.setAttribute('aria-pressed',!!p&&b.dataset.hi===p[0]));navG();nextBtn()}
@@ -155,6 +157,13 @@ function docs(){
   if(docP||!ins||!ins.docs.size)return;clearTimeout(ins.t);const me=ins,s=me.el.querySelector('.hibar [role=status]');
   docP=(async()=>{for(const [k,o] of [...me.docs]){me.docs.delete(k);try{await GDS.doc(k,o.title,o.md,me.S.doc);s.textContent='드라이브에 사본 저장됨'}catch(e){if(!me.docs.has(k))me.docs.set(k,o);s.textContent='드라이브 사본을 저장하지 못했어요';return}}})().finally(()=>{docP=null});
 }
+/* 영상 → 카드뉴스: 지오래빗 카드뉴스 편집 화면을 열고, 준비됐다고 하면 장면 글을 건네요. 디자인·문구·캡션·해시태그·올리기는 그 화면에서 */
+let vid=null;
+const back=t=>{ins.el.querySelector('[data-hi=close]').textContent=t};
+function video(pk,m,on){
+  if(!((SITE[pk]||{}).in||{}).insta)return false;
+  if(!V||V.pk!==pk)V={pk,vids:[],done:()=>false,make(){},open(){},tmp:true};
+  vid={m,on};inside(SITE[pk].in.card,'',`/admin/instagram/?from=video&n=${Date.now()}`);if(!ins.el.hidden)back('← 영상으로');return true}
 const NUM={};
 function nums(pk,go){
   const S=(SITE[pk]||{}).in;if(!S||!S.insta)return null;const o=NUM[pk]||(NUM[pk]={at:0,run:null,d:null,err:''});
@@ -177,7 +186,7 @@ const st=document.createElement('style');st.textContent=`
 .hbtw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}.hbt{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}.hbt th,.hbt td{padding:12px 10px;border-top:1px solid var(--line);text-align:center;font-size:15px}.hbt.nb{min-width:880px}.hbt.nb th:first-child{width:36%}.hbt thead th{border-top:0;font-size:14px;color:var(--mute)}.hbt th:first-child{width:42%;padding-left:20px;text-align:left}.hbt tbody th{line-height:1.45;word-break:keep-all}
 .hbt a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.hbok,.hbing{display:inline-flex;align-items:center;min-height:40px;border:0;background:none;padding:0 6px;font:inherit;font-weight:700;text-decoration:none;color:light-dark(#15713f,#5fd38d)}a.hbok:hover,button.hbok:hover,.hbing:hover{text-decoration:underline}button.hbok,.hbing{cursor:pointer}.hbing{color:light-dark(#9a5200,#fbbf24)}.hbnx{display:block;margin:4px 0 0;padding:6px 0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ac);cursor:pointer;text-align:left}.hbrg{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid light-dark(#fca5a5,#7f1d1d);border-radius:8px;background:light-dark(#fee2e2,#450a0a);color:light-dark(#b91c1c,#fca5a5);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}a.hbrg:hover{border-color:currentColor}.hbrg:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.hbtt{color:inherit;text-decoration:none}.hbtt:hover{text-decoration:underline}.hbtt:focus-visible,.hbed:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.hbed{display:block;margin:0 auto;padding:4px 8px;border:0;background:none;font:inherit;font-size:14px;color:var(--mute);cursor:pointer}.hbed:hover{text-decoration:underline}.hbnx:hover{text-decoration:underline}.hbnx:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.hibar [data-hi=next]{margin-left:0}.hibar a.btn,.bdht a.btn{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.hbmore{margin:12px auto 0;display:block}`;
 document.head.appendChild(st);
-window.HUB={box,src,make:k=>{const S=(SITE[k]||{}).in||{};return {blog:S.blog,card:S.card}},
+window.HUB={box,src,video,make:k=>{const S=(SITE[k]||{}).in||{};return {blog:S.blog,card:S.card}},
   /* 사이트 글 목록 (통계). 아직이면 null 을 주고 받아 와서 hubposts 로 알려요 */
   posts:k=>{if(!SITE[k])return [];if(!(DATA[k]&&DATA[k].err&&Date.now()-DATA[k].at2<60e3))load(k);const d=DATA[k];return d&&d.items?d.items.map(x=>({...x,url:SITE[k].post(x.slug)})):null},
   redraw:()=>table(),naver:k=>!!(SITE[k]||{}).naver,site:k=>(SITE[k]||{}).site||'',use:(el,v)=>{V=SITE[v.pk]?v:null},media:k=>((SITE[k]||{}).in||{}).set||{},inside:k=>inside(k),
