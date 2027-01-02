@@ -191,7 +191,7 @@ function stat(pk){
 /* 댓글(com.js)은 쓰던 답글이 지워지지 않게 따로 그려요 */
 function statDraw(){const b=$('bdStat');if(b)[b.innerHTML,$('bdStat2').innerHTML]=stat(X.prj());const c=$('bdCards');if(c){c.innerHTML=cardSec(X.prj());$('bdL').innerHTML=cardN(X.prj())}}
 /* 카드뉴스 메뉴: 인스타에 올라간 카드뉴스 */
-const cardN=pk=>{const n=allRows(pk).filter(v=>v.k==='c').length;return `<strong aria-hidden="true">올린 카드뉴스${n?` ${n}개`:''}</strong>`};
+const cardN=pk=>{if(inHub(pk))return '';const n=allRows(pk).filter(v=>v.k==='c').length;return `<strong aria-hidden="true">올린 카드뉴스${n?` ${n}개`:''}</strong>`};
 /* 허브에서 만든 카드뉴스: 영상마다 하나 (p.card) */
 const inHub=pk=>!!window.CARD&&!!X.prjInsta(pk),hasCard=p=>p.card&&Array.isArray(p.card.l)&&p.card.l.length>2,cardUp=p=>(p.ig||{}).carousel;
 const madeCards=()=>mine().filter(p=>hasCard(p)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
