@@ -2808,7 +2808,7 @@ const VTONES=[['docu','차분·지적 (해설)','Read this aloud in Korean in a 
   ['news','뉴스 앵커','Read this aloud in Korean in a crisp, confident news-anchor voice. Read only the text after the colon'],
   ['warm','따뜻하게','Read this aloud in Korean in a warm, gentle and reassuring voice. Read only the text after the colon']];
 VTONES.push(['drama','드라마','Read this aloud in Korean as a cinematic film voice-over: low, intimate and restrained, close to the microphone, slow with audible breaths and lingering pauses, deep emotion held back. Read only the text after the colon']);
-const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스'],['newsup','경쾌한 뉴스'],['morning','상쾌한 아침'],['party','신나는 소식'],['marimba','통통 마림바'],['strum','산뜻한 기타'],['brass','활기찬 브라스']];
+const BGMS=[['none','없음'],['calm','잔잔한 피아노'],['lofi','로파이 카페'],['ambient','포근한 공기'],['bright','밝은 비트'],['tech','테크 앰비언트'],['news','뉴스 펄스'],['newsup','경쾌한 뉴스'],['morning','상쾌한 아침'],['party','신나는 소식'],['marimba','통통 마림바'],['strum','산뜻한 기타'],['brass','활기찬 브라스'],['cello','깊은 첼로'],['violin','뭉클한 바이올린'],['strings','현악 합주'],['tense','긴장되는 현악']];
 const SFXS=[['','없음'],['auto','움직임에 맞춤 (자동)'],['whoosh','슉 · 전환'],['pop','뿅 · 등장'],['ding','딩 · 포인트'],['click','딸깍 · 클릭'],['rise','상승 · 기대감'],['boom','쿵 · 강조'],['tick','째깍 · 시간']];
 /* 새 영상의 기본 소리. 이미 소리 설정이 있거나 목소리를 만든 영상은 그대로 둬요 */
 const AU0={voice:'Kore',tone:'bright',rate:1.3,bgm:'morning',bgmVol:.4};
@@ -3111,7 +3111,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(d.mup){const same=muAt===d.mup;muStop();if(!same){muAt=d.mup;const bb=await bgmBuf('my:'+d.mup);if(muAt!==d.mup||!$('muDlg').open)return;if(!bb){muAt='';toast('이 음악은 아직 드라이브에서 받는 중이에요')}else{const s=muPl=play1(bb,0,0,.6);if(s)s.onended=()=>{if(muPl===s){muStop();if($('muDlg').open)muDraw()}}}}muDraw()}
   else if(b.id==='muAuto')runAi(b,muPick)});
 /* 장면에 맞게 음악 고르기: AI가 대본의 감정이 바뀌는 곳에서만 곡을 바꿔요. 첫 곡은 영상 기본 곡으로 넣어요 */
-const BGM_MOOD={calm:'잔잔한 피아노, 뭉클한 이야기',lofi:'편안한 일상',ambient:'포근하고 조용한 여운',bright:'밝고 가벼운 정보',tech:'차분한 기술 설명',news:'긴박한 뉴스',newsup:'경쾌한 뉴스',morning:'상쾌한 시작',party:'신나는 축하',marimba:'귀엽고 통통 튀는 장면',strum:'산뜻하고 따뜻한 마무리',brass:'웅장한 등장, 반전'};
+const BGM_MOOD={calm:'잔잔한 피아노, 뭉클한 이야기',lofi:'편안한 일상',ambient:'포근하고 조용한 여운',bright:'밝고 가벼운 정보',tech:'차분한 기술 설명',news:'긴박한 뉴스',newsup:'경쾌한 뉴스',morning:'상쾌한 시작',party:'신나는 축하',marimba:'귀엽고 통통 튀는 장면',strum:'산뜻하고 따뜻한 마무리',brass:'웅장한 등장, 반전',cello:'쓸쓸하고 깊은 사연, 슬픔',violin:'뭉클한 감동, 여운',strings:'따뜻하게 차오르는 감동, 마무리',tense:'긴장, 위기, 반전 직전'};
 async function muPick(){
   const id=P.id,sc=P.scenes,txt=sc.map((s,i)=>`${i+1}. (${D(s).toFixed(1)}초) ${narNorm(s)||'(말 없음)'}`);if(!sc.some(s=>narNorm(s)))throw {message:'대본이 있어야 음악을 고를 수 있어요'};
   const songs=[...BGMS.filter(x=>x[0]!=='none').map(([k,n])=>[k,`${n}: ${BGM_MOOD[k]||''}`]),...muList().filter(x=>!x.off).map(x=>['my:'+x.k,`${x.name}${x.mood?': '+x.mood:''} (실제 연주곡)`])];
@@ -3124,7 +3124,12 @@ async function muPick(){
   for(const [i,k] of at.slice(1))if(k!==last){P.scenes[i].bgm=last=k;n++}
   touch();muRe();bgmWarm().catch(()=>{});
   toast(at.length>1?`음악 ${n}곡을 장면에 맞췄어요`:'음악을 골랐어요','되돌리기',()=>{if(P.id!==id)return;auStop();AUD().bgm=old.bgm;for(const [sid,k] of old.s){const s=P.scenes.find(x=>x.id===sid);if(s){if(k)s.bgm=k;else delete s.bgm}}touch();muRe()})}
-async function bgmBuf(k){if(BUF['b'+k])return BUF['b'+k];if(myBgm(k))return myBuf(k).catch(()=>null);if(!BGM_DEF[k])return null;
+/* 현악기 곡: VSCO 2 CE(CC0) 실제 연주 녹음으로 만든 파일. 숫자는 한 바퀴 길이(초), 파일 끝 1초는 이음새를 겹치는 데 써요 */
+const BGM_FILE={cello:2688000/44100,violin:2565818/44100,strings:2419200/44100,tense:1628308/44100},BGM_GET={};
+const fileBgm=k=>BGM_GET[k]||(BGM_GET[k]=(async()=>{const r=await fetch('bgm/'+k+'.mp3');if(!r.ok)throw 0;const b=await AC().decodeAudioData(await r.arrayBuffer()),n=Math.round(BGM_FILE[k]*b.sampleRate),f=Math.min(Math.round(.1*b.sampleRate),b.length-n),out=AC().createBuffer(2,n,b.sampleRate);
+  for(let ch=0;ch<2;ch++){const x=b.getChannelData(Math.min(ch,b.numberOfChannels-1)),y=out.getChannelData(ch);y.set(x.subarray(0,n));for(let i=0;i<f;i++)y[i]=x[i]*(i/f)+x[n+i]*(1-i/f)}
+  return BUF['b'+k]=out})().catch(()=>{delete BGM_GET[k];toast('음악을 받지 못했어요. 인터넷 연결을 확인해 주세요');return null}));
+async function bgmBuf(k){if(BUF['b'+k])return BUF['b'+k];if(myBgm(k))return myBuf(k).catch(()=>null);if(BGM_FILE[k])return fileBgm(k);if(!BGM_DEF[k])return null;
   const d=BGM_DEF[k],b=60/d.bpm,len=d.bars*4*b,tail=3,ctx=new OfflineAudioContext(2,Math.ceil((len+tail)*SR),SR),m=ctx.createGain();m.gain.value=1;
   const comp=ctx.createDynamicsCompressor();m.connect(comp);comp.connect(ctx.destination);d.fn(ctx,m,b);
   const r=await ctx.startRendering(),n=Math.round(len*SR),out=AC().createBuffer(2,n,SR);
