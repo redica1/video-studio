@@ -148,6 +148,8 @@ function gradBg(g,G,i,n){
   else if(V===4){g.fillStyle='rgba(255,255,255,.22)';for(let a=0;a<9;a++)for(let b=0;b<9;b++){g.beginPath();g.arc(W-330+a*38,H-400+b*38,1+a*.45,0,7);g.fill()}}
   else if(V===5){g.fillStyle='rgba(255,255,255,.08)';for(let k=0;k<3;k++){g.beginPath();g.moveTo(0,H-330+k*110);g.bezierCurveTo(W*.35,H-520+k*110,W*.6,H-130+k*110,W,H-380+k*110);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill()}}
   orb(W*.15,H*.1,620,.13);g.restore()}
+/* 숏츠의 NEWS 네모칸과 같은 모양 */
+function newsBox(g,x,y,h,s){g.save();g.font=`900 ${s}px ${FF}`;g.letterSpacing=(s*.04).toFixed(2)+'px';const w=g.measureText('NEWS').width+h*.68,q=g.createLinearGradient(x,y,x+w,y+h*.3);q.addColorStop(0,'#03A74C');q.addColorStop(1,'#5B7CFF');g.beginPath();g.roundRect(x,y,w,h,h*.21);g.fillStyle=q;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText('NEWS',x+w/2+s*.02,y+h/2+s*.355);g.restore();return w}
 /* 목록 모양: 앞에 나온 목록 수에 따라 번갈아 · d.ls 로 직접 고를 수 있어요 */
 const LS=[['tile','타일'],['circle','동그라미'],['zig','지그재그'],['check','체크']];
 /* 다크 강조색 고르기: [이름, 색, 남색 바탕] */
@@ -172,8 +174,8 @@ function night(cv,c0,i,o){
   const box=(x,y,w,h,r,col)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=col;g.fill()};
   const cover=d.k==='cover',end=d.k==='end',lay=end?'text':d.lay||'text',mid=end||!!p.gr&&(cover||lay==='day'||lay==='text'&&i%2===0),al=mid?'c':'',X0=mid?W/2:M,im=lay==='photo'&&o.img&&o.img(d);
   /* 머리줄 */
-  font(42,750);g.fillStyle=p.ink;if(o.name)g.fillText(o.name,M,118);if(o.dt){g.textAlign='right';g.fillText(o.dt,W-M,118);g.textAlign='left'}
-  const top=170,bot=H-120,room=bot-top;
+  const nb=o.dt?newsBox(g,M,70,76,43)+20:0;font(42,750);g.fillStyle=p.ink;if(o.name)g.fillText(o.name,M+nb,123);if(o.dt){font(48,850);g.textAlign='right';g.fillStyle=p.acc;g.fillText(o.dt,W-M,125);g.textAlign='left';g.fillRect(M,172,cw,5)}
+  const top=o.dt?206:170,bot=H-120,room=bot-top;
   /* 위에서 아래로 쌓을 덩어리. f: 넘칠 때 줄이는 비율 */
   const stack=f=>{const B=[],add=(h,fn,gap=0)=>{if(B.length)B.push({h:gap*f});B.push({h,fn})};
     const txt=(t,s,w,lh,col,gap,max=cw)=>{s*=f;const L=lines(t,s,w,max);if(L.length)add(L.length*s*lh,y=>put(L,X0,y,s,w,lh,col,p.acc,al),gap)};
@@ -226,7 +228,7 @@ function front(cv,c,o){
   /* 뉴스 제호와 날짜 */
   {let x=M-8;
     const n=String(o.name||'').trim(),k=n.indexOf(' '),a=k>0?n.slice(0,k):'',b=k>0?n.slice(k+1):n,dw=o.dt?(font(52,900),g.measureText(o.dt).width+56):0,mx=W-M+8-dw-28-x;
-    if(a){one(a,x+4,86,48,800,p.acc,mx);one(b,x,154,88,900,p.ink,mx)}else one(b,x,128,76,900,p.ink,mx);
+    if(a){const q=o.dt?newsBox(g,x+4,50,62,37)+18:0;one(a,x+4+q,82,50,800,p.acc,mx-q);one(b,x,160,88,900,p.ink,mx)}else one(b,x,128,76,900,p.ink,mx);
     if(o.dt){const dx=W-M+8-dw;box(dx,84,dw,88,24,c.look==='dark'&&p.chk?p.fill:p.acc);one(o.dt,dx+28,128,52,900,c.look==='dark'&&p.chk||'#0B1A14',dw)}
     g.globalAlpha=.9;g.fillStyle=p.acc;g.fillRect(M-8,222,cw+16,6);g.globalAlpha=1}
   let y=268;
