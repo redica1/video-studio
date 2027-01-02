@@ -132,7 +132,8 @@ const flat=t=>String(t||'').replace(/\*\*/g,'').trim(),bare=t=>flat(t).replace(/
 const words=(c,d)=>c.look==='dark'&&d.k==='body'?d.n??(d.x||brief1(d.say)):d.x||'';
 /* 요약하기 전에는 나레이션에서 짧은 한 문장만 */
 const brief1=t=>{const l=String(t||'').split(/(?<=[.?!])\s+/).filter(Boolean);return l.find(x=>x.length<=36)||l[0]||''};
-const nightPal=c=>{const A=HEX.test(c.acc||'')?c.acc:'';return {bg:'#11151C',ink:'#FFFFFF',sub:'#C6CDD8',acc:A||'#4FDB8B',fill:A||'#03C75A',box:'#222936',line:'#323B4B',onbox:'#FFFFFF',...(A&&lum(A)>.45?{chk:'#11151C'}:{})}};
+/* 강조색이 파랑 · 남색 · 보라 쪽이면 바탕도 짙은 남색으로 */
+const nightPal=c=>{const A=HEX.test(c.acc||'')?c.acc:'',q=A?hx(A):[0,0,0],bl=q[2]>q[0]&&q[2]>=q[1],nv=bl||!!c.nv;return {bg:nv?mix('#080B1E',bl?A:'#4D5DFF',.06):'#11151C',ink:'#FFFFFF',sub:nv?'#C9CFEA':'#C6CDD8',acc:A?bl&&lum(A)<.55?mix(A,'#FFFFFF',.26):A:'#4FDB8B',fill:A||'#03C75A',box:nv?mix('#131936',bl?A:'#4D5DFF',.14):'#222936',line:'#323B4B',onbox:'#FFFFFF',...(A?{chk:lum(A)>.55?'#0B0F22':'#FFFFFF',glow:nv&&!bl?'#4D5DFF':A}:{})}};
 /* 그라데이션 테마: 색 흐름의 방향과 구간이 카드마다 달라지고, 뒤의 무늬도 바뀌어요 */
 const GR={aur:['#8A2BE2','#3F74D0','#00A0AE','#00A646'],sun:['#5B2BD9','#C2338F','#EE5A4F','#F08A24'],sea:['#101B5C','#1F4FD0','#0B8FD0','#12B0A0'],ber:['#1B1464','#6A2BD9','#B437C9','#F0508C']};
 const gradPal=c=>{const A=HEX.test(c.acc||'')?c.acc:'';return {gr:GR[c.look],bg:'#14181F',ink:'#FFFFFF',sub:'#FFFFFF',acc:A||'#FFF27A',fill:'#FFFFFF',chk:mix(GR[c.look][1],'#101B3A',.25),box:'rgba(255,255,255,.17)',onbox:'#FFFFFF'}};
@@ -149,6 +150,8 @@ function gradBg(g,G,i,n){
   orb(W*.15,H*.1,620,.13);g.restore()}
 /* 목록 모양: 앞에 나온 목록 수에 따라 번갈아 · d.ls 로 직접 고를 수 있어요 */
 const LS=[['tile','타일'],['circle','동그라미'],['zig','지그재그'],['check','체크']];
+/* 다크 강조색 고르기: [이름, 색, 남색 바탕] */
+const DKA=[['형광 남색','#4D5DFF'],['일렉트릭 블루','#2F7BFF'],['보라 남색','#7B61FF'],['네온 하늘','#35C8FF'],['형광 라임','#C6FF3D',1],['노랑','#FFC800']];
 const lsOf=(c,i,it)=>{const d=c.l[i];if(LS.some(x=>x[0]===d.ls))return d.ls;const k=c.l.slice(0,i).filter(x=>x.lay==='list').length,long=it.some(t=>bare(t).length>8),O=it.length<5?['zig','tile','circle']:['circle','tile'];const q=O[k%O.length];return q==='circle'&&long?'tile':q};
 function night(cv,c0,i,o){
   const c={...c0,l:c0.l.map(d=>({...d,lay:(d.lay||'text')==='text'&&d.img?'photo':d.lay,x:words(c0,d)}))};
@@ -218,13 +221,13 @@ function front(cv,c,o){
   cv.width=W;cv.height=H;const g=cv.getContext('2d'),{font,box,fit,put,one}=kit(g),d=c.l[0],cw=W-M*2,G=GR[c.look],p=G?gradPal(c):nightPal(c),A=o.lib('smartplace-admin'),L=o.lib('smartplace'),im=o.img&&o.img(d);
   g.textBaseline='alphabetic';if(G)gradBg(g,G,0,c.l.length);else{g.fillStyle=p.bg;g.fillRect(0,0,W,H)}
   /* 뒤쪽 지도 길과 빛 */
-  const q=g.createRadialGradient(780,960,0,780,960,720);q.addColorStop(0,G?'rgba(255,255,255,.2)':rgba(p.fill,.34));q.addColorStop(1,G?'rgba(255,255,255,0)':rgba(p.fill,0));g.fillStyle=q;g.fillRect(0,0,W,H);
-  g.save();g.strokeStyle=G?'rgba(255,255,255,.1)':rgba(p.acc,.1);g.lineCap='round';for(const [w,a] of [[40,[-40,1010,480,900,W+40,1030]],[40,[640,1400,600,980,900,660]],[18,[-40,1180,420,1090,W+40,1190]],[18,[250,1400,330,1060,180,820]]]){g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(a[2],a[3],a[4],a[5]);g.stroke()}g.restore();
+  const q=g.createRadialGradient(780,960,0,780,960,720);q.addColorStop(0,G?'rgba(255,255,255,.2)':rgba(p.glow||p.fill,.42));q.addColorStop(1,G?'rgba(255,255,255,0)':rgba(p.glow||p.fill,0));g.fillStyle=q;g.fillRect(0,0,W,H);
+  g.save();g.strokeStyle=G?'rgba(255,255,255,.1)':rgba(p.glow||p.acc,.14);g.lineCap='round';for(const [w,a] of [[40,[-40,1010,480,900,W+40,1030]],[40,[640,1400,600,980,900,660]],[18,[-40,1180,420,1090,W+40,1190]],[18,[250,1400,330,1060,180,820]]]){g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(a[2],a[3],a[4],a[5]);g.stroke()}g.restore();
   /* 뉴스 제호와 날짜 */
   {let x=M-8;
     const n=String(o.name||'').trim(),k=n.indexOf(' '),a=k>0?n.slice(0,k):'',b=k>0?n.slice(k+1):n,dw=o.dt?(font(52,900),g.measureText(o.dt).width+56):0,mx=W-M+8-dw-28-x;
     if(a){one(a,x+4,86,48,800,p.acc,mx);one(b,x,154,88,900,p.ink,mx)}else one(b,x,128,76,900,p.ink,mx);
-    if(o.dt){const dx=W-M+8-dw;box(dx,84,dw,88,24,p.acc);one(o.dt,dx+28,128,52,900,'#0B1A14',dw)}
+    if(o.dt){const dx=W-M+8-dw;box(dx,84,dw,88,24,c.look==='dark'&&p.chk?p.fill:p.acc);one(o.dt,dx+28,128,52,900,c.look==='dark'&&p.chk||'#0B1A14',dw)}
     g.globalAlpha=.9;g.fillStyle=p.acc;g.fillRect(M-8,222,cw+16,6);g.globalAlpha=1}
   let y=268;
   if(d.chip){put([[{s:bare(d.chip),x:0}]],M,y,46,850,1.3,p.acc,p.acc);y+=64}
@@ -396,7 +399,7 @@ function side(){
   const c=C(),d=c.l[sel],n=c.l.length,body=d.k==='body',lay=d.k==='end'?'text':d.lay,ins=X.insta(),dis=busy?' disabled':'',link=(P0.ig||{}).carousel;
   const fl=[...(d.k==='cover'||body&&deepLook(c)&&lay!=='search'&&lay!=='day'?['chip']:[]),...FIELDS[lay],...(d.k==='end'&&deepLook(c)?['cta','cta2']:[])];
   $('#cdS').innerHTML=`<section><h2>디자인</h2><div class="cdch" role="group" aria-label="모양">${[...LOOKS,...(learned(c)?[['sty','그림체 디자인']]:[])].map(([k,t])=>`<button type="button" class="btn sm" data-look="${k}" aria-pressed="${c.look===k}">${t}</button>`).join('')}</div>
-   ${styled(c)?'':`<div class="cdch"><label class="btn sm cdcol">강조색 <input type="color" data-acc value="${HEX.test(c.acc||'')?c.acc:'#03c75a'}"></label>${c.acc?'<button type="button" class="btn sm" data-do="acc0">기본색</button>':''}</div>`}
+   ${styled(c)?'':`<div class="cdch">${c.look==='dark'?DKA.map(([n,a,v])=>`<button type="button" class="cdsw" data-ac="${a}" data-nv="${v||''}" aria-label="${n}" title="${n}" aria-pressed="${(c.acc||'').toLowerCase()===a.toLowerCase()}" style="background:${a}"></button>`).join(''):''}<label class="btn sm cdcol">강조색 <input type="color" data-acc value="${HEX.test(c.acc||'')?c.acc:'#03c75a'}"></label>${c.acc?'<button type="button" class="btn sm" data-do="acc0">기본색</button>':''}</div>`}
    <label class="f">그림 AI</label><div class="cdch" role="group" aria-label="그림 AI">${AIS.map(([k,t])=>`<button type="button" class="btn sm" data-ai="${k}" aria-pressed="${aiOf(c)===k}"${X.paint[k]?'':' disabled'}>${t}${X.paint[k]?'':' · 준비 중'}</button>`).join('')}</div>
    <label class="f">그림체</label><div class="cdch" role="group" aria-label="그림체">${[...CSTYLE.all().map(x=>['u:'+x.id,x.name]),...ILL].map(([k,t])=>`<button type="button" class="btn sm" data-ill="${k}" aria-pressed="${c.ill===k}">${esc(t)}</button>`).join('')}<button type="button" class="btn sm" data-do="study"${dis}>그림체 학습</button></div>
    ${busy==='pics'?`<button type="button" class="btn" data-do="halt">${halt?'지금 것까지만 그려요…':`그리는 중… ${prog} · 멈추기`}</button>`:left().length?`<button type="button" class="btn" data-do="pics"${dis}>남은 카드 ${left().length}장 그림 만들기 · 약 ${(left().length*WON).toLocaleString()}원</button>`:''}</section>
@@ -476,12 +479,12 @@ function mount(){
 #cdL{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}#cdL button{flex:none;padding:0;border:3px solid transparent;border-radius:12px;background:none;cursor:pointer;line-height:0}#cdL button[aria-pressed=true]{border-color:var(--ac)}#cdL button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}#cdL canvas{width:100%;border-radius:8px}
 #cdM{display:grid;place-items:center;padding:18px;min-height:0;min-width:0}#cdBig{max-width:100%;max-height:100%;min-height:0;border-radius:14px;box-shadow:0 10px 40px #0002}
 #cdS{overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:4px 18px 28px}#cdS section{padding:14px 0 18px;border-bottom:1px solid var(--line)}#cdS section:last-child{border:0}#cdS h2{font-size:16px;margin:0 0 10px}#cdS h2 span{font-size:14px;color:var(--mute);margin-left:4px}#cdS textarea{display:block;margin-bottom:8px}#cdS .row{display:flex;gap:8px}#cdS .grow{flex:1;min-width:0}
-.cdch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.cdch [aria-pressed=true],#cdS [data-do=logo][aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.cdcol{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.cdcol input[type=color]{width:28px;height:24px;padding:0;border:0;background:none;cursor:pointer}#cdMsg{margin:10px 0 0;font-weight:700}#cdMsg:empty{display:none}#cdMsg.bad{color:light-dark(#b91c1c,#fca5a5)}
+.cdch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.cdch [aria-pressed=true]:not(.cdsw),#cdS [data-do=logo][aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:var(--ac)}.cdsw{width:36px;height:36px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer}.cdch .cdsw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ac)}.cdcol{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.cdcol input[type=color]{width:28px;height:24px;padding:0;border:0;background:none;cursor:pointer}#cdMsg{margin:10px 0 0;font-weight:700}#cdMsg:empty{display:none}#cdMsg.bad{color:light-dark(#b91c1c,#fca5a5)}
 @media(max-width:900px){#cdEd{display:block;overflow-y:auto}#cdEd[hidden]{display:none}#cdEd header{position:sticky;top:0;z-index:1}#cdL{flex-direction:row;overflow:auto hidden}#cdL button{width:84px}#cdM{padding:4px 18px 14px}#cdBig{max-height:60vh}#cdS{border:0}}`;document.head.appendChild(st);
   el=document.createElement('section');el.id='cdEd';el.hidden=true;el.setAttribute('aria-label','카드뉴스');el.innerHTML='<header><button type="button" class="btn" data-do="close">← 돌아가기</button><b></b></header><div id="cdL"></div><div id="cdM"><canvas id="cdBig" width="1080" height="1350" aria-label="고른 카드"></canvas></div><div id="cdS"></div>';document.body.appendChild(el);
   DO.close=shut;
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-    if(d.cd!=null)pick(+d.cd);else if(d.look){C().look=d.look;X.touch();side();pics()}else if(d.ai){C().ai=d.ai;X.touch();redo()}else if(d.ill){const s=d.ill.startsWith('u:')&&CSTYLE.get(d.ill.slice(2));if(s)wear(s);else{const c=C();c.ill=d.ill;if(c.look==='sty')c.look='mint';X.touch();redo();pics()}}else if(d.ls){C().l[sel].ls=d.ls;X.touch();redo();pics()}else if(d.lay){const c=C().l[sel];c.lay=d.lay;if(d.lay==='list'&&!c.it)c.it='';X.touch();side();pics()}else if(d.do)DO[d.do]()});
+    if(d.cd!=null)pick(+d.cd);else if(d.look){C().look=d.look;X.touch();side();pics()}else if(d.ai){C().ai=d.ai;X.touch();redo()}else if(d.ill){const s=d.ill.startsWith('u:')&&CSTYLE.get(d.ill.slice(2));if(s)wear(s);else{const c=C();c.ill=d.ill;if(c.look==='sty')c.look='mint';X.touch();redo();pics()}}else if(d.ac){const c=C();c.acc=d.ac;if(d.nv)c.nv=1;else delete c.nv;X.touch();redo();pics()}else if(d.ls){C().l[sel].ls=d.ls;X.touch();redo();pics()}else if(d.lay){const c=C().l[sel];c.lay=d.lay;if(d.lay==='list'&&!c.it)c.it='';X.touch();side();pics()}else if(d.do)DO[d.do]()});
   el.addEventListener('input',e=>{const t=e.target,c=C();if(t.dataset.cf){const q=c.l[sel];q[t.dataset.cf==='x'&&c.look==='dark'&&q.k==='body'?'n':t.dataset.cf]=t.value;X.touch();pics()}else if(t.dataset.acc!=null){c.acc=t.value;X.touch();pics()}else if(t.id==='cdPr'){c.l[sel].pr=t.value;X.touch()}else if(t.id==='cdIc'){const q=c.l[sel];q.icw=t.value;X.touch();pics()}else if(t.id==='cdCap'){c.cap=t.value;X.touch()}else if(t.id==='cdTag'){c.tags=t.value;X.touch();$('#cdN').textContent=nTag()+'/5'}});
   el.addEventListener('change',async e=>{const t=e.target;if(t.dataset.acc!=null){redo();return}if(t.dataset.pic==null||!t.files[0])return;const p=P0,c=C().l[sel];
     try{const b=await createImageBitmap(t.files[0]),k=Math.min(1,2000/Math.max(b.width,b.height)),v=document.createElement('canvas');v.width=Math.round(b.width*k);v.height=Math.round(b.height*k);const g=v.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,v.width,v.height);g.drawImage(b,0,0,v.width,v.height);
