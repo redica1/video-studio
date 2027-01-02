@@ -1,7 +1,7 @@
 /* 이미지 라이브러리: 로고·캐릭터처럼 자주 쓰는 그림을 모아 두고 카드뉴스와 영상 장면에 넣어요.
    기본 그림은 lib/ 와 gm/ 파일, 올린 그림은 vs.hub.lib={list:[{k,name}]} (파일은 IndexedDB → 드라이브 소재로 동기화) */
 (()=>{
-const K='vs.hub.lib',BASE=[['lib/smartplace-admin.png','스마트플레이스 관리'],['lib/place-plus.png','플레이스 플러스'],['lib/smartplace.png','스마트플레이스 로고'],['gm/stand.png','그린맨 서 있기',1],['gm/phone.png','그린맨 전화기',1],['gm/idea.png','그린맨 전구',1],['gm/cheer.png','그린맨 만세',1]].map(([f,name,ch])=>({f,name,ch}));
+const K='vs.hub.lib',BASE=[['lib/smartplace-admin.png','스마트플레이스 관리'],['lib/place-plus.png','플레이스 플러스'],['lib/smartplace.png','스마트플레이스 로고'],['lib/zeorabbit.png','지오래빗 로고'],['gm/stand.png','그린맨 서 있기',1],['gm/phone.png','그린맨 전화기',1],['gm/idea.png','그린맨 전구',1],['gm/cheer.png','그린맨 만세',1]].map(([f,name,ch])=>({f,name,ch}));
 let X=null,dlg=null,done=null,U={};
 const mine=()=>{try{const l=(JSON.parse(localStorage.getItem(K)||'{}')||{}).list;return Array.isArray(l)?l:[]}catch{return []}},save=l=>{try{localStorage.setItem(K,JSON.stringify({list:l}))}catch{throw {message:'이 브라우저에 저장할 자리가 없어요'}}window.GDS&&GDS.poke()},esc=t=>X.esc(String(t??''));
 const blob=async x=>{if(x.k)return X.blob(x.k);const r=await fetch(x.f);return r.ok?r.blob():null};
